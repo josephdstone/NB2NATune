@@ -416,7 +416,7 @@
 <constant name="pwmidle_freq_koeo">"On"</constant>
 <constant digits="0" name="ac_idleup_min_rpm" units="rpm">600.0</constant>
 <constant name="pwmidle_flags_wot">"On"</constant>
-<constant digits="1" name="pwmidle_dp_adder" units="%">3.136</constant>
+<constant digits="1" name="pwmidle_dp_adder" units="%">7.840</constant>
 <constant digits="0" name="pwmidle_dp_adder_steps" units="steps">8.0</constant>
 <constant name="n2o_opt3_pedal">"Continue"</constant>
 <constant name="n2o_opt3_enable2">"Off"</constant>

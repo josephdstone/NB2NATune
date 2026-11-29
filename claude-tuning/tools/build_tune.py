@@ -139,6 +139,13 @@ set_array('veTable1', ve)
 #     speed where idle operation is desired." VSS works (logged up to 26 mph); threshold stays 4.9 mph.
 set_scalar('engine_state_flags_use_vss', '"Use VSS"')
 
+# 14. Idle valve dashpot on throttle lift: in the 11-29 12:11 drive and the 12:26 warm blips (MAT 83-94 F after long
+#     idling), every return to idle undershot the 950 target by 60-470 rpm (477 rpm at 12:26 +16 s), going lean
+#     (17-18 AFR) as it fell. On lift the valve goes to about 33 % (initial value at that MAT + 3.136 % adder) while
+#     steady warm idle needs 36-38 %. The INI: "Should be set to a value that results in RPM being slightly above
+#     the target RPM." Adder 8 -> 20 steps of 0.392 % (3.136 -> 7.84 %) lands the valve at about 38 %.
+set_scalar('pwmidle_dp_adder', '7.840')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

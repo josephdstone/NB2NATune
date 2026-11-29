@@ -67,6 +67,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 11 | `aseCntTable` at 0/25/50/75°F | 350/330/310/290 -> 520/520/520/500 cycles | Set by Joe in TunerStudio 11-28 21:26. 21:13 start (69°F, old lengths) went to 16.5 AFR as ASE ended; 21:43 (84°F, new lengths) stayed on target. One start each |
 | 12 | `veTable1` 60-100 kPa × 1400-4300 rpm | +10 % (60 kPa/1400: +9 %), rounded down | 11-29 drive: loaded part throttle ran 15.9 AFR against 13.1, factor 1.25 (n=691). First pass, capped. Replay predicts 1.14 afterwards, so still lean: needs a second pass from a new drive |
 | 13 | `engine_state_flags_use_vss` | Off -> "Use VSS" (threshold 4.9 mph) | 11-29 drive: the idle PID engaged at 17 mph coasting with the clutch in, closed the valve to 21 % and the engine stalled at 950 rpm crossing |
+| 14 | `pwmidle_dp_adder` | 3.136 -> 7.84 % (20 steps of 0.392) | 11-29 12:11 drive and 12:26 warm blips: every return to idle undershot the 950 target (as low as 448-477 rpm), going lean. On lift the valve went to 33.3 % while steady idle needed 38.0 % |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -77,9 +78,14 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
 - **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
 
-## The built tune matches the car (11-29), plus steps 12-13 to load
+## The built tune matches the car (11-29), plus steps 12-14 to load
 
-Steps 12 and 13 are built but not yet in the car. Until Joe loads them, `..\CurrentTune.msq` = the build without steps 12-13.
+Steps 12-14 are built but not yet in the car. The 11-29 12:26 log still ran the old VE (logged VE1 matched it to
+0.06), so the step 12-13 file hadn't been loaded. Until Joe loads them, `..\CurrentTune.msq` = the build without steps 12-14.
+
+11-29 heat soak: after the long idle sessions, MAT read 83-94°F (51°F on 11-28). Air-density correction then cuts fuel,
+which likely adds to the lean-under-load (1.09-1.11 on 11-25/11-28, 1.25 on 11-29), and the idle initial value (looked up
+by MAT) is lower. Both point at the MAT reading when heat-soaked. Avoid long idles before driving tests.
 
 `tunes\CurrentTune_altitude_2026-11-28.msq` matches `..\CurrentTune.msq` (written 11-28 21:26 MST) in every
 setting (`cdiff.py` shows no differences either way). Before 11-29 they differed in three settings, and Joe chose
@@ -178,8 +184,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-13 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 60 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-14 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 62 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -191,7 +197,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 60 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 62 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq

@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -254,6 +254,23 @@ if DRIVE:
           "step 13: VSS is live (max %.0f mph) and stayed above the %.1f mph idle threshold while the idle PID closed the valve before the stall (min %.0f mph, valve %.0f%%)" % (max(V_), vth, min(V_[i] for i in stall), min(PWM[i] for i in stall)))
 else:
     check(False, "the 11-29 12:11 drive log is present")
+# step 14: returns to idle in the 11-29 12:26 warm blips undershoot; the lift valve position is below steady idle need
+_bp = os.path.join(os.path.dirname(LOGS[0]), '2026-11-29_12.26.34.mlg') if LOGS else ''
+if os.path.exists(_bp):
+    Lb = mlglib.load(_bp); cb = lambda q: mlglib.col(Lb, q)
+    R, TP, PWM, IT = cb("RPM"), cb("TPS"), cb("PWM Idle duty"), cb("Closed loop idle target RPM")
+    lows, liftv = [], []
+    for i in range(1, len(R)):
+        if TP[i-1] > 5 and TP[i] < 1: liftv.append(PWM[i])          # valve position just after lift-off
+    for i in range(1, len(R) - 1):
+        if TP[i] < 1 and R[i] < R[i-1] and R[i] <= R[i+1] and 300 < R[i] < 940: lows.append(R[i])
+    steady = S.median(PWM[i] for i in range(len(R)) if TP[i] < 1 and 940 < R[i] < 1000 and IT[i] == 950)
+    dpo, dpn = float(co['pwmidle_dp_adder'][1]), float(cn['pwmidle_dp_adder'][1])
+    print("   12:26 blips: %d returns dipped below 940 rpm (lowest %.0f); valve at lift %.1f%%, steady idle %.1f%%" % (len(lows), min(lows) if lows else 0, S.median(liftv), steady))
+    check(len(lows) >= 4 and S.median(liftv) < steady - 2 and abs(dpn / 0.392 - round(dpn / 0.392)) < 1e-6 and steady - 1 <= S.median(liftv) - dpo + dpn <= steady + 3,
+          "step 14: dashpot %.3f -> %.3f%% puts the lift valve position (%.1f%%) at or just above steady idle need (%.1f%%)" % (dpo, dpn, S.median(liftv) - dpo + dpn, steady))
+else:
+    check(False, "the 11-29 12:26 blip log is present")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
