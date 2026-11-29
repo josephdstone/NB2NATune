@@ -83,21 +83,15 @@ regulator is probably stock-pressure, which makes low pressure less likely, but 
 fix with one global altitude correction (baro curve or VE scale); 40-50 psi -> regulator, replace with genuine Mazda or
 set the injector size to the measured pressure.
 
-## Permanent fuel pressure measurement (parts, 11-29)
+## Permanent fuel pressure gauge (parts, 11-29; Joe: mechanical gauge under the hood, not wired to the ECU)
 
-Tap the rail feed with a 5/16" quick-connect inline adapter that has a 1/8" NPT port, and put a 0-100 psi sensor in it
-wired to the MS3Pro, so fuel pressure is in every datalog (and the 1.6.1 injector dead-time table has a pressure axis).
-- Inline tap: Precision Raceworks "Fuel Line NPT Tap", 5/16" quick disconnect, 1/8" NPT port (or GlowShift 5/16" quick
-  connect EFI adapter with 1/8-27 NPT port). The NB feed is 5/16" (Flyin' Miata sells its NB line tool for 5/16"
-  hose); measure before ordering.
-- Sensor: AMP / Low Doller Motorsports LDM 0-100 PSI, 1/8" NPT, 0.5 V = 0 psi, 4.5 V = 100 psi, $40.99
-  (SKU LDM-7990100-Sensor; the LDM-0100PSI-wPiggy option includes the 15 ft cable). Wiring: red 5 V ref, black sensor
-  ground, yellow signal to a free analog input (check AMP's MM0105 pinout; Analog In 3 is the baro sensor).
-  TunerStudio, firmware 1.6: "Linear 0.5v-4.5v".
-- Optional mechanical gauge alongside: 1/8" NPT brass tee, 0-100 psi gauge. PTFE tape or fuel-rated thread sealant
-  on NPT threads.
-- Safety: relieve fuel pressure first (pull the fuel pump fuse or relay and run until it stalls), disconnect the
-  battery, keep an extinguisher nearby, then key on (prime) and check for leaks before starting.
+- Inline tap: Precision Raceworks "Fuel Line NPT Tap", 5/16" quick disconnect, 1/8" NPT port, between the factory
+  feed line and the rail inlet. The NB feed is 5/16" (Flyin' Miata's NB line tool is for 5/16" hose); measure first.
+- Gauge: Aeromotive #15633, 0-100 psi, 1.5", liquid-filled, 1/8" NPT male (or DeatschWerks 601GL, AutoMeter 2180).
+- 1/8" NPT 90 deg brass street elbow so the back-mount gauge faces up. Fuel-resistant PTFE tape on NPT threads only.
+- Install: relieve pressure (pump fuse or relay out, run until it stalls), battery off, extinguisher nearby; support the
+  line so the gauge doesn't lever on the quick-connect; prime and check for leaks before starting.
+- Read: key-on prime, warm idle, quick blip. Expect steady 53-61 psi.
 
 ## What went wrong in how we worked
 
