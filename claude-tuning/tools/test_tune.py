@@ -1,0 +1,218 @@
+import re, sys, glob, os, xml.etree.ElementTree as ET, statistics as S
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mlglib
+OLD, NEW, INI = sys.argv[1], sys.argv[2], sys.argv[3]
+LOGS = []
+for _a in sys.argv[4:]:
+    _h = sorted(glob.glob(_a)) if any(ch in _a for ch in '*?[') else []
+    LOGS += _h if _h else [_a]
+fails = 0
+def check(cond, msg):
+    global fails
+    print(("PASS " if cond else "FAIL ") + msg)
+    if not cond: fails += 1
+
+def consts(p):
+    s = open(p, 'rb').read().decode('latin-1')
+    d = {}
+    for m in re.finditer(r'<constant([^>]*)>(.*?)</constant>', s, re.S):
+        a = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1))); d[a['name']] = (a, m.group(2))
+    return s, d
+so, co = consts(OLD); sn, cn = consts(NEW)
+
+# --- T1 structure
+check(set(co) == set(cn), "same set of %d constants" % len(cn))
+for p in (OLD, NEW):
+    try: ET.fromstring(open(p, 'rb').read()); ok = True
+    except Exception as e: ok = False; print("   ", e)
+    check(ok, "XML parses: " + os.path.basename(p))
+check(so.count('\r\n') == sn.count('\r\n'), "line endings preserved (%d CRLF)" % sn.count('\r\n'))
+def norm(a): return {k: v.replace('\u00c2\u00b0', '\u00b0') for k, v in a.items()}
+relabel = {'amap_table1', 'amap_table2', 'ego_auth_loads'}
+check(all(norm(cn[k][0]) == norm(co[k][0]) for k in cn if k not in relabel), "constant attributes unchanged apart from the degree-sign encoding")
+check(all(cn[k][0].get('units') == '%Baro' and {x: y for x, y in cn[k][0].items() if x != 'units'} == {x: y for x, y in co[k][0].items() if x != 'units'} for k in relabel), "AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed")
+raw = open(NEW, 'rb').read()
+check(b'\xc2\xb0' not in raw and raw.count(b'\xb0') == 46, "degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)")
+ini_t = open(INI, 'rb').read().decode('latin-1')
+opts = re.search(r'^\s*tempUnits\s*=\s*bits[^\n]*', ini_t, re.M).group(0)
+check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the firmware accepts" % cn['tempUnits'][1].strip())
+check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
+changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
+expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'taeTime', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_adder_duty', 'ac_idleup_delay'])
+check(changed == expected, "only the intended constants changed: %s" % changed)
+# outside the changed constants the file text is identical
+def strip(s, d):
+    for k in expected:
+        s = re.sub(r'(<constant[^>]*\bname="%s"[^>]*>).*?(</constant>)' % re.escape(k), r'\1\2', s, flags=re.S)
+    return s
+so_n = re.sub(r'(name="(amap_table1|amap_table2|ego_auth_loads)"[^>]*units=")kPa"', r'\1%Baro"', so.replace('\u00c2\u00b0', '\u00b0'))
+check(strip(so_n, co) == strip(sn, cn), "every byte outside the edited values is identical (after the encoding fix and relabel)")
+
+# --- T2 values against the INI definitions
+ini = open(INI, 'rb').read().decode('latin-1')
+def ini_line(name):
+    m = re.search(r'^\s*%s\s*=\s*(.*)$' % re.escape(name), ini, re.M); return m.group(1) if m else ''
+for k in expected:
+    a, body = cn[k]; line = ini_line(k)
+    if k == 'afrTable1':   # the INI defines afrTable1 twice (Lambda and AFR display); use the AFR one
+        line = [l for l in re.findall(r'^\s*afrTable1\s*=\s*(.*)$', ini, re.M) if '"AFR"' in l][0]
+    if body.strip().startswith('"'):
+        opt = body.strip()
+        check(opt in line, "%s = %s is a valid option in the INI" % (k, opt))
+    else:
+        nums = [float(x) for x in body.split()]
+        f = [x.strip() for x in line.split(';')[0].split(',')]
+        lo, hi = None, None
+        try: lo, hi = float(f[-3]), float(f[-2])
+        except Exception: pass
+        if lo is None and k == 'wueBins':      # INI min is the expression {wue_lpg?50:100}; non-LPG -> 100
+            lo, hi = 100.0, float(f[-2]) if f[-2].replace('.', '', 1).isdigit() else 255.0
+        if lo is None:
+            check(False, "%s: could not read INI limits" % k); continue
+        check(all(lo <= v <= hi for v in nums), "%s within INI limits [%g, %g]: %s" % (k, lo, hi, nums[:12]))
+v = [float(x) for x in cn['RevLimRpm1'][1].split()]
+check(all(b >= a for a, b in zip(v, v[1:])) and v[-1] == float(cn['RevLimNormal2'][1]), "CLT rev-limit curve rises and ends at the 7000 rpm hard limit")
+v = [float(x) for x in cn['taeBins'][1].split()]
+check(all(b >= a for a, b in zip(v, v[1:])), "accel enrichment amounts rise with TPSdot")
+afr = [float(x) for x in cn['afrTable1'][1].split()]
+loads = [float(x) for x in cn['amap_table1'][1].split()]
+arp = [float(x) for x in cn['arpm_table1'][1].split()]
+check(all(12.4 <= afr[r*12+c] <= 13.0 for r, l in enumerate(loads) if l >= 100 for c in range(12) if arp[c] >= 2000), "full-load AFR targets from 2000 rpm up are between 12.4 and 13.0")
+check(all(afr[i] == float(co['afrTable1'][1].split()[i]) for r, l in enumerate(loads) if l < 70 for i in range(r*12, r*12+12)), "part-load AFR cells below 70% load unchanged")
+
+# --- T3 behavioural replay through the logs
+def arr(d, n): return [float(x) for x in d[n][1].split()]
+def interp1(b, x):
+    if x <= b[0]: return 0, 0, 0.0
+    if x >= b[-1]: return len(b)-1, len(b)-1, 0.0
+    for i in range(len(b)-1):
+        if b[i] <= x <= b[i+1]: return i, i+1, (x-b[i])/(b[i+1]-b[i])
+def lookup(tab, xb, yb, x, y):
+    c0, c1, fx = interp1(xb, x); r0, r1, fy = interp1(yb, y); n = len(xb)
+    a = tab[r0*n+c0]*(1-fx) + tab[r0*n+c1]*fx; b = tab[r1*n+c0]*(1-fx) + tab[r1*n+c1]*fx
+    return a*(1-fy) + b*fy
+A_old, A_new = arr(co, 'afrTable1'), arr(cn, 'afrTable1'); Vn = arr(cn, 'vvt_timing1'); ar, am = arr(co, 'arpm_table1'), arr(co, 'amap_table1')
+V = arr(co, 'vvt_timing1'); vr, vl = arr(co, 'vvt_timing_rpm'), arr(co, 'vvt_timing_load')
+err_afr, err_vvt = [], []; wot = []; idle = []; poststart = []; idle_vvt = []; idle_vvt_high = []; cruise_vvt = []; n_s = 0
+for p in LOGS:
+    try: L = mlglib.load(p)
+    except Exception: continue
+    nm = L['names']
+    if not all(x in nm for x in ("AFR 1 Target", "Barometer", "VVT target 1")): continue
+    c = lambda q: mlglib.col(L, q)
+    mapn = next(q for q in nm if q.upper().startswith('MAP')); tpsn = next(q for q in nm if q.upper().startswith('TPS'))
+    rpm, mp, baro, tgt, vt, tps, clt = c("RPM"), c(mapn), c("Barometer"), c("AFR 1 Target"), c("VVT target 1"), c(tpsn), c("CLT")
+    for i in range(len(rpm)):
+        if rpm[i] < 500: continue
+        n_s += 1
+        old_t = lookup(A_old, ar, am, rpm[i], mp[i])
+        err_afr.append(abs(old_t - tgt[i]))
+        if rpm[i] >= 1600 and clt[i] > 140:
+            ov = lookup(V, vr, vl, rpm[i], mp[i]); err_vvt.append((ov, vt[i]))
+        pb = mp[i] / baro[i] * 100
+        new_t = lookup(A_new, ar, am, rpm[i], pb)
+        if tps[i] > 90 and rpm[i] > 2500: wot.append((rpm[i], mp[i], pb, old_t, new_t, lookup(V, vr, vl, rpm[i], mp[i]), lookup(Vn, vr, vl, rpm[i], pb)))
+        if tps[i] < 2 and 800 < rpm[i] < 1300: idle.append((old_t, new_t))
+        if 300 <= rpm[i] < 1500 and tps[i] < 2: poststart.append(abs(new_t - old_t))
+        if tps[i] < 25 and 2000 < rpm[i] < 3500 and 40 < mp[i] < 65: cruise_vvt.append((lookup(V, vr, vl, rpm[i], mp[i]), lookup(Vn, vr, vl, rpm[i], pb)))
+        if 500 <= rpm[i] < 1600 and tps[i] < 2:
+            if mp[i] >= 58: idle_vvt_high.append((round(lookup(Vn, vr, vl, rpm[i], pb) - lookup(V, vr, vl, rpm[i], mp[i]), 1), round(mp[i])))
+            if mp[i] < 58: idle_vvt.append(abs(lookup(Vn, vr, vl, rpm[i], pb) - lookup(V, vr, vl, rpm[i], mp[i])))
+print("   replayed %d running samples from %d logs" % (n_s, len(LOGS)))
+check(S.median(err_afr) < 0.05 and sorted(err_afr)[int(0.95*len(err_afr))] < 0.15,
+      "my AFR-target model reproduces the ECU's logged target (median err %.3f, 95th pct %.3f)" % (S.median(err_afr), sorted(err_afr)[int(0.95*len(err_afr))]))
+active = [(a, b) for a, b in err_vvt if b > 0.5]
+if active:
+    e = [abs(a-b) for a, b in active]
+    check(S.median(e) < 1.0, "my VVT-target model reproduces the ECU's logged VVT target when VVT is active (median err %.2f deg, n=%d)" % (S.median(e), len(e)))
+if wot:
+    print("   WOT samples (TPS>90, >2500 rpm): n=%d, MAP %.1f-%.1f kPa = %.0f-%.0f%% baro" % (len(wot), min(w[1] for w in wot), max(w[1] for w in wot), min(w[2] for w in wot), max(w[2] for w in wot)))
+    print("   AFR target at WOT   old median %.2f  -> new median %.2f" % (S.median(w[3] for w in wot), S.median(w[4] for w in wot)))
+    print("   VVT target at WOT   old median %.1f deg -> new median %.1f deg" % (S.median(w[5] for w in wot), S.median(w[6] for w in wot)))
+    check(all(12.5 <= w[4] <= 13.35 for w in wot), "new WOT AFR targets all between 12.5 and 13.35")
+if idle:
+    d = [b - a for a, b in idle]
+    print("   idle AFR target change: median %+.2f, max |%.2f| (n=%d)" % (S.median(d), max(abs(x) for x in d), len(d)))
+    check(max(abs(x) for x in d) <= 0.35, "idle AFR targets move by no more than 0.35 AFR")
+if cruise_vvt:
+    d = [b - a for a, b in cruise_vvt]
+    print("   light-cruise VVT target change: median %+.1f deg, max %+.1f deg (n=%d)" % (S.median(d), max(d), len(d)))
+check(max(poststart) <= 0.2, "idle and start flare (closed throttle, <1500 rpm): AFR target changes by at most 0.2 (max %.2f, n=%d)" % (max(poststart), len(poststart)))
+if idle_vvt_high:
+    dd = [x[0] for x in idle_vvt_high]
+    print("   closed throttle <1600 rpm with MAP >= 58 kPa (start flare / blips): n=%d, VVT target change %+.1f to %+.1f deg" % (len(dd), min(dd), max(dd)))
+check(max(idle_vvt) <= 0.5, "steady idle (MAP < 58 kPa) with the barometer as logged that day: VVT target changes by at most 0.5 deg (max %.2f, n=%d)" % (max(idle_vvt), len(idle_vvt)))
+vv = [float(x) for x in cn['vvt_timing1'][1].split()]; vo = [float(x) for x in co['vvt_timing1'][1].split()]
+check(all(vv[i] == vo[i] for i in range(len(vv)) if i % 8 != 0), "VVT table unchanged outside the 1600 rpm column")
+# --- T4 fuel changes: only the four idle cells, warm-up curve sane, and replay predicts on-target fuelling
+veo, ven = arr(co, 'veTable1'), arr(cn, 'veTable1'); fr, fm = arr(co, 'frpm_table1'), arr(co, 'fmap_table1')
+diff = [(fm[i//16], fr[i%16]) for i in range(256) if veo[i] != ven[i]]
+check(sorted(diff) == [(45.0, 900.0), (45.0, 1200.0), (50.0, 900.0), (50.0, 1200.0)], "VE: only the four idle cells changed %s" % diff)
+check(all(0.94 <= ven[i]/veo[i] <= 1.0 for i in range(256)), "VE: each change is a reduction of at most 6%")
+col = lambda r: [ven[k*16 + fr.index(r)] for k in range(16)]
+colo = lambda r: [veo[k*16 + fr.index(r)] for k in range(16)]
+drops = lambda v: sum(1 for a, b in zip(v[1:10], v[2:11]) if b < a)
+check(all(drops(col(r)) <= drops(colo(r)) for r in (900.0, 1200.0)), "the idle edit adds no new dips in VE vs MAP (900 rpm: %d->%d, 1200 rpm: %d->%d)" % (drops(colo(900.0)), drops(col(900.0)), drops(colo(1200.0)), drops(col(1200.0))))
+wo, wn, tt = arr(co, 'wueBins'), arr(cn, 'wueBins'), arr(co, 'tempTable')
+check(all(b <= a for a, b in zip(wn, wn[1:])) and wn[-1] == 100.0, "warm-up curve falls with temperature and ends at 100%")
+check([i for i in range(10) if wo[i] != wn[i]] == [6, 7], "warm-up: only the 100.5 F and 136 F points changed")
+def ve_at(tab, r, m): return lookup(tab, fr, fm, r, m)
+def wue_at(tab, c):
+    a, b, f = interp1(tt, c); return tab[a]*(1-f) + tab[b]*f
+WARM = next((p for p in LOGS if os.path.basename(p).startswith('2026-11-28_16.51.28')), LOGS[-1])
+Lc = mlglib.load(WARM); cc = lambda q: mlglib.col(Lc, q)
+rpm, afr, tgt, ego, wue, ae, clt, mp, eng, tps = (cc(q) for q in ("RPM","AFR","AFR 1 Target","EGO cor1","Fuel: Warmup cor","Fuel: Accel enrich","CLT","MAP","Engine","TPS"))
+band = {}
+for i in range(10, len(rpm)-3):
+    if ae[i] == 100 and tps[i] < 1 and 850 < rpm[i] < 1150 and 40 < mp[i] < 50 and not int(eng[i]) & 4:
+        a = afr[i+3]
+        if not (9 < a < 19 and abs(a-7.4) > 0.06): continue
+        before = a/tgt[i]*ego[i]/100
+        r = (ve_at(ven, rpm[i], mp[i]) / ve_at(veo, rpm[i], mp[i])) * (wue_at(wn, clt[i]) / wue_at(wo, clt[i]))
+        band.setdefault(int(clt[i]//20*20), []).append((before, before / r))
+print("   replay of %s (steady idle), fuel factor needed: before -> after the change" % os.path.basename(WARM))
+for k in sorted(band):
+    v = band[k]
+    print("     CLT %3d-%3d F: %.3f -> %.3f  (n=%d)" % (k, k+19, S.median(x[0] for x in v), S.median(x[1] for x in v), len(v)))
+# pooled check over every log recorded since the last idle VE change (11-25 16:47), warm steady idle
+post = [p for p in LOGS if '2026-11-25_16.47' <= os.path.basename(p) < '2026-11-28_17.17']   # logs that ran the old idle VE
+pooled = []; perlog = []
+for p in post:
+    Lp = mlglib.load(p); nmp = Lp['names']
+    if not all(q in nmp for q in ("AFR 1 Target", "EGO cor1", "Fuel: Warmup cor")): continue
+    cp = lambda q: mlglib.col(Lp, q)
+    mpn = next(q for q in nmp if q.upper().startswith('MAP')); tpn = next(q for q in nmp if q.upper().startswith('TPS'))
+    R, A, T, E, W, AE, C, M, EN, TP = (cp(q) for q in ("RPM","AFR","AFR 1 Target","EGO cor1","Fuel: Warmup cor","Fuel: Accel enrich","CLT",mpn,"Engine",tpn))
+    v = []
+    for i in range(10, len(R)-3):
+        if C[i] > 165 and W[i] == 100 and AE[i] == 100 and TP[i] < 1 and 850 < R[i] < 1150 and 40 < M[i] < 52 and not int(EN[i]) & 4:
+            a = A[i+3]
+            if 9 < a < 19 and abs(a-7.4) > 0.06:
+                v.append(a/T[i]*E[i]/100 / (ve_at(ven, R[i], M[i]) / ve_at(veo, R[i], M[i])))
+    if len(v) > 100: pooled += v; perlog.append((os.path.basename(p)[:19], S.median(v), len(v)))
+print("   warm idle, fuel factor still needed after the change, per log:", ", ".join("%s %.3f" % (a[11:16], b) for a, b, n in perlog))
+check(abs(S.median(pooled) - 1) <= 0.015, "pooled over %d logs since the last idle change, warm idle lands within 1.5%% of target (median %.3f, n=%d)" % (len(perlog), S.median(pooled), len(pooled)))
+check(all(abs(S.median(x[1] for x in v) - 1) <= 0.03 for k, v in band.items() if len(v) > 200), "every coolant band with data lands within 3% of target fuelling")
+# --- T5 hot-restart afterstart enrichment
+po, pn, co_, cn_ = arr(co, 'asePctTable'), arr(cn, 'asePctTable'), arr(co, 'aseCntTable'), arr(cn, 'aseCntTable')
+check([i for i in range(10) if po[i] != pn[i] or co_[i] != cn_[i]] == [7, 8, 9], "ASE: only the 175/200/225 F points changed")
+check(all(p <= q for p, q in zip(pn[7:], po[7:])), "ASE: hot amounts reduced, never raised (%s -> %s)" % (po[7:], pn[7:]))
+import asesim as A
+A.OLD_PCT, A.OLD_CNT, A.NEW_PCT, A.NEW_CNT = po, co_, pn, cn_
+hot = [p for p in LOGS if os.path.basename(p) in ('2026-11-28_17.12.31.mlg', '2026-11-28_17.17.01.mlg')]
+pre_old, pre_new, merr = [], [], []
+for p in hot:
+    C, out = A.run(p, verbose=False)
+    merr += [abs(o[1] - o[2]) for o in out if o[0] < 9]
+    pre_old += [(o[0], o[3]) for o in out if 1.5 <= o[0] <= 12]; pre_new += [(o[0], o[4]) for o in out if 1.5 <= o[0] <= 12]
+check(len(hot) == 2 and S.median(merr) < 1.0, "ASE model reproduces the ECU's logged enrichment on both hot restarts (median error %.2f%%)" % S.median(merr))
+rms = lambda v: (sum((a - 14.5) ** 2 for _, a in v) / len(v)) ** 0.5
+lean = lambda v: max(a for t_, a in v if 5 <= t_ <= 9)
+print("   hot restarts, 1.5-12 s after firing: AFR rms error %.2f -> %.2f, leanest 5-9 s %.1f -> %.1f, richest %.1f -> %.1f" % (rms(pre_old), rms(pre_new), lean(pre_old), lean(pre_new), min(a for _, a in pre_old), min(a for _, a in pre_new)))
+check(rms(pre_new) < 0.8 * rms(pre_old) and lean(pre_new) < lean(pre_old) - 0.5 and min(a for _, a in pre_new) >= 13.0, "predicted hot-restart mixture: error down >20%, lean peak down >0.5 AFR, never richer than 13.0")
+# --- T6 A/C idle-up
+ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
+check(abs(ad / 0.392 - round(ad / 0.392)) < 1e-6 and round(ad / 0.392) == 24, "A/C valve adder %.3f%% is exactly 24 ECU steps of 0.392%%" % ad)
+check(7.84 < ad <= 10.0 and dl == 500.0, "A/C adder raised toward the measured 9.4%% need (%.2f%%), compressor delay 250 -> %.0f ms" % (ad, dl))
+print("\n%d FAIL(S)" % fails if fails else "\nALL CHECKS PASSED")
