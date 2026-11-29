@@ -1,0 +1,83 @@
+# Reevaluation, 11-29 (before any further start)
+
+Joe: "I want this thought through 100% before we even try another start. Look at other people's tunes that got it
+right for this exact car. Something needs to be reevaluated."
+
+## What other people's tunes for this exact ECU show
+
+Two vendor base maps for the MSPNP Pro MM0105 (2001-05 Miata) were compared setting by setting with the car:
+
+| | DIYAutoTune MSPNPP-MM0105 (FW 1.3.2, 2014) | AMP 1.6.1 base | Car |
+|---|---|---|---|
+| Injector size | 265 cc | 306 cc | 306 cc |
+| Required fuel | 11.6 ms | 10.1 ms | 10.1 ms |
+| Algorithm, Incorporate AFR, Multiply MAP | SD, on, on | same | same |
+| Baro correction | Initial MAP reading, curve flat 100 % | Two sensors, flat 100 % | same as AMP |
+| Dashpot adder | 3.136 % | 3.136 % | 3.136 % |
+
+306/265 = 1.155 = sqrt(4 bar / 3 bar): AMP rates the stock 265 cc (3 bar) injectors at the NB2's returnless fuel
+pressure of about 4 bar (58 psi). No official Mazda pressure figure was found; this is what AMP's map implies.
+
+**At load, both maps command the same injector time** (DIY/AMP 0.91-1.05 across 45-90 kPa, 950-3700 rpm). Both were
+tuned on stock cars (DIYAutoTune: "tuned on stock or near-stock cars"), almost certainly near sea level. So the base
+maps aren't wrong for a stock car; this car needs more fuel than a stock car on either map.
+
+## Evidence that the car, not the tune, is different
+
+- Idle: the 16:25 tune (11-25) had to raise AMP's idle VE cells by 10-30 %.
+- Load: 11-25 16:03 and 11-28 17:12 ran 9-11 % lean on AMP's loaded cells (n = 65 and 25). On 11-29, after long
+  stationary idles (MAT 83-94°F), 25 % lean (n = 691).
+- Both point to a systematic shortfall in fuel delivered per ms of injector time, or more air per kPa than a
+  sea-level map expects. The candidates, in order of how cheaply they can be checked:
+  1. **Fuel pressure.** The pump was replaced. On the NB2 the regulator is in the pump hanger. At 43.5 psi instead
+     of about 58, the injectors flow about 13 % less everywhere, which would match both the idle and the 11-25/11-28
+     load shortfall.
+  2. **Altitude.** At 6,000 ft, exhaust back pressure is lower, which raises VE at a given MAP. A sea-level map then
+     runs lean, more so where the engine is unthrottled. Forum reports agree on the direction. None measured it.
+  3. **Heat soak.** The MAT sensor read 83-94°F after the long idles. Air-density correction then cuts fuel by about
+     5-8 % compared with 51°F. That's on top of 1 and 2, and explains why 11-29 was worse than 11-25/11-28.
+  4. A vacuum leak (unmetered air) or an injector problem. Less likely, because idle and load are lean by similar
+     amounts and a leak mostly affects idle.
+
+## Starting stalls are a separate problem
+
+Lost sync at the crank-to-run moment: 7 events in 6 logs since 11-22 (reason codes 31/32), at 10.9-13.7 V. No tune
+setting fixes this. It needs the code table from the AMP 1.6.1 manual, a composite/tooth-logger capture of a crank,
+and a check of the crank and cam sensor connectors and harness routing (the ECU was just relocated).
+
+## What went wrong in how we worked
+
+1. We tuned symptoms (idle VE, ASE, dashpot, VE +10 %) before checking the fuel system after the pump swap.
+2. Long stationary idles heat-soaked the intake and produced misleading data.
+3. A tune was driven before confirming it was loaded (12:26 ran the old VE; the 12:32 dashpot was never confirmed).
+4. The test suites prove the file does what was intended, not that the car runs right.
+
+## Plan before the next start (in order, nothing skipped)
+
+1. **Fuel pressure** (no driving). Put a gauge on the fuel feed to the rail (a T-fitting; the NB2 rail has no test
+   port). Record key-on prime, idle, and a quick blip. Note the pump model and confirm the hanger kept its regulator.
+   Expect about 58 psi if the system is stock-equivalent.
+2. **Sync.** Look up codes 31/32 in the AMP 1.6.1 manual. Reseat and inspect the crank and cam sensor connectors.
+   Route the sensor wiring away from the coils. Capture 3 cranks with the composite logger.
+3. **Leaks.** Smoke test, or a careful spray test, around the intake and anything disturbed during the ECU move.
+4. **Load the restart tune** (`tunes/Restart_AMPbase_2026-11-29.msq`). Burn, key off and on, then confirm it took by
+   reading two values in TunerStudio: trigger offset 10, dashpot adder 3.1.
+5. **One global fuel correction, from the fuel-pressure result:**
+   - Pressure low: fix the hardware (preferred), or set the injector size and required fuel for the measured
+     pressure, flow = 265 × sqrt(P / 43.5 psi).
+   - Pressure correct: an altitude correction, either the baro correction curve at 80-82 kPa or a uniform VE scale,
+     sized from a cool-engine steady drive.
+6. **Then VE cells** from steady, cool-engine drives (`veweighted.py`, `pullcheck.py`).
+7. **Then idle:** set the closed-loop initial-value table to the logged steady duties. DIYAutoTune's MS3Pro idle
+   guide: needing more than about 5 % dashpot means the initial-value table needs revisiting.
+8. **Test discipline:** no long idles before a drive test. Log from key-on, wait 30 s, and check in each log that the
+   intended tune is the one running.
+
+## Sources
+
+- MegaSquirtPNP Pro base map index (MSPNPP-MM0105): https://www.megasquirtpnp.com/mspnpp_maps.php
+- DIYAutoTune MS3Pro closed-loop idle (PWM): https://www.diyautotune.com/support/closed-loop-idle-pwm/
+- MSEXTRA forum, high-altitude tuning: https://www.msextra.com/forums/viewtopic.php?t=63676
+- MSEXTRA forum, tuning at altitude: https://www.msextra.com/forums/viewtopic.php?t=47975
+- Radium NB fuel pressure regulator kit (factory regulator in the pump hanger): https://radiumauto.com/products/fpr-kit-99-05-mazda-mx-5
+- Forum discussion of exhaust back pressure and VE at altitude: https://forums.hybridz.org/topic/69389-barometric-compensation-strategies

@@ -13,6 +13,8 @@ TunerStudio project folder. This folder sits inside it, so the project's files a
 .\reports\                         test output
 ```
 
+**Read `reports\reevaluation_2026-11-29.md` first.** Before any start: fuel pressure, sync, leaks, then the restart tune.
+
 ## Restart from AMP's base tune (11-29)
 
 Joe: "This has gone nowhere. Start over from base tune." `tools\build_base.py` builds
