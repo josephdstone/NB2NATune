@@ -119,6 +119,26 @@ for temp, c_new in ((0.0, 520), (25.0, 520), (50.0, 520), (75.0, 500)):
     cnt[ax.index(temp)] = c_new
 set_array('aseCntTable', cnt)
 
+# 12. Loaded part-throttle fuel (first pass, capped at +10%): the 11-29 12:11 drive (first drive after the ECU move)
+#     ran 15.9 AFR against a 13.1 target at 76-81 kPa, 1400-3900 rpm, with EGO adding 5-10%: fuel factor 1.25
+#     (n=691, lag-shifted, no accel enrichment, warm). Per cell 1.09-1.30 at 60-90 kPa, 1400-4300 rpm. Earlier logs
+#     were already lean there (11-25 16:03 1.11, 11-28 17:12 1.09). Raise those cells by min(measured, 1.10). The
+#     100 kPa row gets +10% as well, so VE keeps rising with MAP (at home full throttle is about 81 kPa).
+ve = get_array('veTable1')
+for kpa in (60.0, 70.0, 80.0, 90.0, 100.0):
+    for rpm in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0):
+        f = 1.09 if (kpa, rpm) == (60.0, 1400.0) else 1.10
+        k = fm.index(kpa)*16 + fr.index(rpm)
+        ve[k] = int(ve[k] * f * 10 + 1e-9) / 10.0     # round down to 0.1 so the cap is never exceeded
+set_array('veTable1', ve)
+
+# 13. Closed-loop idle uses vehicle speed for engine state: in the same drive the idle PID engaged at 17 mph while
+#     coasting with the clutch in (rpm falling slower than the 1100 rpm/s decel threshold), ramped its target from
+#     2000 to 950 rpm in 1 s and closed the valve to 21% (warm idle needs ~37%); rpm fell through 950 and stalled at
+#     144 s. The INI: "When VSS is enabled for engine states, this setting should be set just above the vehicle
+#     speed where idle operation is desired." VSS works (logged up to 26 mph); threshold stays 4.9 mph.
+set_scalar('engine_state_flags_use_vss', '"Use VSS"')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
