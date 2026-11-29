@@ -51,6 +51,32 @@ Lost sync at the crank-to-run moment: 7 events in 6 logs since 11-22 (reason cod
 setting fixes this. It needs the code table from the AMP 1.6.1 manual, a composite/tooth-logger capture of a crank,
 and a check of the crank and cam sensor connectors and harness routing (the ECU was just relocated).
 
+## Sync codes and fuel hardware, looked up (11-29)
+
+**AMP MS3Pro 1.6.1 manual, section 8.4.1 "Lost sync numbers":** 31 = "Miata 99-00 - 2 cams not seen",
+32 = "Miata 99-00 - 0 cams seen" (the "Miata 99-05" spark mode's decoder). All 7 losses are the **cam (CMP) signal**
+not matching what the decoder expects as the engine catches.
+
+Ruled out from the logs and tunes:
+- Cranking rpm: losses happened with `crankingRPM` 700, 400, 250 and 300 (restore points 11-24).
+- Battery: 9.4-13.7 V at losses and at clean starts alike.
+- VVT solenoid: duty was 0 % at the 11-29 11:09 loss and up to 94 % at clean starts.
+- Trigger settings: `ICIgnCapture` Falling, cam `spk_config_trig2l` Falling, noise filters Off. These are identical in
+  AMP's and DIYAutoTune's MM0105 maps. The manual's generic "Rising Edge" for Miata 99-05 applies to a bare MS3Pro;
+  the PNP board's inputs evidently differ. Don't change it without a tooth/composite-logger capture.
+
+The manual's checklist (section 8.4.1): loose sensor, loose cabling, sensor wires near plug wires or coils,
+timing-belt slop, wrong polarity, fouled or non-resistor plugs, very rich or lean misfire. Then noise filtering
+(section 7.3.6). The cam filter time is sized from the cam tooth width: tooth width (crank deg) × 50 / (3 × max rpm),
+× 1.2-1.5. Only after a logger capture shows noise. Diagnostic tool: TunerStudio Diagnostics tab, composite logger
+("Capture Log to File" first, then Start, then crank).
+
+**Fuel pump:** TDR's NB supercharger kits ship a DeatschWerks 255 lph pump ("the same reliable fuel pumps we include
+in our TDR Supercharger kits"; a direct swap, no hardware kit needed at 255 lph). A pump doesn't set pressure. On the
+returnless NB2, the regulator does.
+**Regulator:** Joe bought it separately (not from the kit). Its make and pressure, and a gauge reading, are still the
+deciding facts for the fuel correction.
+
 ## What went wrong in how we worked
 
 1. We tuned symptoms (idle VE, ASE, dashpot, VE +10 %) before checking the fuel system after the pump swap.
