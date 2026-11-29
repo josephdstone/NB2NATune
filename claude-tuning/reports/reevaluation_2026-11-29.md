@@ -83,6 +83,22 @@ regulator is probably stock-pressure, which makes low pressure less likely, but 
 fix with one global altitude correction (baro curve or VE scale); 40-50 psi -> regulator, replace with genuine Mazda or
 set the injector size to the measured pressure.
 
+## Permanent fuel pressure measurement (parts, 11-29)
+
+Tap the rail feed with a 5/16" quick-connect inline adapter that has a 1/8" NPT port, and put a 0-100 psi sensor in it
+wired to the MS3Pro, so fuel pressure is in every datalog (and the 1.6.1 injector dead-time table has a pressure axis).
+- Inline tap: Precision Raceworks "Fuel Line NPT Tap", 5/16" quick disconnect, 1/8" NPT port (or GlowShift 5/16" quick
+  connect EFI adapter with 1/8-27 NPT port). The NB feed is 5/16" (Flyin' Miata sells its NB line tool for 5/16"
+  hose); measure before ordering.
+- Sensor: AMP / Low Doller Motorsports LDM 0-100 PSI, 1/8" NPT, 0.5 V = 0 psi, 4.5 V = 100 psi, $40.99
+  (SKU LDM-7990100-Sensor; the LDM-0100PSI-wPiggy option includes the 15 ft cable). Wiring: red 5 V ref, black sensor
+  ground, yellow signal to a free analog input (check AMP's MM0105 pinout; Analog In 3 is the baro sensor).
+  TunerStudio, firmware 1.6: "Linear 0.5v-4.5v".
+- Optional mechanical gauge alongside: 1/8" NPT brass tee, 0-100 psi gauge. PTFE tape or fuel-rated thread sealant
+  on NPT threads.
+- Safety: relieve fuel pressure first (pull the fuel pump fuse or relay and run until it stalls), disconnect the
+  battery, keep an extinguisher nearby, then key on (prime) and check for leaks before starting.
+
 ## What went wrong in how we worked
 
 1. We tuned symptoms (idle VE, ASE, dashpot, VE +10 %) before checking the fuel system after the pump swap.
