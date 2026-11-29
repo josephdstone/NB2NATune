@@ -129,6 +129,14 @@ then a hot restart.
 - Procedure lesson: after a stall, leave the key **on** and wait 30 s before cranking again. A key cycle restarts
   the wideband's warm-up and loses the start's AFR data. The hot restart at 2245 s lost its first 12 s the same way.
 
+## 11-29 hot restart (`..\DataLogs\2026-11-29_11.51.20.mlg`, CLT 179°F, MAT 91°F)
+
+About 4 minutes after the 34-minute idle ended. Procedure followed (cranked 64 s after key-on, wideband valid).
+Cranked 0.74 s at 187 rpm, minimum 10.1 V, no sync loss. Flare peaked at 1150 rpm. AFR 12.8 for the first 2 s
+(0.89 × target), then on target through ASE (27 %, 9.8 s): 0.99 during, 0.99 as it ended, 0.99 after. **Step 9
+confirmed on a real heat soak:** there's no lean dip at the end of ASE. Before step 9 it went to 16.2. Warm idle
+afterwards 0.97-0.99.
+
 ## Open items, in priority order
 
 0. **Lost sync as the engine catches (7 events since 11-22, codes 31/32).** Look up the codes in the AMP 1.6.1
@@ -136,7 +144,7 @@ then a hot restart.
    routing, especially while the ECU is being relocated. Fix this before any further start tuning.
 1. Cold-morning start below 100°F. Done once at 43°F on 11-29 (above). Cold ASE runs about 10% lean at its end.
    Repeat with the key left on after any stall, to get the first 12 s, before changing `asePctTable` cold points.
-2. A hot restart in warm weather after a drive, such as a 10-15 minute stop. This checks the 175°F+ ASE cells under real heat soak.
+2. A hot restart in warm weather after a drive, such as a 10-15 minute stop. Partly done 11-29 (after a long idle, 4 min soak, clean). Still to do after a real drive once the ECU is mounted.
 3. 15-20 minutes of normal driving, waiting 30 s after key-on first, to tune the cruise VE cells (light load, 2000-3500 rpm).
 4. Full-throttle pulls in 3rd gear from about 2500 to 6800 rpm. Run `tools/pullcheck.py` on them to correct the full-throttle VE cells. After that, tune timing with knock monitoring.
 5. Acceleration enrichment. Lean spikes are smaller now. There's a mild rich dip (12.5-13) about 0.9 s after a stab. Driving data will show whether it needs trimming.
