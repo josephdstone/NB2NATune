@@ -39,6 +39,12 @@ maps aren't wrong for a stock car; this car needs more fuel than a stock car on 
   4. A vacuum leak (unmetered air) or an injector problem. Less likely, because idle and load are lean by similar
      amounts and a leak mostly affects idle.
 
+**Update (Joe, 11-29): the car has a new fuel pressure regulator** as well as the new pump. That makes candidate 1
+the lead. If it's a 3 bar (43.5 psi) or adjustable unit set low, the stock 265 cc injectors flow 265 cc instead of the
+306 cc AMP assumes, so fuel is about 13 % short everywhere. Needed: the regulator's make, part number and rated or set
+pressure, and a gauge reading at key-on and at idle. The fix is then global: injector size (and required fuel) for the
+measured pressure, flow = 265 × sqrt(P / 43.5 psi), on the restart tune. Not cell-by-cell VE changes.
+
 ## Starting stalls are a separate problem
 
 Lost sync at the crank-to-run moment: 7 events in 6 logs since 11-22 (reason codes 31/32), at 10.9-13.7 V. No tune
