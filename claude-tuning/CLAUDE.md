@@ -13,6 +13,20 @@ TunerStudio project folder. This folder sits inside it, so the project's files a
 .\reports\                         test output
 ```
 
+## Restart from AMP's base tune (11-29)
+
+Joe: "This has gone nowhere. Start over from base tune." `tools\build_base.py` builds
+`tunes\Restart_AMPbase_2026-11-29.msq` from `tunes\AMP_base_MSPNPPro_MM0105_1.6.1.msq`, keeping only the engine-specific
+calibrations: `triggerOffset` 10 (timing light, replaced balancer; AMP's 0 would be 10° off), `crank_timing` 10, and the
+cam sensor range `vvt_min_ang1` 264.6 / `vvt_max_ang1` 310.1 (the logged VVT angle at rest is 264.6). Everything else is
+AMP's, byte for byte. `tools\test_base.py`: 12 checks, all pass. From here, changes are numbered steps on top of this file.
+`build_tune.py` (steps 1-14 on the 16:25 source) stays for history and reference.
+
+What the restart does not change: AMP's loaded VE cells (60-90 kPa, 1400-4300 rpm) are the same values that ran 1.25 lean
+on 11-29, AMP's full-load AFR target is 14.0 (not 13.0), and its dashpot is the same 3.136 %. So expect the same lean
+under load (leaner, by the target difference) and the same dips on return to idle until they're corrected on this base.
+Lost sync at start (open item 0) is wiring or sensor, not tune.
+
 ## The car
 
 - Aurora, CO, about 6,000 ft. The barometer reads about 80.8 kPa, so full throttle is only about 81 kPa of manifold pressure.
