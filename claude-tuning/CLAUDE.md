@@ -105,9 +105,37 @@ and Joe's cold ASE lengths are step 11. Whenever the car's tune changes in Tuner
   was 14.6 V, on target. The cranking voltages (10.6-10.8 V minimum) were charger-assisted, so they don't count as
   the battery-only cranking test in open item 6.
 
+## 11-29 cold-morning start (`..\DataLogs\2026-11-29_11.09.25.mlg`, CLT 43°F, MAT 45°F, battery only)
+
+Tune: the matched build. Stationary test, because the ECU isn't mounted yet. It idled about 34 minutes to 185°F,
+then a hot restart.
+
+- **First attempt stalled as it caught: lost sync, reason 31.** It cranked 1.20 s at 155-161 rpm, fired (354 rpm),
+  then the ECU lost crank/cam sync and stopped. Joe then cycled the key (`SecL` restarted). The second attempt
+  cranked 1.07 s at 158 rpm and started cleanly. Minimum cranking voltage was 9.7-9.8 V, and key-on voltage 12.6 V.
+- **Lost sync at the crank-to-run moment is recurring:** 7 events in 6 of about 89 logs since 11-22, all at
+  230-370 rpm, codes 31 and 32 (one 0), at 10.9-13.7 V, so voltage isn't the pattern. The INI doesn't define the
+  codes. Look them up in the AMP MS3Pro 1.6.1 manual. Capture a crank with TunerStudio's composite/tooth logger.
+- **Cold ASE at 43°F lasted 14.1 s (520 cycles) but ran lean late:** factor 1.11 at 12-14 s after firing and
+  1.09 for 5 s after ASE ended, then 1.04 and 1.00 by 15-30 s. The first 12 s have no wideband data, because the
+  key cycle restarted the wideband's warm-up.
+- **The warm-up curve is right; the richness is an idle baseline.** Steady idle needed 0.95-0.99 at every band from
+  40 to 199°F, flat with temperature, including fully warm (WUE 100) at 0.94-0.95 with EGO pulling 4-6% (limit 5%).
+  Warm idle by log: 16:51 (long stationary warm-up) 0.954; 17:12 0.960; 17:17 and 17:22 (short idles after drives)
+  0.986-0.987; today (34 min stationary) 0.952. Long stationary idle reads about 4% richer than short idles. Don't
+  change `wueBins`. Don't cut idle VE from stationary logs alone, because that would make normal idles lean.
+- **Idle control is OEM-like:** across 30,574 samples the idle was never more than 100 rpm from target. Minimum
+  926 rpm. Running 14.6 V.
+- Procedure lesson: after a stall, leave the key **on** and wait 30 s before cranking again. A key cycle restarts
+  the wideband's warm-up and loses the start's AFR data. The hot restart at 2245 s lost its first 12 s the same way.
+
 ## Open items, in priority order
 
-1. Cold-morning start below 100°F. Warm-up and cranking at the cold end haven't been checked since the 11-25 changes.
+0. **Lost sync as the engine catches (7 events since 11-22, codes 31/32).** Look up the codes in the AMP 1.6.1
+   manual, log a crank with the composite/tooth logger, and check the cam and crank sensor connectors and wiring
+   routing, especially while the ECU is being relocated. Fix this before any further start tuning.
+1. Cold-morning start below 100°F. Done once at 43°F on 11-29 (above). Cold ASE runs about 10% lean at its end.
+   Repeat with the key left on after any stall, to get the first 12 s, before changing `asePctTable` cold points.
 2. A hot restart in warm weather after a drive, such as a 10-15 minute stop. This checks the 175°F+ ASE cells under real heat soak.
 3. 15-20 minutes of normal driving, waiting 30 s after key-on first, to tune the cruise VE cells (light load, 2000-3500 rpm).
 4. Full-throttle pulls in 3rd gear from about 2500 to 6800 rpm. Run `tools/pullcheck.py` on them to correct the full-throttle VE cells. After that, tune timing with knock monitoring.
