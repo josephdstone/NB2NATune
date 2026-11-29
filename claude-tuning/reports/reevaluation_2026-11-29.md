@@ -74,8 +74,13 @@ timing-belt slop, wrong polarity, fouled or non-resistor plugs, very rich or lea
 **Fuel pump:** TDR's NB supercharger kits ship a DeatschWerks 255 lph pump ("the same reliable fuel pumps we include
 in our TDR Supercharger kits"; a direct swap, no hardware kit needed at 255 lph). A pump doesn't set pressure. On the
 returnless NB2, the regulator does.
-**Regulator:** Joe bought it separately (not from the kit). Its make and pressure, and a gauge reading, are still the
-deciding facts for the fuel correction.
+**Regulator:** Walker Products 255-1187 (Amazon, bought 11-02), an OE-style in-tank regulator ("OE-matched
+performance"). An eBay fitment listing shows 99-00 Miata 1.8. Walker publishes no pressure figure. NB in-tank spec from
+secondhand sources: 53-61 psi (forum.miata.net), "constant 60psi" (5xracing). AMP's 306 cc implies about 58 psi. So the
+regulator is probably stock-pressure, which makes low pressure less likely, but not ruled out (aftermarket part, listed
+for 99-00 not 01-05, possibly weak). **A gauge reading decides:** 55-61 psi -> the shortfall is altitude (+ heat soak),
+fix with one global altitude correction (baro curve or VE scale); 40-50 psi -> regulator, replace with genuine Mazda or
+set the injector size to the measured pressure.
 
 ## What went wrong in how we worked
 
