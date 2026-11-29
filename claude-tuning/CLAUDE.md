@@ -1,7 +1,8 @@
 # NB2 Miata MS3 tuning workspace
 
 Joe's 2002 Mazda Miata (NB2, 1.8 BP-Z3 with VVT) on an AMP EFI MS3 Pro plug-and-play ECU (MSPNP Pro MM0105).
-This folder sits inside the TunerStudio project folder, so the project's files are one level up:
+All project files are kept in the private GitHub repository josephdstone/NB2NATune, whose layout mirrors the
+TunerStudio project folder. This folder sits inside it, so the project's files are one level up:
 
 ```
 ..\CurrentTune.msq                 the tune TunerStudio saves (what is in the ECU after a burn)
@@ -27,6 +28,9 @@ The car should start, idle and drive like OEM, then make as much power as is saf
 
 ## Working rules
 
+- Keep every file for this project in the repository: new datalogs in `..\DataLogs\`, tune snapshots in
+  `tunes\`, analysis output in `reports\`, new tools in `tools\`. Commit each change on its own branch for Joe to
+  merge.
 - Never write to the ECU. Build a new .msq. Joe loads it in TunerStudio, burns it, then turns the key off and on.
   The power cycle is required for `afrload` and `pwmidle_freq_scale`.
 - Base every change on log evidence, and replay logs to test it before handing it over. Run the full test suite after every change.
@@ -112,6 +116,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\asesim.py LOGS...` | Models post-start enrichment against logged values; predicts AFR with new ASE settings |
 | `tools\starts.py FOLDER` | Every crank in the logs: battery sag, cranking rpm, crank time |
 | `tools\wb2.py FOLDER YYYY-MM-DD` | Wideband valid and dead windows per log |
+| `tools\coldstart.py LOGS...` | Per start: crank and flare, AFR in each ASE phase, warm-up idle fuel factor per CLT band, tip-ins, battery. Its WUE curve must match the tune that ran |
 | `tools\dump.py TUNE name ... @table,xbins,ybins` | Prints settings and tables |
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
