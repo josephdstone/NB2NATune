@@ -12,7 +12,8 @@ A mechanical gauge that clicks in between the factory fuel line and the fuel rai
 ## Fitment status (checked 11-29)
 
 - Confirmed by spec: gauge, elbow and tap port are all 1/8" NPT (the Parker elbow's male end is NPTF, compatible).
-- NB fuel line quick-connects are 5/16" GM-style EFI fittings (MX-5 Miata Forum owners). The tap's size matches.
+- NB fuel line quick-connects are 5/16" GM-style EFI fittings (MX-5 Miata Forum owners; **Joe confirmed 5/16" on his
+  car**). The tap's size matches.
 - **Not confirmed:** Precision Raceworks (5/16" = part 201-0405) doesn't list the Miata ("fitment depends on fuel line
   size and system configuration"; listed for VW/Audi/BMW/Mercedes). Before ordering, look at the rail inlet (a bare
   metal nipple the line clicks onto) or ask Precision Raceworks to confirm 201-0405 fits a 5/16" GM-style SAE EFI
