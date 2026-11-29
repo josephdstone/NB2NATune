@@ -7,23 +7,21 @@ PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them chang
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_adder_duty', 'ac_idleup_delay', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'taeBins', 'taeTime', 'veTable1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'taeBins', 'veTable1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
 PASS RevLimOption_spkcut = "Off" is a valid option in the INI
 PASS RevLimRpm1 within INI limits [0, 20000]: [4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 7000.0, 7000.0]
 PASS TpsBypassCLTRevlim within INI limits [0, 120]: [101.0]
-PASS ac_idleup_adder_duty within INI limits [0, 100]: [9.408]
 PASS ac_idleup_delay within INI limits [0, 1000]: [500.0]
 PASS afrTable1 within INI limits [1, 25]: [14.0, 14.5, 14.5, 14.7, 14.7, 14.7, 14.7, 14.7, 14.7, 14.2, 14.1, 14.0]
 PASS afrload = "% baro" is a valid option in the INI
-PASS aseCntTable within INI limits [0, 2500]: [350.0, 330.0, 310.0, 290.0, 270.0, 250.0, 230.0, 330.0, 330.0, 300.0]
+PASS aseCntTable within INI limits [0, 2500]: [520.0, 520.0, 520.0, 500.0, 270.0, 250.0, 230.0, 330.0, 330.0, 300.0]
 PASS asePctTable within INI limits [0, 400]: [47.0, 43.0, 39.0, 37.0, 35.0, 34.0, 34.0, 28.0, 29.0, 31.0]
 PASS baro_default within INI limits [60, 150]: [81.0]
 PASS baro_lower within INI limits [60, 150]: [60.0]
 PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
-PASS taeTime within INI limits [0, 1]: [0.25]
 PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
 PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
 PASS vvt_timing1 within INI limits [-360, 720]: [0.0, 0.0, 9.5, 11.0, 13.0, 10.8, 4.3, 0.0, 0.0, 0.0, 13.9, 14.6]
@@ -60,12 +58,17 @@ PASS warm-up: only the 100.5 F and 136 F points changed
    warm idle, fuel factor still needed after the change, per log: 16.47 1.042, 16.52 1.018, 13.19 1.050, 13.35 1.013, 13.39 0.975, 13.44 0.988, 13.50 0.994, 13.57 1.002, 14.04 1.003, 16.51 0.979, 17.12 0.989
 PASS pooled over 11 logs since the last idle change, warm idle lands within 1.5% of target (median 0.990, n=13023)
 PASS every coolant band with data lands within 3% of target fuelling
-PASS ASE: only the 175/200/225 F points changed
+PASS ASE amounts: only the 175/200/225 F points changed
+PASS ASE lengths: only the 0-75 F (step 11) and 175-225 F (step 9) points changed
+PASS cold ASE lengths only lengthened, and still fall (or stay) with temperature up to 150 F: [520.0, 520.0, 520.0, 500.0, 270.0, 250.0, 230.0]
 PASS ASE: hot amounts reduced, never raised ([35.0, 37.0, 40.0] -> [28.0, 29.0, 31.0])
 PASS ASE model reproduces the ECU's logged enrichment on both hot restarts (median error 0.35%)
    hot restarts, 1.5-12 s after firing: AFR rms error 0.76 -> 0.45, leanest 5-9 s 16.3 -> 15.4, richest 13.1 -> 13.4
 PASS predicted hot-restart mixture: error down >20%, lean peak down >0.5 AFR, never richer than 13.0
-PASS A/C valve adder 9.408% is exactly 24 ECU steps of 0.392%
-PASS A/C adder raised toward the measured 9.4% need (9.41%), compressor delay 250 -> 500 ms
+   2026-11-28_21.13.02 CLT 69 F: modelled ASE ends 6.9 s after firing, logged 6.5 s (median model error 0.51%)
+   2026-11-28_21.43.29 CLT 84 F: modelled ASE ends 9.7 s after firing, logged 9.5 s (median model error 0.27%)
+PASS ASE model with the tune each night start ran reproduces the logged enrichment and its end time
+PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
+PASS A/C compressor delay 250 -> 500 ms
 
 ALL CHECKS PASSED

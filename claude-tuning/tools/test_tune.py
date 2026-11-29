@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'taeTime', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_adder_duty', 'ac_idleup_delay'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -196,7 +196,9 @@ check(abs(S.median(pooled) - 1) <= 0.015, "pooled over %d logs since the last id
 check(all(abs(S.median(x[1] for x in v) - 1) <= 0.03 for k, v in band.items() if len(v) > 200), "every coolant band with data lands within 3% of target fuelling")
 # --- T5 hot-restart afterstart enrichment
 po, pn, co_, cn_ = arr(co, 'asePctTable'), arr(cn, 'asePctTable'), arr(co, 'aseCntTable'), arr(cn, 'aseCntTable')
-check([i for i in range(10) if po[i] != pn[i] or co_[i] != cn_[i]] == [7, 8, 9], "ASE: only the 175/200/225 F points changed")
+check([i for i in range(10) if po[i] != pn[i]] == [7, 8, 9], "ASE amounts: only the 175/200/225 F points changed")
+check([i for i in range(10) if co_[i] != cn_[i]] == [0, 1, 2, 3, 7, 8, 9], "ASE lengths: only the 0-75 F (step 11) and 175-225 F (step 9) points changed")
+check(all(cn_[i] > co_[i] for i in (0, 1, 2, 3)) and all(b <= a for a, b in zip(cn_[:7], cn_[1:7])), "cold ASE lengths only lengthened, and still fall (or stay) with temperature up to 150 F: %s" % cn_[:7])
 check(all(p <= q for p, q in zip(pn[7:], po[7:])), "ASE: hot amounts reduced, never raised (%s -> %s)" % (po[7:], pn[7:]))
 import asesim as A
 A.OLD_PCT, A.OLD_CNT, A.NEW_PCT, A.NEW_CNT = po, co_, pn, cn_
@@ -211,8 +213,23 @@ rms = lambda v: (sum((a - 14.5) ** 2 for _, a in v) / len(v)) ** 0.5
 lean = lambda v: max(a for t_, a in v if 5 <= t_ <= 9)
 print("   hot restarts, 1.5-12 s after firing: AFR rms error %.2f -> %.2f, leanest 5-9 s %.1f -> %.1f, richest %.1f -> %.1f" % (rms(pre_old), rms(pre_new), lean(pre_old), lean(pre_new), min(a for _, a in pre_old), min(a for _, a in pre_new)))
 check(rms(pre_new) < 0.8 * rms(pre_old) and lean(pre_new) < lean(pre_old) - 0.5 and min(a for _, a in pre_new) >= 13.0, "predicted hot-restart mixture: error down >20%, lean peak down >0.5 AFR, never richer than 13.0")
+# step 11: the two 11-28 night starts. 21:13 ran the old cold counts, 21:43 the new ones.
+night = {os.path.basename(p): p for p in LOGS if os.path.basename(p) in ('2026-11-28_21.13.02.mlg', '2026-11-28_21.43.29.mlg')}
+if len(night) == 2:
+    res = {}
+    for nmx, (pct_, cnt_) in (('2026-11-28_21.13.02.mlg', (po, co_)), ('2026-11-28_21.43.29.mlg', (pn, cn_))):
+        A.OLD_PCT, A.OLD_CNT = pct_, cnt_
+        C, out = A.run(night[nmx], verbose=False)
+        dur = next((o[0] for o in out if o[1] <= 0), None)
+        lg = next((o[0] for o in out if o[0] > 1 and o[2] <= 0.5), None)
+        res[nmx] = (C, S.median(abs(o[1] - o[2]) for o in out if o[0] < 9), dur, lg)
+        print("   %s CLT %.0f F: modelled ASE ends %.1f s after firing, logged %.1f s (median model error %.2f%%)" % (nmx[:19], C, dur or -1, lg or -1, res[nmx][1]))
+    check(all(r[1] < 1.5 and r[2] and r[3] and abs(r[2] - r[3]) < 1.0 for r in res.values()), "ASE model with the tune each night start ran reproduces the logged enrichment and its end time")
+    A.OLD_PCT, A.OLD_CNT = po, co_
+else:
+    check(False, "the 11-28 21:13 and 21:43 night-start logs are present")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
-check(abs(ad / 0.392 - round(ad / 0.392)) < 1e-6 and round(ad / 0.392) == 24, "A/C valve adder %.3f%% is exactly 24 ECU steps of 0.392%%" % ad)
-check(7.84 < ad <= 10.0 and dl == 500.0, "A/C adder raised toward the measured 9.4%% need (%.2f%%), compressor delay 250 -> %.0f ms" % (ad, dl))
+check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
+check(dl == 500.0, "A/C compressor delay 250 -> %.0f ms" % dl)
 print("\n%d FAIL(S)" % fails if fails else "\nALL CHECKS PASSED")

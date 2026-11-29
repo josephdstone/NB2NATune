@@ -15,6 +15,9 @@ Write plans as short numbered steps Joe can follow from a phone in the car. Ever
 
 Then the plan for the item, and finally which files to bring back (the `.mlg` files plus the notes).
 
+**If it stalls:** leave the key **on** (a key cycle restarts the wideband's 30 s warm-up and loses the AFR data),
+note the time, don't pump the throttle, wait 30 s, then crank once more the same way.
+
 ## Plans by open item (priority order from CLAUDE.md)
 
 1. **Cold start below 100°F.** Car left overnight. Log from key-on, wait 30 s, start without touching the
