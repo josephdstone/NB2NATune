@@ -32,19 +32,19 @@ PASS CLT rev-limit curve rises and ends at the 7000 rpm hard limit
 PASS accel enrichment amounts rise with TPSdot
 PASS full-load AFR targets from 2000 rpm up are between 12.4 and 13.0
 PASS part-load AFR cells below 70% load unchanged
-   replayed 89518 running samples from 52 logs
-PASS my AFR-target model reproduces the ECU's logged target (median err 0.000, 95th pct 0.023)
+   replayed 93931 running samples from 54 logs
+PASS my AFR-target model reproduces the ECU's logged target (median err 0.000, 95th pct 0.024)
 PASS my VVT-target model reproduces the ECU's logged VVT target when VVT is active (median err 0.05 deg, n=4294)
-   WOT samples (TPS>90, >2500 rpm): n=211, MAP 79.0-82.3 kPa = 99-101% baro
-   AFR target at WOT   old median 13.87  -> new median 12.90
-   VVT target at WOT   old median 22.0 deg -> new median 25.0 deg
+   WOT samples (TPS>90, >2500 rpm): n=242, MAP 79.0-82.3 kPa = 99-101% baro
+   AFR target at WOT   old median 13.87  -> new median 12.89
+   VVT target at WOT   old median 22.0 deg -> new median 24.9 deg
 PASS new WOT AFR targets all between 12.5 and 13.35
-   idle AFR target change: median +0.00, max |0.05| (n=82404)
+   idle AFR target change: median +0.00, max |0.05| (n=86247)
 PASS idle AFR targets move by no more than 0.35 AFR
-   light-cruise VVT target change: median +2.7 deg, max +15.3 deg (n=1731)
-PASS idle and start flare (closed throttle, <1500 rpm): AFR target changes by at most 0.2 (max 0.20, n=83482)
-   closed throttle <1600 rpm with MAP >= 58 kPa (start flare / blips): n=1737, VVT target change -5.9 to +0.1 deg
-PASS steady idle (MAP < 58 kPa) with the barometer as logged that day: VVT target changes by at most 0.5 deg (max 0.00, n=81933)
+   light-cruise VVT target change: median +2.7 deg, max +15.3 deg (n=1826)
+PASS idle and start flare (closed throttle, <1500 rpm): AFR target changes by at most 0.2 (max 0.20, n=87518)
+   closed throttle <1600 rpm with MAP >= 58 kPa (start flare / blips): n=1763, VVT target change -5.9 to +0.1 deg
+PASS steady idle (MAP < 58 kPa) with the barometer as logged that day: VVT target changes by at most 0.5 deg (max 0.00, n=85961)
 PASS VVT table unchanged outside the 1600 rpm column
 PASS VE: only the four idle cells changed [(45.0, 900.0), (45.0, 1200.0), (50.0, 900.0), (50.0, 1200.0)]
 PASS VE: each change is a reduction of at most 6%

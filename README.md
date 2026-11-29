@@ -24,12 +24,10 @@ saves new logs and `CurrentTune.msq` straight into the repo, ready to commit.
 
 ## Keeping it complete
 
-Commit every new datalog, tune snapshot and report. These files are still missing and only exist on Joe's PC:
+The whole TunerStudio project folder is in the repository as of 11-29: `CurrentTune.msq` (what the ECU has),
+every datalog from 11-22 to 11-28, restore points, `projectCfg\` (INI and project properties), dashboards, tune
+views and TunerStudio's backup and pre-upgrade tunes. With these, the full test suite runs from a clone
+(54 of 54 passing on 11-29).
 
-- `DataLogs\` from 11-24 to 11-28 before 21:13. The full test suite replays the 11-25 to 11-28 logs, and checks
-  some by name (16:51:28 warm-up, 17:12:31 and 17:17:01 hot restarts).
-- `CurrentTune.msq` and TunerStudio's own project files (`projectCfg\project.properties` and the rest of
-  `projectCfg\`), plus any restore points.
-
-`.gitattributes` keeps `.msq`, `.ini` and `.mlg` files byte-for-byte. Git must never convert their line endings:
-TunerStudio expects ISO-8859-1 with the exact line endings it wrote.
+Commit every new datalog, tune snapshot and report after each session. `.gitattributes` turns off all line-ending
+conversion (`* -text`), so every TunerStudio file stays byte-for-byte as TunerStudio wrote it.

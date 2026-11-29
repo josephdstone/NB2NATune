@@ -1,6 +1,5 @@
-# Tune, firmware and log files must stay byte-for-byte identical (ISO-8859-1, mixed CRLF/LF).
-# Never let Git convert their line endings or encoding.
-*.msq -text
-*.ini -text
+# Never convert line endings or encodings: TunerStudio files (.msq, .ini, .mlg, .dash, .tuneView,
+# .properties, restore points) must stay byte-for-byte as TunerStudio wrote them.
+* -text
 *.mlg binary
 *.MLG binary

@@ -74,13 +74,34 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
 - **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
 
-## 11-28 night starts (21:13 at 69°F CLT, 21:43 at 84°F; MAT 44 and 56°F; altitude tune)
+## The tune in the car differs from the built tune
+
+`..\CurrentTune.msq` (written 11-28 21:26 MST, between the two night starts) matches
+`tunes\CurrentTune_altitude_2026-11-28.msq` except for three settings:
+
+| Setting | Built (steps 5, 9, 10) | In the car |
+|---|---|---|
+| `taeTime` | 0.25 s | 0.2 s (the 16:25 value) |
+| `ac_idleup_adder_duty` | 9.408 % | 7.84 % (the 16:25 value) |
+| `aseCntTable` at 0/25/50/75°F | 350/330/310/290 cycles | 520/520/520/500 cycles (new, changed in TunerStudio) |
+
+The 18:58 restore point already had `taeTime` 0.2 and the 7.84 % adder, so those two built changes were never
+in the car (or were reverted). The cold ASE counts changed between the 21:13 and 21:43 starts. The logs agree:
+ASE lasted 6.9 s at 69°F (about 295 cycles, the old count) and 9.7 s at 84°F (about 417, the new count).
+**Open decision for Joe:** make `build_tune.py` match the car (a step for the cold ASE counts, and keep or drop
+the step 5 `taeTime` and step 10 adder changes), or load the built values. Until then, any analysis must use
+`..\CurrentTune.msq` as the tune that ran, not the built file.
+
+## 11-28 night starts (21:13 at 69°F CLT, 21:43 at 84°F; MAT 44 and 56°F)
+
+21:13 ran the 18:58 state (old cold ASE counts). 21:43 ran `..\CurrentTune.msq` (cold ASE counts 520/500).
 
 - **Crank and flare are OEM-like:** cranking 0.67-0.73 s at about 180 rpm, 10.6-10.8 V minimum. Flare peaks at
   1490-1540 rpm 1.1-1.3 s after firing, then follows the idle target.
 - **69°F start only: lean straight after firing and as ASE ends.** In the first 2 s after firing the median was
   16.5 AFR (1.13 × target), and within ±1.5 s of ASE ending (6.9 s after firing) also 16.5. Between them it was
-  about on target. No rpm dip. The 84°F start was on target throughout (0.95-1.02). One start, so no change yet.
+  about on target. No rpm dip. The 84°F start, on the longer cold ASE counts, was on target throughout (0.95-1.02), which supports the
+  longer counts. Still only one start each, so it needs a colder start to confirm.
 - **Warm-up idle after ASE runs rich**, the same in both logs and at both MATs (tight spread, IQR 0.014):
   needed factor 0.966 at 70-79°F, 0.959 at 80-99°F, 0.938 at 100-109°F (n about 3,400). The cause could be
   `wueBins` (the 60 and 100.5°F points) or the idle VE 1200 rpm column, because warm-up idle runs at
@@ -152,6 +173,8 @@ doesn't match the built tune (28/29/31). Set both tables to the tunes being comp
 
 - `tunes\AMP_base_MSPNPPro_MM0105_1.6.1.msq`: AMP's base tune for this ECU. The 16:25 source differs from it only in about 20 deliberate settings: trigger offset and crank timing 10°, ASE lowered, cold warm-up raised, idle VE (+10-30% at altitude idle) and alternator and VVT start delays.
 - `tunes\source_CurrentTune_2026-11-28_1625.msq`: the tune the build starts from.
-- `tunes\CurrentTune_altitude_2026-11-28.msq`: the current built tune, the one loaded in the car.
+- `tunes\CurrentTune_altitude_2026-11-28.msq`: the current built tune. It is not exactly what is in the car;
+  see "The tune in the car differs from the built tune". `..\CurrentTune.msq` is what the ECU has.
+- `..\restorePoints\`: TunerStudio's automatic snapshots, 11-24 to 11-28 18:58.
 - `reports\test_report.txt`: the last full test run.
 - Spreadsheet of the hot-restart results: "Miata Hot Restart Results" in Joe's Claude artifacts.
