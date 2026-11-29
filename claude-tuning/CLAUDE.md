@@ -81,7 +81,10 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 ## The built tune matches the car (11-29), plus steps 12-14 to load
 
 Steps 12-14 are built but not yet in the car. The 11-29 12:26 log still ran the old VE (logged VE1 matched it to
-0.06), so the step 12-13 file hadn't been loaded. Until Joe loads them, `..\CurrentTune.msq` = the build without steps 12-14.
+0.06), so the step 12-13 file hadn't been loaded at
+the start. The full 12:26 log shows it loaded at 42 s (TunerStudio offline/online; from then on VE1 matches the
+build to 0.08), key cycled at 108 s, restart at 182 s. The valve at lift-off is still 33.3 % (dashpot 3.136), so step 14
+wasn't in it, and returns still dipped to 684-909 rpm. Loaded blips 1.12 -> 1.10 (n=21-26, transient only). Until Joe loads them, `..\CurrentTune.msq` = the build without steps 12-14.
 
 11-29 heat soak: after the long idle sessions, MAT read 83-94°F (51°F on 11-28). Air-density correction then cuts fuel,
 which likely adds to the lean-under-load (1.09-1.11 on 11-25/11-28, 1.25 on 11-29), and the idle initial value (looked up

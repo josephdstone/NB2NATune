@@ -75,7 +75,7 @@ PASS ASE model with the tune each night start ran reproduces the logged enrichme
    11-29 drive, loaded part throttle: fuel factor 1.251 -> predicted 1.137 after step 12 (n=781)
 PASS step 12 moves loaded fuelling toward target without overshooting rich (predicted factor 1.137, still >= 1.0)
 PASS step 13: VSS is live (max 26 mph) and stayed above the 4.9 mph idle threshold while the idle PID closed the valve before the stall (min 13 mph, valve 21%)
-   12:26 blips: 14 returns dipped below 940 rpm (lowest 448); valve at lift 33.3%, steady idle 38.0%
+   12:26 blips: 21 returns dipped below 940 rpm (lowest 448); valve at lift 33.3%, steady idle 38.0%
 PASS step 14: dashpot 3.136 -> 7.840% puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
