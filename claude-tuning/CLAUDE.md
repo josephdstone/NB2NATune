@@ -137,8 +137,25 @@ Cranked 0.74 s at 187 rpm, minimum 10.1 V, no sync loss. Flare peaked at 1150 rp
 confirmed on a real heat soak:** there's no lean dip at the end of ASE. Before step 9 it went to 16.2. Warm idle
 afterwards 0.97-0.99.
 
+## 11-29 first drive after relocating the ECU (`..\DataLogs\2026-11-29_12.11.55.mlg`) - ran badly, stalled
+
+- **Lean under load.** Part-throttle pulling away at 1400-3900 rpm puts MAP at 76-81 kPa (full load at this
+  altitude) even at 20-60 % TPS. AFR was 15.9 against a 13.1 target, with EGO adding 5-10 %. The fuel factor was
+  1.25 (n=691), worst at 80-90 kPa from 2000 to 3700 rpm (1.26-1.30). `loadStoich` is "include AFRtarget", so the
+  AFR table is in the fuel calculation. Earlier logs with load data were already lean there (11-25 16:03 1.11,
+  n=65; 11-28 17:12 1.09, n=25), so the VE cells are low. But today is much worse, right after the ECU move. Warm
+  idle MAP is also 47.6 kPa against 43.7-44.3 before. Check the MAP hose to the relocated ECU (MS3Pro internal MAP
+  sensor), vacuum leaks and fuel pressure before correcting VE. **No sustained load until fixed.**
+- **Stall on return to idle.** Coasting down with the clutch in from about 2000 rpm, the idle valve had drifted to
+  21 % (warm idle needs about 37 %) by the time rpm crossed the 950 target. Rpm fell to 343, then lost sync (reason
+  32) and stalled at 144 s. The same undershoot happened at 39 s (693 rpm), 45 s (830), 92 s (865) and 119 s (850).
+  Settings involved: `pwmidle_dp_adder` 3.136 %, `pwmidle_cl_initialvalues_duties` (looked up by MAT, which was
+  82-94°F), `pwmidle_close_delay`, PID gains. Stationary tests can't show this.
+
 ## Open items, in priority order
 
+00. **Lean under load and stall on return to idle (11-29 drive, above).** Inspect the MAP hose, vacuum and fuel
+   pressure, then enrich the loaded VE cells and fix the return-to-idle valve position.
 0. **Lost sync as the engine catches (7 events since 11-22, codes 31/32).** Look up the codes in the AMP 1.6.1
    manual, log a crank with the composite/tooth logger, and check the cam and crank sensor connectors and wiring
    routing, especially while the ECU is being relocated. Fix this before any further start tuning.
