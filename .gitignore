@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+# .NET build output (also in Ms3Studio/.gitignore)
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/

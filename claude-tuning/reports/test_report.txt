@@ -1,0 +1,71 @@
+PASS same set of 2529 constants
+PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
+PASS XML parses: CurrentTune_altitude_2026-11-28.msq
+PASS line endings preserved (9054 CRLF)
+PASS constant attributes unchanged apart from the degree-sign encoding
+PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
+PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
+PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
+PASS '%Baro' is the exact unit label the INI uses for % baro load
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_adder_duty', 'ac_idleup_delay', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'taeBins', 'taeTime', 'veTable1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
+PASS every byte outside the edited values is identical (after the encoding fix and relabel)
+PASS RevLimCLTbased = "CLT based" is a valid option in the INI
+PASS RevLimOption_fuelcut = "On" is a valid option in the INI
+PASS RevLimOption_spkcut = "Off" is a valid option in the INI
+PASS RevLimRpm1 within INI limits [0, 20000]: [4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 7000.0, 7000.0]
+PASS TpsBypassCLTRevlim within INI limits [0, 120]: [101.0]
+PASS ac_idleup_adder_duty within INI limits [0, 100]: [9.408]
+PASS ac_idleup_delay within INI limits [0, 1000]: [500.0]
+PASS afrTable1 within INI limits [1, 25]: [14.0, 14.5, 14.5, 14.7, 14.7, 14.7, 14.7, 14.7, 14.7, 14.2, 14.1, 14.0]
+PASS afrload = "% baro" is a valid option in the INI
+PASS aseCntTable within INI limits [0, 2500]: [350.0, 330.0, 310.0, 290.0, 270.0, 250.0, 230.0, 330.0, 330.0, 300.0]
+PASS asePctTable within INI limits [0, 400]: [47.0, 43.0, 39.0, 37.0, 35.0, 34.0, 34.0, 28.0, 29.0, 31.0]
+PASS baro_default within INI limits [60, 150]: [81.0]
+PASS baro_lower within INI limits [60, 150]: [60.0]
+PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
+PASS taeTime within INI limits [0, 1]: [0.25]
+PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
+PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
+PASS vvt_timing1 within INI limits [-360, 720]: [0.0, 0.0, 9.5, 11.0, 13.0, 10.8, 4.3, 0.0, 0.0, 0.0, 13.9, 14.6]
+PASS wueBins within INI limits [100, 255]: [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0]
+PASS CLT rev-limit curve rises and ends at the 7000 rpm hard limit
+PASS accel enrichment amounts rise with TPSdot
+PASS full-load AFR targets from 2000 rpm up are between 12.4 and 13.0
+PASS part-load AFR cells below 70% load unchanged
+   replayed 89518 running samples from 52 logs
+PASS my AFR-target model reproduces the ECU's logged target (median err 0.000, 95th pct 0.023)
+PASS my VVT-target model reproduces the ECU's logged VVT target when VVT is active (median err 0.05 deg, n=4294)
+   WOT samples (TPS>90, >2500 rpm): n=211, MAP 79.0-82.3 kPa = 99-101% baro
+   AFR target at WOT   old median 13.87  -> new median 12.90
+   VVT target at WOT   old median 22.0 deg -> new median 25.0 deg
+PASS new WOT AFR targets all between 12.5 and 13.35
+   idle AFR target change: median +0.00, max |0.05| (n=82404)
+PASS idle AFR targets move by no more than 0.35 AFR
+   light-cruise VVT target change: median +2.7 deg, max +15.3 deg (n=1731)
+PASS idle and start flare (closed throttle, <1500 rpm): AFR target changes by at most 0.2 (max 0.20, n=83482)
+   closed throttle <1600 rpm with MAP >= 58 kPa (start flare / blips): n=1737, VVT target change -5.9 to +0.1 deg
+PASS steady idle (MAP < 58 kPa) with the barometer as logged that day: VVT target changes by at most 0.5 deg (max 0.00, n=81933)
+PASS VVT table unchanged outside the 1600 rpm column
+PASS VE: only the four idle cells changed [(45.0, 900.0), (45.0, 1200.0), (50.0, 900.0), (50.0, 1200.0)]
+PASS VE: each change is a reduction of at most 6%
+PASS the idle edit adds no new dips in VE vs MAP (900 rpm: 2->1, 1200 rpm: 2->2)
+PASS warm-up curve falls with temperature and ends at 100%
+PASS warm-up: only the 100.5 F and 136 F points changed
+   replay of 2026-11-28_16.51.28.mlg (steady idle), fuel factor needed: before -> after the change
+     CLT 100-119 F: 0.928 -> 0.986  (n=1042)
+     CLT 120-139 F: 0.923 -> 0.985  (n=2312)
+     CLT 140-159 F: 0.938 -> 0.980  (n=3623)
+     CLT 160-179 F: 0.957 -> 0.984  (n=4708)
+     CLT 180-199 F: 0.950 -> 0.973  (n=2304)
+   warm idle, fuel factor still needed after the change, per log: 16.47 1.042, 16.52 1.018, 13.19 1.050, 13.35 1.013, 13.39 0.975, 13.44 0.988, 13.50 0.994, 13.57 1.002, 14.04 1.003, 16.51 0.979, 17.12 0.989
+PASS pooled over 11 logs since the last idle change, warm idle lands within 1.5% of target (median 0.990, n=13023)
+PASS every coolant band with data lands within 3% of target fuelling
+PASS ASE: only the 175/200/225 F points changed
+PASS ASE: hot amounts reduced, never raised ([35.0, 37.0, 40.0] -> [28.0, 29.0, 31.0])
+PASS ASE model reproduces the ECU's logged enrichment on both hot restarts (median error 0.35%)
+   hot restarts, 1.5-12 s after firing: AFR rms error 0.76 -> 0.45, leanest 5-9 s 16.3 -> 15.4, richest 13.1 -> 13.4
+PASS predicted hot-restart mixture: error down >20%, lean peak down >0.5 AFR, never richer than 13.0
+PASS A/C valve adder 9.408% is exactly 24 ECU steps of 0.392%
+PASS A/C adder raised toward the measured 9.4% need (9.41%), compressor delay 250 -> 500 ms
+
+ALL CHECKS PASSED
