@@ -118,7 +118,7 @@
 <constant digits="0" name="mapThresh" units="kPa/s">999.0</constant>
 <constant digits="0" name="taeColdA" units="%ReqFuel">20.0</constant>
 <constant digits="0" name="taeColdM" units="%">130.0</constant>
-<constant digits="2" name="taeTime" units="s">0.25</constant>
+<constant digits="2" name="taeTime" units="s">0.2</constant>
 <constant digits="0" name="tpsasync_events" units="events">20.0</constant>
 <constant digits="0" name="tdePct">100.0</constant>
 <constant digits="1" name="floodClear" units="%">60.0</constant>
@@ -765,7 +765,7 @@
 <constant name="ac_idleup_settings">"On"</constant>
 <constant name="ac_idleup_io_out">"Injector Out J"</constant>
 <constant digits="0" name="ac_idleup_delay" units="ms">500.0</constant>
-<constant digits="1" name="ac_idleup_adder_duty" units="%">9.408</constant>
+<constant digits="1" name="ac_idleup_adder_duty" units="%">7.84</constant>
 <constant digits="0" name="ac_idleup_adder_steps" units="steps">20.0</constant>
 <constant name="fanctl_settings_pin">"PWM Out 2"</constant>
 <constant digits="0" name="fanctl_idleup_delay" units="ms">100.0</constant>
@@ -2162,10 +2162,10 @@
          31.0 
       </constant>
 <constant cols="1" digits="0" name="aseCntTable" rows="10" units="cycles">
-         350.0 
-         330.0 
-         310.0 
-         290.0 
+         520.0 
+         520.0 
+         520.0 
+         500.0 
          270.0 
          250.0 
          230.0 

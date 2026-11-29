@@ -81,9 +81,9 @@ set_scalar('RevLimCLTbased', '"CLT based"')
 set_array('RevLimRpm1', [4000, 4500, 5000, 5500, 6000, 6500, 7000, 7000])   # at 32,68,100,120,140,160,180,200 F
 set_scalar('TpsBypassCLTRevlim', '101.0')
 
-# 5. Accel enrichment: more fuel on fast tip-ins and slightly longer pulse
+# 5. Accel enrichment: more fuel on fast tip-ins. taeTime stays at 0.2 s, as in the car (11-29: the build matches
+#    CurrentTune.msq; the 0.25 s taeTime was never loaded).
 set_array('taeBins', [6, 17, 32, 40])
-set_scalar('taeTime', '0.25')
 
 # 7. Idle fuel (VE) cells: logs since the 11-25 16:47 VE change show warm idle 3-5% rich with EGO pulling 4-7%
 #    (bilinear-weighted analysis, 26 logs; cells with tight spread only)
@@ -107,8 +107,17 @@ set_array('asePctTable', pct); set_array('aseCntTable', cnt)
 
 # 10. A/C idle-up: 17:29 log, compressor engagement dropped rpm 155 below target for ~0.7 s; at steady state the
 #     valve needed +9.4% (adder was 7.84%). Adder to 24 steps of 0.392% = 9.408%, and 500 ms head start before the clutch.
-set_scalar('ac_idleup_adder_duty', '9.408')
+#     11-29: the build matches the car, which kept the adder at 7.84% (20 steps); only the 500 ms delay was loaded,
+#     and the A/C dip measured 40-65 rpm with it.
 set_scalar('ac_idleup_delay', '500.0')
+
+# 11. Cold-start afterstart enrichment length (0/25/50/75 F only): Joe set these in TunerStudio on 11-28 at 21:26.
+#     Evidence: the 21:13 start (69 F, old counts, ASE 6.9 s) ran 16.5 AFR (1.13 x target) within 1.5 s of ASE
+#     ending; the 21:43 start (84 F, new counts, ASE 9.7 s) stayed at 1.02 x target there. One start each.
+cnt = get_array('aseCntTable')
+for temp, c_new in ((0.0, 520), (25.0, 520), (50.0, 520), (75.0, 500)):
+    cnt[ax.index(temp)] = c_new
+set_array('aseCntTable', cnt)
 
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"

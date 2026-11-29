@@ -59,11 +59,12 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 3 | `vvt_opt7_yaxis` | Fuelload -> "% baro" | Full-throttle cam target goes from 22° to 25° |
 | 3b | `vvt_timing1` 1600 rpm column | rows 80% and below = 0; 90% = 11.5; 100% = 13.0 | Keeps the cam parked at idle (the ECU uses this column below 1600 rpm) |
 | 4 | rev limiter | spark cut -> fuel cut; coolant-based hard limit 4000/4500/5000/5500/6000/6500/7000/7000 rpm at 32-200°F; TPS bypass 90 -> 101 | Catalyst-safe limiting and protection for a cold engine. The 7000 rpm hard limit is unchanged |
-| 5 | `taeBins`, `taeTime` | 6/15/27/33 -> 6/17/32/40 %, 0.20 -> 0.25 s | 57 tip-ins with the wideband reading showed a lean spike to about 18 AFR, 0.13-0.33 s after the throttle opened |
+| 5 | `taeBins` | 6/15/27/33 -> 6/17/32/40 % (`taeTime` stays 0.2 s, as in the car) | 57 tip-ins with the wideband reading showed a lean spike to about 18 AFR, 0.13-0.33 s after the throttle opened |
 | 7 | `veTable1` idle cells | 45/900 70.0->67.8, 45/1200 74.1->71.7, 50/900 73.8->70.5, 50/1200 77.4->73.4 | Warm idle was 3-5% rich. After the change it measured 0.986 of target fuel in the 17:17 log |
 | 8 | `wueBins` | 100.5°F 111->109, 136°F 108->105 | The 16:51 warm-up ran about 3% rich from 110 to 140°F |
 | 9 | `asePctTable`, `aseCntTable` at 175/200/225°F | 35/37/40% -> 28/29/31%; 210/180/150 -> 330/330/300 cycles | Hot restarts went lean (16.2) 6-8 s after firing when ASE ran out. Grid-searched; RMS error 0.76 -> 0.45 AFR. Confirmed in the 17:22, 17:29 and 17:32 logs |
-| 10 | `ac_idleup_adder_duty`, `ac_idleup_delay` | 7.84 -> 9.408 % (24 steps of 0.392), 250 -> 500 ms | The A/C dip measured 155 rpm. The valve needed +9.4%. Afterwards the dip measured 40-65 rpm |
+| 10 | `ac_idleup_delay` | 250 -> 500 ms (the adder stays 7.84 %, as in the car) | The A/C dip measured 155 rpm. With the 500 ms head start and the 7.84 % adder it measured 40-65 rpm |
+| 11 | `aseCntTable` at 0/25/50/75°F | 350/330/310/290 -> 520/520/520/500 cycles | Set by Joe in TunerStudio 11-28 21:26. 21:13 start (69°F, old lengths) went to 16.5 AFR as ASE ended; 21:43 (84°F, new lengths) stayed on target. One start each |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -74,23 +75,13 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
 - **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
 
-## The tune in the car differs from the built tune
+## The built tune matches the car (11-29)
 
-`..\CurrentTune.msq` (written 11-28 21:26 MST, between the two night starts) matches
-`tunes\CurrentTune_altitude_2026-11-28.msq` except for three settings:
-
-| Setting | Built (steps 5, 9, 10) | In the car |
-|---|---|---|
-| `taeTime` | 0.25 s | 0.2 s (the 16:25 value) |
-| `ac_idleup_adder_duty` | 9.408 % | 7.84 % (the 16:25 value) |
-| `aseCntTable` at 0/25/50/75°F | 350/330/310/290 cycles | 520/520/520/500 cycles (new, changed in TunerStudio) |
-
-The 18:58 restore point already had `taeTime` 0.2 and the 7.84 % adder, so those two built changes were never
-in the car (or were reverted). The cold ASE counts changed between the 21:13 and 21:43 starts. The logs agree:
-ASE lasted 6.9 s at 69°F (about 295 cycles, the old count) and 9.7 s at 84°F (about 417, the new count).
-**Open decision for Joe:** make `build_tune.py` match the car (a step for the cold ASE counts, and keep or drop
-the step 5 `taeTime` and step 10 adder changes), or load the built values. Until then, any analysis must use
-`..\CurrentTune.msq` as the tune that ran, not the built file.
+`tunes\CurrentTune_altitude_2026-11-28.msq` matches `..\CurrentTune.msq` (written 11-28 21:26 MST) in every
+setting (`cdiff.py` shows no differences either way). Before 11-29 they differed in three settings, and Joe chose
+to make the build match the car: `taeTime` stays 0.2 s and the A/C adder stays 7.84 % (steps 5 and 10 trimmed),
+and Joe's cold ASE lengths are step 11. Whenever the car's tune changes in TunerStudio, run `cdiff.py` against
+`..\CurrentTune.msq` and bring the change into `build_tune.py` as a step.
 
 ## 11-28 night starts (21:13 at 69°F CLT, 21:43 at 84°F; MAT 44 and 56°F)
 
@@ -129,8 +120,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-10 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 54 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-11 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 55 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -142,7 +133,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 54 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 55 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq
@@ -166,8 +157,8 @@ file disagree, this file wins.
 | `knock-timing` | The gate before any timing change, setting up knock monitoring, and 2° steps |
 | `drive-plan` | Step-by-step in-car test and logging plans for each open item |
 
-Known issue: `tools\asesim.py` hard-codes its OLD/NEW ASE tables, and `NEW_PCT` (30/31/33 at 175/200/225°F)
-doesn't match the built tune (28/29/31). Set both tables to the tunes being compared before using it.
+`tools\asesim.py` hard-codes its OLD/NEW ASE tables (OLD = the 16:25 source, NEW = the built tune as of 11-29).
+Set both to the tunes being compared before using it on other tunes.
 
 ## Reference files
 
