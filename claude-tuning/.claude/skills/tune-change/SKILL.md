@@ -24,7 +24,7 @@ then turns the key off and on.
 
 ## 2. Add the step to build_tune.py
 
-- Append a new numbered step after the last one (the current last is 11). Put the step number, the evidence
+- Append a new numbered step after the last one (the current last is 14). Put the step number, the evidence
   (log names, n, measured error) and the reason in the comment above it, in the same style as steps 7-10.
 - Use `set_scalar` for single values and `set_array` for tables and curves. `set_array` keeps each number's
   decimal count, whitespace and line endings. Read the old values with `get_array` and change only the cells you

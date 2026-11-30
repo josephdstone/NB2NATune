@@ -1,0 +1,14 @@
+PASS same set of 2501 constants
+PASS XML parses
+PASS line endings preserved (8380 CRLF)
+PASS degree signs stored as single ISO-8859-1 bytes
+PASS only the engine calibrations changed: ['crank_timing', 'triggerOffset', 'vvt_max_ang1', 'vvt_min_ang1']
+PASS every byte outside the four values is AMP's (after the degree-sign fix)
+PASS crank_timing = 10 within INI limits [-10, 90]
+PASS triggerOffset = 10 within INI limits [-90, 380]
+PASS vvt_max_ang1 = 310.1 within INI limits [0, 720]
+PASS vvt_min_ang1 = 264.6 within INI limits [0, 720]
+PASS signature MS3 Format 0592.13P matches the INI
+PASS the four calibrations equal what is in the car now (crank_timing 10.0, triggerOffset 10.0, vvt_max_ang1 310.1, vvt_min_ang1 264.6)
+
+ALL CHECKS PASSED

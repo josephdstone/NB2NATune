@@ -13,6 +13,22 @@ TunerStudio project folder. This folder sits inside it, so the project's files a
 .\reports\                         test output
 ```
 
+**Read `reports\reevaluation_2026-11-29.md` first.** Before any start: fuel pressure, sync, leaks, then the restart tune.
+
+## Restart from AMP's base tune (11-29)
+
+Joe: "This has gone nowhere. Start over from base tune." `tools\build_base.py` builds
+`tunes\Restart_AMPbase_2026-11-29.msq` from `tunes\AMP_base_MSPNPPro_MM0105_1.6.1.msq`, keeping only the engine-specific
+calibrations: `triggerOffset` 10 (timing light, replaced balancer; AMP's 0 would be 10° off), `crank_timing` 10, and the
+cam sensor range `vvt_min_ang1` 264.6 / `vvt_max_ang1` 310.1 (the logged VVT angle at rest is 264.6). Everything else is
+AMP's, byte for byte. `tools\test_base.py`: 12 checks, all pass. From here, changes are numbered steps on top of this file.
+`build_tune.py` (steps 1-14 on the 16:25 source) stays for history and reference.
+
+What the restart does not change: AMP's loaded VE cells (60-90 kPa, 1400-4300 rpm) are the same values that ran 1.25 lean
+on 11-29, AMP's full-load AFR target is 14.0 (not 13.0), and its dashpot is the same 3.136 %. So expect the same lean
+under load (leaner, by the target difference) and the same dips on return to idle until they're corrected on this base.
+Lost sync at start (open item 0) is wiring or sensor, not tune.
+
 ## The car
 
 - Aurora, CO, about 6,000 ft. The barometer reads about 80.8 kPa, so full throttle is only about 81 kPa of manifold pressure.
@@ -65,6 +81,9 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 9 | `asePctTable`, `aseCntTable` at 175/200/225°F | 35/37/40% -> 28/29/31%; 210/180/150 -> 330/330/300 cycles | Hot restarts went lean (16.2) 6-8 s after firing when ASE ran out. Grid-searched; RMS error 0.76 -> 0.45 AFR. Confirmed in the 17:22, 17:29 and 17:32 logs |
 | 10 | `ac_idleup_delay` | 250 -> 500 ms (the adder stays 7.84 %, as in the car) | The A/C dip measured 155 rpm. With the 500 ms head start and the 7.84 % adder it measured 40-65 rpm |
 | 11 | `aseCntTable` at 0/25/50/75°F | 350/330/310/290 -> 520/520/520/500 cycles | Set by Joe in TunerStudio 11-28 21:26. 21:13 start (69°F, old lengths) went to 16.5 AFR as ASE ended; 21:43 (84°F, new lengths) stayed on target. One start each |
+| 12 | `veTable1` 60-100 kPa × 1400-4300 rpm | +10 % (60 kPa/1400: +9 %), rounded down | 11-29 drive: loaded part throttle ran 15.9 AFR against 13.1, factor 1.25 (n=691). First pass, capped. Replay predicts 1.14 afterwards, so still lean: needs a second pass from a new drive |
+| 13 | `engine_state_flags_use_vss` | Off -> "Use VSS" (threshold 4.9 mph) | 11-29 drive: the idle PID engaged at 17 mph coasting with the clutch in, closed the valve to 21 % and the engine stalled at 950 rpm crossing |
+| 14 | `pwmidle_dp_adder` | 3.136 -> 7.84 % (20 steps of 0.392) | 11-29 12:11 drive and 12:26 warm blips: every return to idle undershot the 950 target (as low as 448-477 rpm), going lean. On lift the valve went to 33.3 % while steady idle needed 38.0 % |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -75,7 +94,17 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
 - **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
 
-## The built tune matches the car (11-29)
+## The built tune matches the car (11-29), plus steps 12-14 to load
+
+Steps 12-14 are built but not yet in the car. The 11-29 12:26 log still ran the old VE (logged VE1 matched it to
+0.06), so the step 12-13 file hadn't been loaded at
+the start. The full 12:26 log shows it loaded at 42 s (TunerStudio offline/online; from then on VE1 matches the
+build to 0.08), key cycled at 108 s, restart at 182 s. The valve at lift-off is still 33.3 % (dashpot 3.136), so step 14
+wasn't in it, and returns still dipped to 684-909 rpm. Loaded blips 1.12 -> 1.10 (n=21-26, transient only). Until Joe loads them, `..\CurrentTune.msq` = the build without steps 12-14.
+
+11-29 heat soak: after the long idle sessions, MAT read 83-94°F (51°F on 11-28). Air-density correction then cuts fuel,
+which likely adds to the lean-under-load (1.09-1.11 on 11-25/11-28, 1.25 on 11-29), and the idle initial value (looked up
+by MAT) is lower. Both point at the MAT reading when heat-soaked. Avoid long idles before driving tests.
 
 `tunes\CurrentTune_altitude_2026-11-28.msq` matches `..\CurrentTune.msq` (written 11-28 21:26 MST) in every
 setting (`cdiff.py` shows no differences either way). Before 11-29 they differed in three settings, and Joe chose
@@ -137,8 +166,26 @@ Cranked 0.74 s at 187 rpm, minimum 10.1 V, no sync loss. Flare peaked at 1150 rp
 confirmed on a real heat soak:** there's no lean dip at the end of ASE. Before step 9 it went to 16.2. Warm idle
 afterwards 0.97-0.99.
 
+## 11-29 first drive after relocating the ECU (`..\DataLogs\2026-11-29_12.11.55.mlg`) - ran badly, stalled
+
+- **Lean under load.** Part-throttle pulling away at 1400-3900 rpm puts MAP at 76-81 kPa (full load at this
+  altitude) even at 20-60 % TPS. AFR was 15.9 against a 13.1 target, with EGO adding 5-10 %. The fuel factor was
+  1.25 (n=691), worst at 80-90 kPa from 2000 to 3700 rpm (1.26-1.30). `loadStoich` is "include AFRtarget", so the
+  AFR table is in the fuel calculation. Earlier logs with load data were already lean there (11-25 16:03 1.11,
+  n=65; 11-28 17:12 1.09, n=25), so the VE cells are low. But today is much worse, right after the ECU move. Warm
+  idle MAP is also 47.6 kPa against 43.7-44.3 before. Check the MAP hose to the relocated ECU (MS3Pro internal MAP
+  sensor), vacuum leaks and fuel pressure before correcting VE. **No sustained load until fixed.**
+- **Stall on return to idle.** Coasting down with the clutch in from about 2000 rpm, the idle valve had drifted to
+  21 % (warm idle needs about 37 %) by the time rpm crossed the 950 target. Rpm fell to 343, then lost sync (reason
+  32) and stalled at 144 s. The same undershoot happened at 39 s (693 rpm), 45 s (830), 92 s (865) and 119 s (850).
+  Settings involved: `pwmidle_dp_adder` 3.136 %, `pwmidle_cl_initialvalues_duties` (looked up by MAT, which was
+  82-94°F), `pwmidle_close_delay`, PID gains. Stationary tests can't show this.
+
 ## Open items, in priority order
 
+00. **Lean under load and stall on return to idle (11-29 drive, above).** MAP hose checked (connected); MAP reads
+   82 kPa engine-off as before. Steps 12 (VE +10 %) and 13 (VSS for idle state) built. Next: load them, gentle drive,
+   second VE pass. Vacuum leaks and fuel pressure are still unchecked.
 0. **Lost sync as the engine catches (7 events since 11-22, codes 31/32).** Look up the codes in the AMP 1.6.1
    manual, log a crank with the composite/tooth logger, and check the cam and crank sensor connectors and wiring
    routing, especially while the ECU is being relocated. Fix this before any further start tuning.
@@ -156,8 +203,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-11 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 55 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-14 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 62 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -169,7 +216,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 55 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 62 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq
