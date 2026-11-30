@@ -9,6 +9,16 @@ A mechanical gauge that clicks in between the factory fuel line and the fuel rai
 | 3 | 1/8" NPT 90 deg brass street elbow, male x female (Parker, rated 3,200 psi) | https://www.zoro.com/parker-90-degrees-street-elbow-brass-90-degrees-street-elbow-18-in-male-nptf-x-18-in-female-npt-18-cd-b/i/G300690311 | Must be male x female (a "street" elbow). Turns the back-mount gauge face up |
 | 4 | Yellow PTFE thread tape (gas line) | https://www.walmart.com/ip/39944372 or https://www.oatey.com/products/P_078864170658/harvey-yellow-gas-line-ptfe-thread-seal-tape | NPT threads only, not the quick-connects |
 
+## Prices (checked 11-30, from retailer listings; confirm before buying)
+
+| # | Part | Price | Where |
+|---|---|---|---|
+| 1 | Precision Raceworks Fuel Line NPT Tap 5/16" (201-0405) | $22.49 sale / $24.99 | precisionraceworks.com; $24.99 Turner Motorsport, ECS Tuning |
+| 2 | Aeromotive 15633 gauge 0-100 psi | $51.95 | JEGS; Summit $51.95-53.09 (alt: DeatschWerks 601GL $49.00 JEGS, AutoMeter 2180 $53.99 Speedway) |
+| 3 | 1/8" NPT 90 deg brass street elbow, male x female (Zoro Select 706116-02) | $5.85 | https://www.zoro.com/zoro-select-90-degree-street-elbow-brass-street-elbow-90-degrees-18-in-male-npt-x-18-in-female-npt-706116-02/i/G5123036/ (the Parker one had no listed price) |
+| 4 | Yellow PTFE gas-line tape (Oatey 31403) | $1.92 | Walmart |
+| | Total | about $82-85 before shipping | Fewer shipments: tap from Precision Raceworks, the rest from Summit or JEGS |
+
 ## Fitment status (checked 11-29)
 
 - Confirmed by spec: gauge, elbow and tap port are all 1/8" NPT (the Parker elbow's male end is NPTF, compatible).
