@@ -152,7 +152,13 @@ IDLE4 = [(45.0, 900.0), (45.0, 1200.0), (50.0, 900.0), (50.0, 1200.0)]
 LOAD = [(m, r) for m in (60.0, 70.0, 80.0, 90.0, 100.0) for r in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0)]
 check(sorted(diff) == sorted(IDLE4 + LOAD), "VE: only the four idle cells (step 7) and the 60-100 kPa x 1400-4300 rpm cells (step 12) changed")
 check(all(0.94 <= ven[i]/veo[i] <= 1.0 for i in range(256) if (fm[i//16], fr[i%16]) in IDLE4), "VE idle cells: each change is a reduction of at most 6%")
-check(all(1.0 < ven[i]/veo[i] <= 1.1005 for i in range(256) if (fm[i//16], fr[i%16]) in LOAD), "VE loaded cells: each change is an increase of at most 10%")
+check(all(1.0 < ven[i]/veo[i] <= 1.1885 for i in range(256) if (fm[i//16], fr[i%16]) in LOAD), "VE loaded cells: each is up on the source by at most 18.8% in total (step 12 +10%, step 15 at most +8%)")
+v12 = list(veo)                                    # the VE table as loaded in the car after step 12 (11-29)
+for i in range(256):
+    if (fm[i//16], fr[i%16]) in LOAD: v12[i] = int(veo[i] * (1.09 if (fm[i//16], fr[i%16]) == (60.0, 1400.0) else 1.10) * 10 + 1e-9) / 10.0
+    elif (fm[i//16], fr[i%16]) in IDLE4: v12[i] = ven[i]          # step 7 idle cells, unchanged since
+chg15 = [i for i in range(256) if ven[i] != v12[i]]
+check(chg15 and all((fm[i//16], fr[i%16]) in LOAD for i in chg15) and all(v12[i] <= ven[i] <= v12[i] * 1.0805 + 0.05 for i in chg15), "step 15: %d loaded cells raised by at most 8%% over step 12, nothing else" % len(chg15))
 check(all(ven[(k+1)*16 + fr.index(r)] >= ven[k*16 + fr.index(r)] for r in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0) for k in range(fm.index(60.0), fm.index(100.0))), "VE rises with MAP from 60 to 100 kPa in every changed rpm column")
 col = lambda r: [ven[k*16 + fr.index(r)] for k in range(16)]
 colo = lambda r: [veo[k*16 + fr.index(r)] for k in range(16)]
@@ -245,13 +251,29 @@ if DRIVE:
         a = A_[i+3]
         if not (9 < a < 19 and abs(a - 7.4) > 0.06): continue
         f = a / T_[i] * E_[i] / 100; bef.append(f); aft.append(f / (ve_at(ven, R[i], M[i]) / ve_at(veo, R[i], M[i])))
-    print("   11-29 drive, loaded part throttle: fuel factor %.3f -> predicted %.3f after step 12 (n=%d)" % (S.median(bef), S.median(aft), len(bef)))
-    check(len(bef) > 300 and S.median(aft) < S.median(bef) - 0.05 and S.median(aft) >= 1.0, "step 12 moves loaded fuelling toward target without overshooting rich (predicted factor %.3f, still >= 1.0)" % S.median(aft))
+    print("   11-29 drive, loaded part throttle: fuel factor %.3f -> predicted %.3f after steps 12 and 15 (n=%d)" % (S.median(bef), S.median(aft), len(bef)))
+    check(len(bef) > 300 and S.median(aft) < S.median(bef) - 0.05 and S.median(aft) >= 1.0, "steps 12 and 15 move loaded fuelling toward target without overshooting rich (predicted factor %.3f, still >= 1.0)" % S.median(aft))
     V_, PWM, tt = cd("VSS1"), cd("PWM Idle duty"), cd("Time")
     stall = [i for i in range(len(R)) if 139.0 <= tt[i] <= 142.5]
     vth = float(cn['engine_state_vss_thresh'][1])
     check(max(V_) > 10 and min(V_[i] for i in stall) > vth and min(PWM[i] for i in stall) < 25,
           "step 13: VSS is live (max %.0f mph) and stayed above the %.1f mph idle threshold while the idle PID closed the valve before the stall (min %.0f mph, valve %.0f%%)" % (max(V_), vth, min(V_[i] for i in stall), min(PWM[i] for i in stall)))
+    # step 15: blips logged while step 12 was loaded (12:26 after 43 s, and 12:32) read about 1.09 lean; predict after step 15
+    bl = []
+    for nmx, t_lo in (('2026-11-29_12.26.34.mlg', 43.0), ('2026-11-29_12.32.29.mlg', 0.0)):
+        pp = os.path.join(os.path.dirname(LOGS[0]), nmx)
+        if not os.path.exists(pp): continue
+        Lq = mlglib.load(pp); cq = lambda q: mlglib.col(Lq, q)
+        Rq, Mq, Tq, Aq, Gq, Eq, AEq, Wq, tq = (cq(q) for q in ("RPM", "MAP", "TPS", "AFR", "AFR 1 Target", "EGO cor1", "Fuel: Accel enrich", "Fuel: Warmup cor", "Time"))
+        for i in range(len(Rq) - 3):
+            if tq[i] < t_lo or Mq[i] < 60 or not (1300 < Rq[i] < 4200) or Tq[i] < 5 or AEq[i] != 100 or Wq[i] > 101: continue
+            a = Aq[i+3]
+            if 9 < a < 19 and abs(a - 7.4) > 0.06:
+                f = a / Gq[i] * Eq[i] / 100
+                bl.append((f, f / (lookup(ven, fr, fm, Rq[i], Mq[i]) / lookup(v12, fr, fm, Rq[i], Mq[i]))))
+    if bl:
+        print("   blips with step 12 loaded: fuel factor %.3f -> predicted %.3f after step 15 (n=%d)" % (S.median(x[0] for x in bl), S.median(x[1] for x in bl), len(bl)))
+        check(len(bl) > 30 and 1.0 <= S.median(x[1] for x in bl) < S.median(x[0] for x in bl) - 0.015, "step 15 moves the loaded blips toward target without overshooting rich (predicted %.3f, still >= 1.0)" % S.median(x[1] for x in bl))
 else:
     check(False, "the 11-29 12:11 drive log is present")
 # step 14: returns to idle in the 11-29 12:26 warm blips undershoot; the lift valve position is below steady idle need

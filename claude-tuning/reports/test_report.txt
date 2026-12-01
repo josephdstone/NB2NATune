@@ -48,7 +48,8 @@ PASS steady idle (MAP < 58 kPa) with the barometer as logged that day: VVT targe
 PASS VVT table unchanged outside the 1600 rpm column
 PASS VE: only the four idle cells (step 7) and the 60-100 kPa x 1400-4300 rpm cells (step 12) changed
 PASS VE idle cells: each change is a reduction of at most 6%
-PASS VE loaded cells: each change is an increase of at most 10%
+PASS VE loaded cells: each is up on the source by at most 18.8% in total (step 12 +10%, step 15 at most +8%)
+PASS step 15: 20 loaded cells raised by at most 8% over step 12, nothing else
 PASS VE rises with MAP from 60 to 100 kPa in every changed rpm column
 PASS the idle edit adds no new dips in VE vs MAP (900 rpm: 2->1, 1200 rpm: 2->2)
 PASS warm-up curve falls with temperature and ends at 100%
@@ -72,9 +73,11 @@ PASS predicted hot-restart mixture: error down >20%, lean peak down >0.5 AFR, ne
    2026-11-28_21.13.02 CLT 69 F: modelled ASE ends 6.9 s after firing, logged 6.5 s (median model error 0.51%)
    2026-11-28_21.43.29 CLT 84 F: modelled ASE ends 9.7 s after firing, logged 9.5 s (median model error 0.27%)
 PASS ASE model with the tune each night start ran reproduces the logged enrichment and its end time
-   11-29 drive, loaded part throttle: fuel factor 1.251 -> predicted 1.137 after step 12 (n=781)
-PASS step 12 moves loaded fuelling toward target without overshooting rich (predicted factor 1.137, still >= 1.0)
+   11-29 drive, loaded part throttle: fuel factor 1.251 -> predicted 1.066 after steps 12 and 15 (n=781)
+PASS steps 12 and 15 move loaded fuelling toward target without overshooting rich (predicted factor 1.066, still >= 1.0)
 PASS step 13: VSS is live (max 26 mph) and stayed above the 4.9 mph idle threshold while the idle PID closed the valve before the stall (min 13 mph, valve 21%)
+   blips with step 12 loaded: fuel factor 1.099 -> predicted 1.029 after step 15 (n=44)
+PASS step 15 moves the loaded blips toward target without overshooting rich (predicted 1.029, still >= 1.0)
    12:26 blips: 21 returns dipped below 940 rpm (lowest 448); valve at lift 33.3%, steady idle 38.0%
 PASS step 14: dashpot 3.136 -> 7.840% puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car

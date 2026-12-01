@@ -146,6 +146,24 @@ set_scalar('engine_state_flags_use_vss', '"Use VSS"')
 #     the target RPM." Adder 8 -> 20 steps of 0.392 % (3.136 -> 7.84 %) lands the valve at about 38 %.
 set_scalar('pwmidle_dp_adder', '7.840')
 
+# 15. Loaded part-throttle fuel, second pass (12-01). Step 12 (+10%) was loaded 11-29 12:26. Per-cell residual lean after
+#     step 12 = measured factor on the old VE in the 11-29 12:11 drive / step-12 ratio (cells with weight >= 3):
+#     60 kPa 1.00-1.04, 70 kPa 1.04-1.13, 80 kPa 1.08-1.18, 90 kPa 1.16-1.18. Check: the blips logged after step 12 was
+#     loaded (12:26 >43 s, 12:32, n=44) read 1.09 lean against 1.13 predicted, so the prediction runs about 4% high.
+#     Applied: min(1.08, residual x 0.96), cells with residual x 0.96 > 1.01 only. Rounded down to 0.1. Rows above are
+#     raised only where needed to keep VE rising with MAP (they are barely used at 6,000 ft, where full load is 81 kPa).
+ve = get_array('veTable1')
+for kpa, rpm, f in ((70.0, 2000.0, 1.036), (70.0, 2600.0, 1.056), (70.0, 3100.0, 1.018), (70.0, 3700.0, 1.08),
+                    (80.0, 1400.0, 1.032), (80.0, 2000.0, 1.08), (80.0, 2600.0, 1.08), (80.0, 3100.0, 1.08),
+                    (80.0, 3700.0, 1.08), (80.0, 4300.0, 1.08), (90.0, 2000.0, 1.08), (90.0, 2600.0, 1.08)):
+    k = fm.index(kpa)*16 + fr.index(rpm)
+    ve[k] = int(ve[k] * f * 10 + 1e-9) / 10.0
+for rpm in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0):
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
