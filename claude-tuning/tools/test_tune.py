@@ -150,15 +150,16 @@ veo, ven = arr(co, 'veTable1'), arr(cn, 'veTable1'); fr, fm = arr(co, 'frpm_tabl
 diff = [(fm[i//16], fr[i%16]) for i in range(256) if veo[i] != ven[i]]
 IDLE4 = [(45.0, 900.0), (45.0, 1200.0), (50.0, 900.0), (50.0, 1200.0)]
 LOAD = [(m, r) for m in (60.0, 70.0, 80.0, 90.0, 100.0) for r in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0)]
-check(sorted(diff) == sorted(IDLE4 + LOAD), "VE: only the four idle cells (step 7) and the 60-100 kPa x 1400-4300 rpm cells (step 12) changed")
+L20 = [(m, 1200.0) for m in (60.0, 70.0, 80.0, 90.0, 100.0)]
+check(set(diff) <= set(IDLE4 + LOAD + L20) and set(IDLE4 + LOAD) <= set(diff), "VE: only the four idle cells (step 7), the 60-100 kPa x 1400-4300 rpm cells (step 12) and the 1200 rpm cells (step 20) changed")
 check(all(0.94 <= ven[i]/veo[i] <= 1.0 for i in range(256) if (fm[i//16], fr[i%16]) in IDLE4), "VE idle cells: each change is a reduction of at most 6%")
-check(all(1.0 < ven[i]/veo[i] <= 1.1885 for i in range(256) if (fm[i//16], fr[i%16]) in LOAD), "VE loaded cells: each is up on the source by at most 18.8% in total (step 12 +10%, step 15 at most +8%)")
+check(all(1.0 < ven[i]/veo[i] <= 1.25 for i in range(256) if (fm[i//16], fr[i%16]) in LOAD), "VE loaded cells: each is up on the source by at most 25% in total (step 12 +10%, step 15 at most +8%, step 20 at most +6%)")
 v12 = list(veo)                                    # the VE table as loaded in the car after step 12 (11-29)
 for i in range(256):
     if (fm[i//16], fr[i%16]) in LOAD: v12[i] = int(veo[i] * (1.09 if (fm[i//16], fr[i%16]) == (60.0, 1400.0) else 1.10) * 10 + 1e-9) / 10.0
     elif (fm[i//16], fr[i%16]) in IDLE4: v12[i] = ven[i]          # step 7 idle cells, unchanged since
 chg15 = [i for i in range(256) if ven[i] != v12[i]]
-check(chg15 and all((fm[i//16], fr[i%16]) in LOAD for i in chg15) and all(v12[i] <= ven[i] <= v12[i] * 1.0805 + 0.05 for i in chg15), "step 15: %d loaded cells raised by at most 8%% over step 12, nothing else" % len(chg15))
+check(chg15 and all((fm[i//16], fr[i%16]) in LOAD or (fm[i//16], fr[i%16]) in L20 for i in chg15) and all(v12[i] <= ven[i] <= v12[i] * 1.15 + 0.05 for i in chg15), "steps 15 and 20: %d loaded cells raised over step 12 by at most 8%% + 6%%, nothing else" % len(chg15))
 check(all(ven[(k+1)*16 + fr.index(r)] >= ven[k*16 + fr.index(r)] for r in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0) for k in range(fm.index(60.0), fm.index(100.0))), "VE rises with MAP from 60 to 100 kPa in every changed rpm column")
 col = lambda r: [ven[k*16 + fr.index(r)] for k in range(16)]
 colo = lambda r: [veo[k*16 + fr.index(r)] for k in range(16)]
@@ -339,6 +340,25 @@ check(all(an[sm_.index(k)*16 + sr_.index(1200.0)] <= an[sm_.index(k)*16 + sr_.in
 check(all(an[(sm_.index(k))*16 + sr_.index(r)] <= an[sm_.index(k)*16 + sr_.index(2600.0)] + 1e-9 for (k, r) in want), "step 18: no cell is advanced past the same row's 2600 rpm value")
 check(all(an[sm_.index(k)*16 + c] <= an[sm_.index(k)*16 + c + 1] + 1e-9 for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for c in range(sr_.index(1500.0), sr_.index(2600.0))), "step 18: advance still rises with rpm from 1500 to 2600 in those rows")
 print("   spark at 50 kPa, 1200/1500/2000/2600 rpm: %s -> %s" % ([ao[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)], [an[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)]))
+# step 20: off-idle lean after steps 16-19
+_p19 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-01e_steps14-19.msq')   # the tune before step 20 (what was in the car 12-01 16:45)
+v19 = [float(x) for x in re.search(r'name="veTable1"[^>]*>(.*?)</constant>', open(_p19, 'rb').read().decode('latin-1'), re.S).group(1).split()] if os.path.exists(_p19) else ven
+_f0, _f1 = [], []
+for _nm in ('2026-12-01_16.30.44.mlg', '2026-12-01_16.40.20.mlg', '2026-12-01_16.45.40.mlg'):
+    _p = os.path.join(os.path.dirname(LOGS[0]), _nm) if LOGS else ''
+    if not os.path.exists(_p): continue
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _m, _tp, _af, _tg, _eg, _ae = (_c(q) for q in ("Time", "RPM", "MAP", "TPS", "AFR", "AFR 1 Target", "EGO cor1", "Fuel: Accel enrich"))
+    for _i in range(60, len(_t) - 4):
+        if 900 < _r[_i] < 1800 and _m[_i] >= 50 and _tp[_i] >= 1.5 and _ae[_i] == 100 and 9 < _af[_i+3] < 19 and abs(_af[_i+3] - 7.4) > 0.06:
+            _f = _af[_i+3] / _tg[_i] * _eg[_i] / 100; _f0.append(_f)
+            _f1.append(_f / (ve_at(ven, _r[_i], _m[_i]) / ve_at(v19, _r[_i], _m[_i])))
+print('   step 20 sample count:', len(_f0))
+if len(_f0) > 40:
+    print("   step 20: off-idle (900-1800 rpm, >=50 kPa) mixture/target %.3f -> predicted %.3f (n=%d)" % (S.median(_f0), S.median(_f1), len(_f0)))
+    check(S.median(_f0) > 1.03 and 1.0 <= S.median(_f1) < S.median(_f0), "step 20 trims the off-idle lean without overshooting rich (predicted %.3f)" % S.median(_f1))
+else:
+    check(False, "the 12-01 16:30-16:45 logs are present for the step 20 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

@@ -49,12 +49,12 @@ PASS idle and start flare (closed throttle, <1500 rpm): AFR target changes by at
    closed throttle <1600 rpm with MAP >= 58 kPa (start flare / blips): n=1763, VVT target change -5.9 to +0.1 deg
 PASS steady idle (MAP < 58 kPa) with the barometer as logged that day: VVT target changes by at most 0.5 deg (max 0.00, n=85961)
 PASS VVT table unchanged outside the 1600 rpm column
-PASS VE: only the four idle cells (step 7) and the 60-100 kPa x 1400-4300 rpm cells (step 12) changed
+PASS VE: only the four idle cells (step 7), the 60-100 kPa x 1400-4300 rpm cells (step 12) and the 1200 rpm cells (step 20) changed
 PASS VE idle cells: each change is a reduction of at most 6%
-PASS VE loaded cells: each is up on the source by at most 18.8% in total (step 12 +10%, step 15 at most +8%)
-PASS step 15: 20 loaded cells raised by at most 8% over step 12, nothing else
+PASS VE loaded cells: each is up on the source by at most 25% in total (step 12 +10%, step 15 at most +8%, step 20 at most +6%)
+PASS steps 15 and 20: 25 loaded cells raised over step 12 by at most 8% + 6%, nothing else
 PASS VE rises with MAP from 60 to 100 kPa in every changed rpm column
-PASS the idle edit adds no new dips in VE vs MAP (900 rpm: 2->1, 1200 rpm: 2->2)
+PASS the idle edit adds no new dips in VE vs MAP (900 rpm: 2->1, 1200 rpm: 2->1)
 PASS warm-up curve falls with temperature and ends at 100%
 PASS warm-up: only the 100.5 F and 136 F points changed
    replay of 2026-11-28_16.51.28.mlg (steady idle), fuel factor needed: before -> after the change
@@ -76,16 +76,16 @@ PASS predicted hot-restart mixture: error down >20%, lean peak down >0.5 AFR, ne
    2026-11-28_21.13.02 CLT 69 F: modelled ASE ends 6.9 s after firing, logged 6.5 s (median model error 0.51%)
    2026-11-28_21.43.29 CLT 84 F: modelled ASE ends 9.7 s after firing, logged 9.5 s (median model error 0.27%)
 PASS ASE model with the tune each night start ran reproduces the logged enrichment and its end time
-   11-29 drive, loaded part throttle: fuel factor 1.251 -> predicted 1.066 after steps 12 and 15 (n=781)
-PASS steps 12 and 15 move loaded fuelling toward target without overshooting rich (predicted factor 1.066, still >= 1.0)
+   11-29 drive, loaded part throttle: fuel factor 1.251 -> predicted 1.064 after steps 12 and 15 (n=781)
+PASS steps 12 and 15 move loaded fuelling toward target without overshooting rich (predicted factor 1.064, still >= 1.0)
 PASS step 13: VSS is live (max 26 mph) and stayed above the 4.9 mph idle threshold while the idle PID closed the valve before the stall (min 13 mph, valve 21%)
-   blips with step 12 loaded: fuel factor 1.099 -> predicted 1.029 after step 15 (n=44)
-PASS step 15 moves the loaded blips toward target without overshooting rich (predicted 1.029, still >= 1.0)
+   blips with step 12 loaded: fuel factor 1.099 -> predicted 1.018 after step 15 (n=44)
+PASS step 15 moves the loaded blips toward target without overshooting rich (predicted 1.018, still >= 1.0)
    12:26 blips: 21 returns dipped below 940 rpm (lowest 448); valve at lift 33.3%, steady idle 38.0%
 PASS step 14: dashpot 3.136 -> 7.840% puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
-   step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.03 % of 98596 idle samples
+   step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.04 % of 99091 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
-   step 17: steady-throttle mixture/target, cam still 1.007 (n=3424), cam advancing 1.111 (n=353); injector timing follows the cam: "Cam 1" -> "Off"
+   step 17: steady-throttle mixture/target, cam still 1.007 (n=3435), cam advancing 1.102 (n=382); injector timing follows the cam: "Cam 1" -> "Off"
 PASS step 17: the lean error exists only while the cam moves (>8 points), and injector timing no longer follows the cam
 PASS steps 18-19: only the 1500/2000 rpm columns (40-65 kPa) and the 950/1200 rpm columns (45-65 kPa) changed (22 cells)
 PASS steps 18-19: each cell is up by at most 4.0 deg
@@ -93,6 +93,9 @@ PASS step 19: advance rises with rpm from 950 to 1500 in the changed rows
 PASS step 18: no cell is advanced past the same row's 2600 rpm value
 PASS step 18: advance still rises with rpm from 1500 to 2600 in those rows
    spark at 50 kPa, 1200/1500/2000/2600 rpm: [16.5, 19.5, 26.0, 33.7] -> [20.5, 23.0, 30.0, 33.7]
+   step 20 sample count: 92
+   step 20: off-idle (900-1800 rpm, >=50 kPa) mixture/target 1.042 -> predicted 1.028 (n=92)
+PASS step 20 trims the off-idle lean without overshooting rich (predicted 1.028)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

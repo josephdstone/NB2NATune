@@ -212,6 +212,20 @@ for kpa in (45.0, 50.0, 55.0, 60.0, 65.0):
         adv[k] = round(min(adv[k] + add, top), 1)
 set_array('advanceTable1', adv)
 
+# 20. Fuel off idle (12-01 16:30/16:40/16:45 logs, 1000-1800 rpm, MAP >= 50 kPa, throttle open, no accel enrichment): after
+#     steps 16-19 the engine pulls harder there and runs 5 % lean (1.05, n=49-79 per band). Per cell: 60 kPa/1200 1.052,
+#     70 kPa/1200 1.115, 70/1400 1.069, 80/1200 1.068, 80/1400 1.101 (weights 3-15). Applied min(1.06, factor x 0.96).
+#     Rows above are raised only where needed to keep VE rising with MAP.
+ve = get_array('veTable1')
+for kpa, rpm, f in ((60.0, 1200.0, 1.01), (70.0, 1200.0, 1.06), (70.0, 1400.0, 1.026), (80.0, 1200.0, 1.025), (80.0, 1400.0, 1.057)):
+    k = fm.index(kpa)*16 + fr.index(rpm)
+    ve[k] = int(ve[k] * f * 10 + 1e-9) / 10.0
+for rpm in (1200.0, 1400.0):
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
