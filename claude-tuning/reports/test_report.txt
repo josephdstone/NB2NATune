@@ -83,11 +83,13 @@ PASS step 13: VSS is live (max 26 mph) and stayed above the 4.9 mph idle thresho
 PASS step 15 moves the loaded blips toward target without overshooting rich (predicted 1.018, still >= 1.0)
    12:26 blips: 21 returns dipped below 940 rpm (lowest 448); valve at lift 33.3%, steady idle 38.0%
 PASS step 14: dashpot 3.136 -> 7.840% puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
-   step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.04 % of 99091 idle samples
+   step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.04 % of 99477 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
-   step 17: steady-throttle mixture/target, cam still 1.007 (n=3435), cam advancing 1.102 (n=382); injector timing follows the cam: "Cam 1" -> "Off"
+   step 17: steady-throttle mixture/target, cam still 1.007 (n=3435), cam advancing 1.100 (n=392); injector timing follows the cam: "Cam 1" -> "Off"
 PASS step 17: the lean error exists only while the cam moves (>8 points), and injector timing no longer follows the cam
-PASS steps 18-19: only the 1500/2000 rpm columns (40-65 kPa) and the 950/1200 rpm columns (45-65 kPa) changed (22 cells)
+PASS steps 18-21: only the 1500/2000 rpm columns (40-65 kPa), the 950/1200 columns (45-65 kPa) and the 950-2000 columns at 70-75 kPa changed (30 cells)
+PASS step 21: the 70 and 75 kPa rows never exceed the 65 kPa row (advance still falls with load)
+PASS step 21: the 80 kPa row (full throttle at altitude) is untouched
 PASS steps 18-19: each cell is up by at most 4.0 deg
 PASS step 19: advance rises with rpm from 950 to 1500 in the changed rows
 PASS step 18: no cell is advanced past the same row's 2600 rpm value

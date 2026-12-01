@@ -334,7 +334,10 @@ sr_ = arr(cn, 'srpm_table1'); sm_ = arr(cn, 'smap_table1'); ao, an = arr(co, 'ad
 ch = [(sm_[i//16], sr_[i%16]) for i in range(256) if ao[i] != an[i]]
 want = {(k, r) for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for r in (1500.0, 2000.0)}
 want19 = {(k, r) for k in (45.0, 50.0, 55.0, 60.0, 65.0) for r in (950.0, 1200.0)}
-check(set(ch) <= (want | want19) and len(ch) >= 18, "steps 18-19: only the 1500/2000 rpm columns (40-65 kPa) and the 950/1200 rpm columns (45-65 kPa) changed (%d cells)" % len(ch))
+want21 = {(k, r) for k in (70.0, 75.0) for r in (950.0, 1200.0, 1500.0, 2000.0)}
+check(set(ch) <= (want | want19 | want21) and len(ch) >= 26, "steps 18-21: only the 1500/2000 rpm columns (40-65 kPa), the 950/1200 columns (45-65 kPa) and the 950-2000 columns at 70-75 kPa changed (%d cells)" % len(ch))
+check(all(an[sm_.index(k)*16 + sr_.index(r)] <= an[sm_.index(65.0)*16 + sr_.index(r)] for (k, r) in want21), "step 21: the 70 and 75 kPa rows never exceed the 65 kPa row (advance still falls with load)")
+check(all(an[sm_.index(80.0)*16 + c] == ao[sm_.index(80.0)*16 + c] for c in range(16)), "step 21: the 80 kPa row (full throttle at altitude) is untouched")
 check(all(0 < an[i] - ao[i] <= 4.0 + 1e-9 for i in range(256) if ao[i] != an[i]), "steps 18-19: each cell is up by at most 4.0 deg")
 check(all(an[sm_.index(k)*16 + sr_.index(1200.0)] <= an[sm_.index(k)*16 + sr_.index(1500.0)] + 1e-9 and an[sm_.index(k)*16 + sr_.index(950.0)] <= an[sm_.index(k)*16 + sr_.index(1200.0)] + 1e-9 for k in (45.0, 50.0, 55.0, 60.0, 65.0)), "step 19: advance rises with rpm from 950 to 1500 in the changed rows")
 check(all(an[(sm_.index(k))*16 + sr_.index(r)] <= an[sm_.index(k)*16 + sr_.index(2600.0)] + 1e-9 for (k, r) in want), "step 18: no cell is advanced past the same row's 2600 rpm value")

@@ -212,6 +212,20 @@ for kpa in (45.0, 50.0, 55.0, 60.0, 65.0):
         adv[k] = round(min(adv[k] + add, top), 1)
 set_array('advanceTable1', adv)
 
+# 21. Spark advance at higher load, low rpm (12-01 16:40-16:51 logs; Joe: "still needs work down low rpm"). Opening the throttle
+#     in neutral takes MAP to 76-81 kPa within 0.3 s, so a roll-on runs mostly in the 70-80 kPa rows, which steps 18-19 did not
+#     touch (12-17 deg at 950-1500 rpm). Rows 70 and 75 only (not the 80 kPa row, which is full throttle at 6,000 ft): +1.5 deg at
+#     950, +2.0 at 1200, 1500 and 2000 rpm, each kept at least 0.5 deg below the 65 kPa row's value in the same column so advance
+#     still falls with load. NOTE: the knock input is disabled (knk_option), so the logged 'Knock in' channel always reads 0;
+#     listening by ear is the only check.
+adv = get_array('advanceTable1')
+for kpa in (70.0, 75.0):
+    r = sm.index(kpa); r65 = sm.index(65.0)
+    for rpm, add in ((950.0, 1.5), (1200.0, 2.0), (1500.0, 2.0), (2000.0, 2.0)):
+        k = r*16 + sr.index(rpm)
+        adv[k] = round(min(adv[k] + add, adv[r65*16 + sr.index(rpm)] - 0.5), 1)
+set_array('advanceTable1', adv)
+
 # 20. Fuel off idle (12-01 16:30/16:40/16:45 logs, 1000-1800 rpm, MAP >= 50 kPa, throttle open, no accel enrichment): after
 #     steps 16-19 the engine pulls harder there and runs 5 % lean (1.05, n=49-79 per band). Per cell: 60 kPa/1200 1.052,
 #     70 kPa/1200 1.115, 70/1400 1.069, 80/1200 1.068, 80/1400 1.101 (weights 3-15). Applied min(1.06, factor x 0.96).

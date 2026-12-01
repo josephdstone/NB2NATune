@@ -91,6 +91,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 18 | `advanceTable1` 1500 and 2000 rpm columns, 40-65 kPa rows | +3.5 / +4.0 deg (65 kPa row +1.8 / +2.0), capped at each row's 2600 rpm value | Joe: idle to 2k rpm is the problem; spark ramp at 50 kPa was 16.5/19.5/26.0/33.7 at 1200/1500/2000/2600 rpm, now 16.5/23.0/30.0/33.7. Joe lifted the no-timing rule 12-01 and will listen for pinging |
 | 19 | `advanceTable1` 950 and 1200 rpm columns, 45-65 kPa rows | +3 / +4 deg, capped at each row's 1500 rpm value | Joe 12-01 16:40: main problem still 1000-2000 rpm. Neutral acceleration weakest at 1000-1250 rpm (230-260 rpm/s vs about 1000 above 1250); table gave 14-17 deg there. 50 kPa row now 18.5 / 20.5 / 23.0 / 30.0 / 33.7 at 950 / 1200 / 1500 / 2000 / 2600 |
 | 20 | `veTable1` 5 cells at 1200/1400 rpm, 60-80 kPa (+ rows above for monotonicity) | +1.0 to +6.0 % | 12-01 16:45: after steps 16-19 off-idle runs 4-5 % lean (n=92); per cell 1.05-1.12. Replay predicts 1.03 after |
+| 21 | `advanceTable1` 70 and 75 kPa rows, 950-2000 rpm | +1.5 deg at 950, +2.0 at 1200/1500/2000, each at least 0.5 deg below the 65 kPa row; 80 kPa row (full throttle at 6,000 ft) untouched | 12-01 16:51: roll-ons from idle reach 76-81 kPa within 0.3 s, so they run in rows 70-80 which steps 18-19 did not touch (12-17 deg at 950-1500 rpm). Joe: still needs work down low |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -111,7 +112,8 @@ still 33.3 % (dashpot 3.136), so step 14 wasn't in it.
 dropping and regaining sync every ~0.8 s for 18 s at idle (22 losses of 28-44 ms each, i.e. a missed spark about
 once per 14 revolutions); the other three, at the same idle, hold sync 100 % after the catch (one loss each at the
 moment of catching, none after). If the first was recorded on the old cam sensor, it is the before and the other
-three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 16:51 (step 20 loaded, VE1 matches the table to 0.05; knock 0, sync 0, 9 composite captures hold sync 94-100 %): neutral acceleration 868 / 886 / 1302 / 1316 / 1148 rpm/s at 1000 / 1250 / 1500 / 1750 / 2000 rpm; mixture 0.98 at 1000-1500, 1.00 roll-ons at 1500-2000, small mixed samples elsewhere. No change made; next: a loaded drive.
+three the after. Lost sync count was 0 in all the 12-01 datalogs. CORRECTION 12-01: `knk_option` is Disabled, so the logged 'Knock in' and 'SPK: Knock retard' channels always read 0; they are NOT evidence of no knock. Only listening is. Earlier notes that cite them mean 'nothing observed', not 'checked'.
+12-01 16:51 (step 20 loaded, VE1 matches the table to 0.05; knock 0, sync 0, 9 composite captures hold sync 94-100 %): neutral acceleration 868 / 886 / 1302 / 1316 / 1148 rpm/s at 1000 / 1250 / 1500 / 1750 / 2000 rpm; mixture 0.98 at 1000-1500, 1.00 roll-ons at 1500-2000, small mixed samples elsewhere. No change made; next: a loaded drive.
 12-01 16:45 (step 19 loaded, spark matches the table to 0.03; knock 0, sync 0): acceleration at 1000-1250 rpm 228 -> 704 rpm/s; 1750-2000 543-712. Off-idle mixture 1.05 (n=79) -> step 20. Idle after blips runs +37..+56 rpm above target (dashpot, by design), no hunting. Joe: better and better, not there yet.
 12-01 16:40 (step 18 loaded; logged spark matches the step-18 table to 0.03; Knock in 0, knock retard 0, sync count 0): open-throttle mixture 0.99-1.00 at 1500-2500 rpm, 1.035 at 1000-1500 (n=21), cam-advancing 1.045 (n=16). Joe listened for pinging.
 12-01 16:30 RESULT of step 17 (injector timing off): with the cam advancing at 5-20 deg/s the mixture is 0.993 of target (n=19), 20-60 deg/s 1.027 (n=9), cam still 1.000 (n=105); before it was 1.13-1.16 lean on the same measure. Step 17 stays. Composite captures 2-6 hold sync 98-100 %.
@@ -236,8 +238,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-20 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 75 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-21 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 77 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -249,7 +251,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 75 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 77 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq
