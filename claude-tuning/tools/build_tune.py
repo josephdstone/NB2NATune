@@ -164,6 +164,14 @@ for rpm in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0):
         if ve[kh] < ve[kl]: ve[kh] = ve[kl]
 set_array('veTable1', ve)
 
+# 16. Accel-enrichment trigger (12-01 16:07 log + 11-29 drive): time-based AE only fires above tpsThresh = 15 %/s, so a
+#     gentle roll-on gets nothing. Measured 0.2 s later at 900-2600 rpm, warm, mixture / target by TPSdot: 2-6 %/s 1.10 lean
+#     (n=248), 6-12 1.08 (n=57), 12-20 1.06 (n=41), 20-40 1.03, above 40 on target. AE active on only 15-49 % of the
+#     moments below 20 %/s. Joe: "below 2100 rpm it felt like timing or fuel ratio was off". Lowered to 3 %/s; at idle the
+#     throttle signal exceeds 3 %/s on 0.04 % of 137k closed-throttle samples, so noise won't trigger it. The first
+#     taeBins point (6 %) matches the measured 6-10 % lean.
+set_scalar('tpsThresh', '3.0')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

@@ -85,6 +85,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 13 | `engine_state_flags_use_vss` | Off -> "Use VSS" (threshold 4.9 mph) | 11-29 drive: the idle PID engaged at 17 mph coasting with the clutch in, closed the valve to 21 % and the engine stalled at 950 rpm crossing |
 | 14 | `pwmidle_dp_adder` | 3.136 -> 7.84 % (20 steps of 0.392) | 11-29 12:11 drive and 12:26 warm blips: every return to idle undershot the 950 target (as low as 448-477 rpm), going lean. On lift the valve went to 33.3 % while steady idle needed 38.0 % |
 | 15 | `veTable1` 20 loaded cells (70-100 kPa, 1400-4300 rpm) | up to +8 % each (+0.4 to +8.0 %), VE kept rising with MAP | Second pass after step 12. Per-cell residual lean from the 11-29 drive (80 kPa 1.08-1.18, 70 kPa 1.04-1.13) x 0.96, capped at 1.08. Blips logged with step 12 loaded read 1.09 lean (predicted 1.13). Replay predicts 1.03 for those blips and 1.07 for the drive afterwards, so still slightly lean, not rich |
+| 16 | `tpsThresh` | 15 -> 3 %/s (accel-enrichment trigger) | 12-01 16:07 log + 11-29 drive: gentle roll-ons (TPSdot 3-15 %/s) ran 6-11 % lean (n=171) and got no enrichment. Joe felt it below 2100 rpm. Closed-throttle idle noise would fire the new trigger on 0.03 % of 95,789 samples |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -95,11 +96,20 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
 - **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
 
-## The built tune = the car (12-01) plus steps 14-15 to load
+## The built tune = the car (12-01) plus steps 14-16 to load
 
 `..\CurrentTune.msq` (12-01 15:48) = the build through step 13 (cdiff). Steps 14 (dashpot) and 15 (loaded VE, second pass)
 are built but not loaded. The 11-29 history: the 12:26 log shows steps 12-13 loaded at 42 s and the valve at lift-off
 still 33.3 % (dashpot 3.136), so step 14 wasn't in it.
+
+12-01 composite-logger capture (`..\DataLogs\composite\2026-12-01_14.29.29.csv`, four captures): the first has the ECU
+dropping and regaining sync every ~0.8 s for 18 s at idle (22 losses of 28-44 ms each, i.e. a missed spark about
+once per 14 revolutions); the other three, at the same idle, hold sync 100 % after the catch (one loss each at the
+moment of catching, none after). If the first was recorded on the old cam sensor, it is the before and the other
+three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 16:07 log (neutral revs, steps 14-15 loaded
+-- logged VE1 matches the table to 0.06): steady-state mixture on target either side of 2100 rpm (14.4-14.8 at 1700 and
+at 2200 rpm), but lean roll-ons below the AE trigger (step 16), and the VVT cam target ramps 0 -> 18 deg between
+about 1700 and 2000 rpm with spark 16-21 -> 27 deg, which is where the feel changed; not touched (no evidence yet).
 
 12-01 cam sensor swap (Beck/Arnley 180-0441): three stationary starts at 59, 80 and 92°F, Lost sync count 0, idle within 10 rpm
 of target, cranking 0.80-0.93 s. First-start wideband was invalid for the first 14 s (cranking sag at 9.0 V). ASE end
@@ -207,8 +217,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-15 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 64 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-16 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 66 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -220,7 +230,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 64 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 66 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq

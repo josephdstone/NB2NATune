@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -293,6 +293,32 @@ if os.path.exists(_bp):
           "step 14: dashpot %.3f -> %.3f%% puts the lift valve position (%.1f%%) at or just above steady idle need (%.1f%%)" % (dpo, dpn, S.median(liftv) - dpo + dpn, steady))
 else:
     check(False, "the 11-29 12:26 blip log is present")
+# step 16: gentle roll-ons are lean and below the accel-enrichment trigger; the new trigger must not fire on idle noise
+_d = os.path.dirname(LOGS[0]) if LOGS else ''
+_b = {'low': [], 'idle': []}
+for _nm in ('2026-12-01_16.07.25.mlg', '2026-11-29_12.11.55.mlg'):
+    _p = os.path.join(_d, _nm)
+    if not os.path.exists(_p): continue
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _tp, _af, _tg, _td, _w, _cl = (_c(q) for q in ("Time", "RPM", "TPS", "AFR", "AFR 1 Target", "TPSdot", "Fuel: Warmup cor", "CLT"))
+    for _i in range(10, len(_t) - 4):
+        if _t[_i] != _t[_i] or _cl[_i] < 150: continue
+        if 900 < _r[_i] < 2600 and _w[_i] <= 101 and 3.0 <= _td[_i] < float(co['tpsThresh'][1]) and 9 < _af[_i+3] < 19 and abs(_af[_i+3] - 7.4) > 0.06:
+            _b['low'].append(_af[_i+3] / _tg[_i])
+for _p in LOGS + [os.path.join(_d, _nm) for _nm in ('2026-11-29_12.11.55.mlg', '2026-11-29_12.26.34.mlg', '2026-11-29_12.32.29.mlg')] + sorted(glob.glob(os.path.join(_d, '2026-12-01_*.mlg'))):
+    try: _L = mlglib.load(_p)
+    except Exception: continue
+    if 'TPSdot' not in _L['names']: continue
+    _c = lambda q: mlglib.col(_L, q); _r, _tp, _td = _c("RPM"), _c("TPS"), _c("TPSdot")
+    for _i in range(10, len(_r)):
+        if _r[_i] > 600 and all(_tp[_k] < 1.0 for _k in range(_i - 8, _i + 1)): _b['idle'].append(_td[_i])
+_old, _new = float(co['tpsThresh'][1]), float(cn['tpsThresh'][1])
+if _b['low'] and _b['idle']:
+    _fz = sum(1 for x in _b['idle'] if x >= _new) / len(_b['idle'])
+    print("   step 16: %d moments with TPSdot %.0f-%.0f %%/s were %.1f %% lean (AE trigger was %.0f); trigger %.0f would fire on %.2f %% of %d idle samples" % (len(_b['low']), _new, _old, 100 * (S.median(_b['low']) - 1), _old, _new, 100 * _fz, len(_b['idle'])))
+    check(len(_b['low']) > 100 and S.median(_b['low']) > 1.04 and _fz < 0.001 and 1.0 <= _new < _old, "step 16: trigger lowered %.0f -> %.0f %%/s; the gentle roll-ons it now covers run >4 %% lean and it fires on <0.1 %% of closed-throttle idle samples" % (_old, _new))
+else:
+    check(False, "the 11-29 12:11 and 12-01 16:07 logs are present for the step 16 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

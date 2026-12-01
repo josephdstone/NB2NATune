@@ -7,7 +7,7 @@ PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them chang
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'taeBins', 'veTable1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'taeBins', 'tpsThresh', 'veTable1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
@@ -24,6 +24,7 @@ PASS baro_lower within INI limits [60, 150]: [60.0]
 PASS engine_state_flags_use_vss = "Use VSS" is a valid option in the INI
 PASS pwmidle_dp_adder within INI limits [0, 20]: [7.84]
 PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
+PASS tpsThresh within INI limits [0, 3276]: [3.0]
 PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
 PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
 PASS vvt_timing1 within INI limits [-360, 720]: [0.0, 0.0, 9.5, 11.0, 13.0, 10.8, 4.3, 0.0, 0.0, 0.0, 13.9, 14.6]
@@ -80,6 +81,8 @@ PASS step 13: VSS is live (max 26 mph) and stayed above the 4.9 mph idle thresho
 PASS step 15 moves the loaded blips toward target without overshooting rich (predicted 1.029, still >= 1.0)
    12:26 blips: 21 returns dipped below 940 rpm (lowest 448); valve at lift 33.3%, steady idle 38.0%
 PASS step 14: dashpot 3.136 -> 7.840% puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
+   step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.03 % of 95789 idle samples
+PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 
