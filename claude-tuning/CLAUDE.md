@@ -106,7 +106,11 @@ still 33.3 % (dashpot 3.136), so step 14 wasn't in it.
 dropping and regaining sync every ~0.8 s for 18 s at idle (22 losses of 28-44 ms each, i.e. a missed spark about
 once per 14 revolutions); the other three, at the same idle, hold sync 100 % after the catch (one loss each at the
 moment of catching, none after). If the first was recorded on the old cam sensor, it is the before and the other
-three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 16:07 log (neutral revs, steps 14-15 loaded
+three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 16:18 log (neutral revs, step 16 loaded; Joe: "a bit better"): accel enrichment now active on 67-80 % of the
+gentle roll-ons (was 29-38 %), their median mixture 0.97-1.00 of target (was 1.02), 90th percentile 1.04-1.10 (was
+1.08-1.16); small samples (n=8-14 per band). The composite file grew to five captures: captures 1-4 hold sync 98-100 % after the
+catch, capture 0 is the one that dropped sync every 0.8 s. No driving yet (speed 0), so steps 14-15 are still untested.
+12-01 16:07 log (neutral revs, steps 14-15 loaded
 -- logged VE1 matches the table to 0.06): steady-state mixture on target either side of 2100 rpm (14.4-14.8 at 1700 and
 at 2200 rpm), but lean roll-ons below the AE trigger (step 16), and the VVT cam target ramps 0 -> 18 deg between
 about 1700 and 2000 rpm with spark 16-21 -> 27 deg, which is where the feel changed; not touched (no evidence yet).
