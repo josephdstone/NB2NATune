@@ -109,7 +109,8 @@ still 33.3 % (dashpot 3.136), so step 14 wasn't in it.
 dropping and regaining sync every ~0.8 s for 18 s at idle (22 losses of 28-44 ms each, i.e. a missed spark about
 once per 14 revolutions); the other three, at the same idle, hold sync 100 % after the catch (one loss each at the
 moment of catching, none after). If the first was recorded on the old cam sensor, it is the before and the other
-three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 16:30 RESULT of step 17 (injector timing off): with the cam advancing at 5-20 deg/s the mixture is 0.993 of target (n=19), 20-60 deg/s 1.027 (n=9), cam still 1.000 (n=105); before it was 1.13-1.16 lean on the same measure. Step 17 stays. Composite captures 2-6 hold sync 98-100 %.
+three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 16:40 (step 18 loaded; logged spark matches the step-18 table to 0.03; Knock in 0, knock retard 0, sync count 0): open-throttle mixture 0.99-1.00 at 1500-2500 rpm, 1.035 at 1000-1500 (n=21), cam-advancing 1.045 (n=16). Joe listened for pinging.
+12-01 16:30 RESULT of step 17 (injector timing off): with the cam advancing at 5-20 deg/s the mixture is 0.993 of target (n=19), 20-60 deg/s 1.027 (n=9), cam still 1.000 (n=105); before it was 1.13-1.16 lean on the same measure. Step 17 stays. Composite captures 2-6 hold sync 98-100 %.
 12-01 cam finding (all 11-29 and 12-01 logs, `tools\camlean.py`): at steady throttle, 1000-2800 rpm, mixture is on target while the cam is
 still (1.007, n=3,261) and 13-14 % lean while it advances at 5-60 deg/s (n=309); with rpm held steady and the cam moving it is
 17-25 % lean, with the cam still and rpm rising only 0-9 %. Where the feel changes (about 2100 rpm) is where the cam schedule
