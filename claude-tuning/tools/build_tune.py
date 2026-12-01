@@ -199,6 +199,19 @@ for rpm, add in ((1500.0, 1.8), (2000.0, 2.0)):
     adv[k] = round(min(adv[k] + add, adv[r*16 + sr.index(2600.0)]), 1)
 set_array('advanceTable1', adv)
 
+# 19. Spark advance, 950 and 1200 rpm columns, 45-65 kPa rows (12-01 16:40 log; Joe: "the main problem is still 1,000 to about
+#     2,000 rpm, it's getting better"). Engine acceleration in neutral at 5-20 % throttle is weakest right off idle (1000-1249
+#     rpm 230-260 rpm/s against about 1000 rpm/s above 1250), and with TPS above 1 % the table gives only 14-17 deg at
+#     900-1200 rpm (the ECU runs 8-10 deg at closed-throttle idle). +3 deg at 950 and +4 deg at 1200, capped at each row's
+#     1500 rpm value so the ramp keeps rising. Closed-throttle idle uses the idle-advance logic, not these cells.
+adv = get_array('advanceTable1')
+for kpa in (45.0, 50.0, 55.0, 60.0, 65.0):
+    r = sm.index(kpa); top = adv[r*16 + sr.index(1500.0)]
+    for rpm, add in ((950.0, 3.0), (1200.0, 4.0)):
+        k = r*16 + sr.index(rpm)
+        adv[k] = round(min(adv[k] + add, top), 1)
+set_array('advanceTable1', adv)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

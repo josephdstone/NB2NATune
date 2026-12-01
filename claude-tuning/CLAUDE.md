@@ -89,6 +89,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 16 | `tpsThresh` | 15 -> 3 %/s (accel-enrichment trigger) | 12-01 16:07 log + 11-29 drive: gentle roll-ons (TPSdot 3-15 %/s) ran 6-11 % lean (n=171) and got no enrichment. Joe felt it below 2100 rpm. Closed-throttle idle noise would fire the new trigger on 0.03 % of 95,789 samples |
 | 17 | `vvt_opt5_add1` (injector timing follows the cam) | "Cam 1" -> "Off" (EXPERIMENT) | 12-01 logs: mixture on target while the VVT cam is still (1.007, n=3,261) and 13-14 % lean while it advances (n=309); the ECU shifts injection timing 20-40 deg with the cam during a roll-on. Test: re-run `tools\camlean.py` on the next logs; the advancing-cam figure should fall toward 1.00. Revert to "Cam 1" if not |
 | 18 | `advanceTable1` 1500 and 2000 rpm columns, 40-65 kPa rows | +3.5 / +4.0 deg (65 kPa row +1.8 / +2.0), capped at each row's 2600 rpm value | Joe: idle to 2k rpm is the problem; spark ramp at 50 kPa was 16.5/19.5/26.0/33.7 at 1200/1500/2000/2600 rpm, now 16.5/23.0/30.0/33.7. Joe lifted the no-timing rule 12-01 and will listen for pinging |
+| 19 | `advanceTable1` 950 and 1200 rpm columns, 45-65 kPa rows | +3 / +4 deg, capped at each row's 1500 rpm value | Joe 12-01 16:40: main problem still 1000-2000 rpm. Neutral acceleration weakest at 1000-1250 rpm (230-260 rpm/s vs about 1000 above 1250); table gave 14-17 deg there. 50 kPa row now 18.5 / 20.5 / 23.0 / 30.0 / 33.7 at 950 / 1200 / 1500 / 2000 / 2600 |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -232,8 +233,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-18 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 73 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-19 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 74 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -245,7 +246,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 73 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 74 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq

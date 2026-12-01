@@ -332,8 +332,10 @@ else:
 sr_ = arr(cn, 'srpm_table1'); sm_ = arr(cn, 'smap_table1'); ao, an = arr(co, 'advanceTable1'), arr(cn, 'advanceTable1')
 ch = [(sm_[i//16], sr_[i%16]) for i in range(256) if ao[i] != an[i]]
 want = {(k, r) for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for r in (1500.0, 2000.0)}
-check(set(ch) <= want and len(ch) >= 8, "step 18: only the 1500 and 2000 rpm columns at 40-65 kPa changed (%d cells)" % len(ch))
-check(all(0 < an[i] - ao[i] <= 4.0 + 1e-9 for i in range(256) if ao[i] != an[i]), "step 18: each cell is up by at most 4.0 deg")
+want19 = {(k, r) for k in (45.0, 50.0, 55.0, 60.0, 65.0) for r in (950.0, 1200.0)}
+check(set(ch) <= (want | want19) and len(ch) >= 18, "steps 18-19: only the 1500/2000 rpm columns (40-65 kPa) and the 950/1200 rpm columns (45-65 kPa) changed (%d cells)" % len(ch))
+check(all(0 < an[i] - ao[i] <= 4.0 + 1e-9 for i in range(256) if ao[i] != an[i]), "steps 18-19: each cell is up by at most 4.0 deg")
+check(all(an[sm_.index(k)*16 + sr_.index(1200.0)] <= an[sm_.index(k)*16 + sr_.index(1500.0)] + 1e-9 and an[sm_.index(k)*16 + sr_.index(950.0)] <= an[sm_.index(k)*16 + sr_.index(1200.0)] + 1e-9 for k in (45.0, 50.0, 55.0, 60.0, 65.0)), "step 19: advance rises with rpm from 950 to 1500 in the changed rows")
 check(all(an[(sm_.index(k))*16 + sr_.index(r)] <= an[sm_.index(k)*16 + sr_.index(2600.0)] + 1e-9 for (k, r) in want), "step 18: no cell is advanced past the same row's 2600 rpm value")
 check(all(an[sm_.index(k)*16 + c] <= an[sm_.index(k)*16 + c + 1] + 1e-9 for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for c in range(sr_.index(1500.0), sr_.index(2600.0))), "step 18: advance still rises with rpm from 1500 to 2600 in those rows")
 print("   spark at 50 kPa, 1200/1500/2000/2600 rpm: %s -> %s" % ([ao[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)], [an[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)]))
