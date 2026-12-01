@@ -107,6 +107,11 @@ bolt); record 3 composite-logger cranks; then watch "Lost sync count" over sever
 tune unchanged (one variable at a time), wiggle test at idle, then Lost sync count over several days of cold and warm
 starts. No tune change and no driving until the sync result is in.
 
+**12-01 sensor test, 3 starts (15:43 CLT 59°F, 15:46 80°F, 15:48 92°F): Lost sync count 0 on all three.** Cranking
+0.80-0.93 s at 143-172 rpm. No composite-logger files were saved. Keep watching Lost sync count for a week of starts.
+The car's CurrentTune.msq (12-01 15:48) = the build through step 13 (steps 12-13 loaded, step 14 dashpot not loaded),
+not the restart tune.
+
 ## What went wrong in how we worked
 
 1. We tuned symptoms (idle VE, ASE, dashpot, VE +10 %) before checking the fuel system after the pump swap.
