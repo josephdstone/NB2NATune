@@ -103,6 +103,10 @@ do the wiggle test and record 1-2 composite-logger cranks on the old sensor (bas
 bolt); record 3 composite-logger cranks; then watch "Lost sync count" over several cold and warm starts (it went up on
 6 of about 89 logs before).
 
+**12-01: Joe installed the new cam sensor (Beck/Arnley 180-0441).** Next: 3 composite-logger cranks + datalogs with the
+tune unchanged (one variable at a time), wiggle test at idle, then Lost sync count over several days of cold and warm
+starts. No tune change and no driving until the sync result is in.
+
 ## What went wrong in how we worked
 
 1. We tuned symptoms (idle VE, ASE, dashpot, VE +10 %) before checking the fuel system after the pump swap.
