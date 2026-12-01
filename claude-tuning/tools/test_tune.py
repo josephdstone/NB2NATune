@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -328,6 +328,15 @@ if len(_sv) > 500 and len(_mv) > 100:
     check(S.median(_mv) - S.median(_sv) > 0.08 and cn['vvt_opt5_add1'][1].strip() == '"Off"', "step 17: the lean error exists only while the cam moves (>8 points), and injector timing no longer follows the cam")
 else:
     check(False, "enough 11-29 and 12-01 logs are present for the step 17 check")
+# step 18: spark advance
+sr_ = arr(cn, 'srpm_table1'); sm_ = arr(cn, 'smap_table1'); ao, an = arr(co, 'advanceTable1'), arr(cn, 'advanceTable1')
+ch = [(sm_[i//16], sr_[i%16]) for i in range(256) if ao[i] != an[i]]
+want = {(k, r) for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for r in (1500.0, 2000.0)}
+check(set(ch) <= want and len(ch) >= 8, "step 18: only the 1500 and 2000 rpm columns at 40-65 kPa changed (%d cells)" % len(ch))
+check(all(0 < an[i] - ao[i] <= 4.0 + 1e-9 for i in range(256) if ao[i] != an[i]), "step 18: each cell is up by at most 4.0 deg")
+check(all(an[(sm_.index(k))*16 + sr_.index(r)] <= an[sm_.index(k)*16 + sr_.index(2600.0)] + 1e-9 for (k, r) in want), "step 18: no cell is advanced past the same row's 2600 rpm value")
+check(all(an[sm_.index(k)*16 + c] <= an[sm_.index(k)*16 + c + 1] + 1e-9 for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for c in range(sr_.index(1500.0), sr_.index(2600.0))), "step 18: advance still rises with rpm from 1500 to 2600 in those rows")
+print("   spark at 50 kPa, 1200/1500/2000/2600 rpm: %s -> %s" % ([ao[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)], [an[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)]))
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

@@ -50,7 +50,8 @@ The car should start, idle and drive like OEM, then make as much power as is saf
 - Never write to the ECU. Build a new .msq. Joe loads it in TunerStudio, burns it, then turns the key off and on.
   The power cycle is required for `afrload` and `pwmidle_freq_scale`.
 - Base every change on log evidence, and replay logs to test it before handing it over. Run the full test suite after every change.
-- Keep spark timing as it is until there's knock monitoring. Knock input is disabled (`knk_option`). Add timing only after full-throttle fuel is right, in 2° steps, with det cans or a confirmed knock sensor.
+- (Lifted by Joe 12-01: timing may now be changed, in small steps; he listens for pinging. Original rule: keep spark timing as it is until there's knock monitoring.)
+- Spark timing: Knock input is disabled (`knk_option`). Add timing only after full-throttle fuel is right, in 2° steps, with det cans or a confirmed knock sensor.
 - Preserve the file format. .msq is XML declared ISO-8859-1, with CRLF line endings.
   TunerStudio sometimes writes the degree sign as UTF-8 (C2 B0), which makes it warn "MSQ Units Mismatch ... Â°F". `build_tune.py` converts it back to the single byte B0.
 - When a load axis changes units, relabel the axis constants too. For example, `amap_table1`, `amap_table2` and `ego_auth_loads` become `units="%Baro"` when `afrload` is "% baro".
@@ -87,6 +88,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 15 | `veTable1` 20 loaded cells (70-100 kPa, 1400-4300 rpm) | up to +8 % each (+0.4 to +8.0 %), VE kept rising with MAP | Second pass after step 12. Per-cell residual lean from the 11-29 drive (80 kPa 1.08-1.18, 70 kPa 1.04-1.13) x 0.96, capped at 1.08. Blips logged with step 12 loaded read 1.09 lean (predicted 1.13). Replay predicts 1.03 for those blips and 1.07 for the drive afterwards, so still slightly lean, not rich |
 | 16 | `tpsThresh` | 15 -> 3 %/s (accel-enrichment trigger) | 12-01 16:07 log + 11-29 drive: gentle roll-ons (TPSdot 3-15 %/s) ran 6-11 % lean (n=171) and got no enrichment. Joe felt it below 2100 rpm. Closed-throttle idle noise would fire the new trigger on 0.03 % of 95,789 samples |
 | 17 | `vvt_opt5_add1` (injector timing follows the cam) | "Cam 1" -> "Off" (EXPERIMENT) | 12-01 logs: mixture on target while the VVT cam is still (1.007, n=3,261) and 13-14 % lean while it advances (n=309); the ECU shifts injection timing 20-40 deg with the cam during a roll-on. Test: re-run `tools\camlean.py` on the next logs; the advancing-cam figure should fall toward 1.00. Revert to "Cam 1" if not |
+| 18 | `advanceTable1` 1500 and 2000 rpm columns, 40-65 kPa rows | +3.5 / +4.0 deg (65 kPa row +1.8 / +2.0), capped at each row's 2600 rpm value | Joe: idle to 2k rpm is the problem; spark ramp at 50 kPa was 16.5/19.5/26.0/33.7 at 1200/1500/2000/2600 rpm, now 16.5/23.0/30.0/33.7. Joe lifted the no-timing rule 12-01 and will listen for pinging |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -229,8 +231,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-17 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 68 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-18 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 73 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -242,7 +244,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 68 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 73 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq

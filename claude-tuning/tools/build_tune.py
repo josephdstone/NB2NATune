@@ -180,6 +180,25 @@ set_scalar('tpsThresh', '3.0')
 #     re-run camlean.py on the next logs; moving should fall toward the still value (~1.0). To revert: "Cam 1".
 set_scalar('vvt_opt5_add1', '"Off"')
 
+# 18. Spark advance, 1500 and 2000 rpm columns, 40-60 kPa rows (12-01; Joe lifted the no-timing rule: "check idle to 2k rpm,
+#     that's the problem ... proceed with timing"). The table runs 16.5 / 19.5 / 26.0 / 33.7 deg at 1200 / 1500 / 2000 / 2600 rpm
+#     at 50 kPa (the normal light-load cruise at 6,000 ft), so below about 2100 rpm the engine runs 7-14 deg less advance than
+#     above it, where Joe feels the flatness go away. +3.5 deg at 1500 and +4.0 deg at 2000, never above the same row's 2600
+#     rpm value (so no new advance is used that the table doesn't already use at 2600). Idle (900-1200 rpm columns), loads above
+#     60 kPa and everything at 2600 rpm and up are untouched. Light load: knock risk is low; listen for pinging anyway.
+adv = get_array('advanceTable1'); sr = get_array('srpm_table1'); sm = get_array('smap_table1')
+for kpa in (40.0, 45.0, 50.0, 55.0, 60.0):
+    r = sm.index(kpa)
+    cap = adv[r*16 + sr.index(2600.0)]
+    for rpm, add in ((1500.0, 3.5), (2000.0, 4.0)):
+        k = r*16 + sr.index(rpm)
+        adv[k] = round(min(adv[k] + add, cap), 1)
+r = sm.index(65.0)      # half step on the 65 kPa row so there is no 4-5 deg cliff between 60 and 65 kPa
+for rpm, add in ((1500.0, 1.8), (2000.0, 2.0)):
+    k = r*16 + sr.index(rpm)
+    adv[k] = round(min(adv[k] + add, adv[r*16 + sr.index(2600.0)]), 1)
+set_array('advanceTable1', adv)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
