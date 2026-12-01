@@ -86,6 +86,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 14 | `pwmidle_dp_adder` | 3.136 -> 7.84 % (20 steps of 0.392) | 11-29 12:11 drive and 12:26 warm blips: every return to idle undershot the 950 target (as low as 448-477 rpm), going lean. On lift the valve went to 33.3 % while steady idle needed 38.0 % |
 | 15 | `veTable1` 20 loaded cells (70-100 kPa, 1400-4300 rpm) | up to +8 % each (+0.4 to +8.0 %), VE kept rising with MAP | Second pass after step 12. Per-cell residual lean from the 11-29 drive (80 kPa 1.08-1.18, 70 kPa 1.04-1.13) x 0.96, capped at 1.08. Blips logged with step 12 loaded read 1.09 lean (predicted 1.13). Replay predicts 1.03 for those blips and 1.07 for the drive afterwards, so still slightly lean, not rich |
 | 16 | `tpsThresh` | 15 -> 3 %/s (accel-enrichment trigger) | 12-01 16:07 log + 11-29 drive: gentle roll-ons (TPSdot 3-15 %/s) ran 6-11 % lean (n=171) and got no enrichment. Joe felt it below 2100 rpm. Closed-throttle idle noise would fire the new trigger on 0.03 % of 95,789 samples |
+| 17 | `vvt_opt5_add1` (injector timing follows the cam) | "Cam 1" -> "Off" (EXPERIMENT) | 12-01 logs: mixture on target while the VVT cam is still (1.007, n=3,261) and 13-14 % lean while it advances (n=309); the ECU shifts injection timing 20-40 deg with the cam during a roll-on. Test: re-run `tools\camlean.py` on the next logs; the advancing-cam figure should fall toward 1.00. Revert to "Cam 1" if not |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -96,7 +97,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
 - **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
 
-## The built tune = the car (12-01) plus steps 14-16 to load
+## The built tune = the car (12-01) plus steps 14-17 (16 loaded 12-01; 17 is the next test)
 
 `..\CurrentTune.msq` (12-01 15:48) = the build through step 13 (cdiff). Steps 14 (dashpot) and 15 (loaded VE, second pass)
 are built but not loaded. The 11-29 history: the 12:26 log shows steps 12-13 loaded at 42 s and the valve at lift-off
@@ -106,7 +107,13 @@ still 33.3 % (dashpot 3.136), so step 14 wasn't in it.
 dropping and regaining sync every ~0.8 s for 18 s at idle (22 losses of 28-44 ms each, i.e. a missed spark about
 once per 14 revolutions); the other three, at the same idle, hold sync 100 % after the catch (one loss each at the
 moment of catching, none after). If the first was recorded on the old cam sensor, it is the before and the other
-three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 16:18 log (neutral revs, step 16 loaded; Joe: "a bit better"): accel enrichment now active on 67-80 % of the
+three the after. Lost sync count was 0 in all the 12-01 datalogs. 12-01 cam finding (all 11-29 and 12-01 logs, `tools\camlean.py`): at steady throttle, 1000-2800 rpm, mixture is on target while the cam is
+still (1.007, n=3,261) and 13-14 % lean while it advances at 5-60 deg/s (n=309); with rpm held steady and the cam moving it is
+17-25 % lean, with the cam still and rpm rising only 0-9 %. Where the feel changes (about 2100 rpm) is where the cam schedule
+steps: the car's `vvt_timing1` is 0 deg at 1600 rpm and 15.7-21.2 deg at 2000 rpm for 50-80 % load (step 3b parked the 1600 column
+at 0 for idle; AMP's own ramps 6.7-12.9 -> 15.7-21.2, about half the step). Step 17 tests the injector-timing link. If it
+doesn't remove the lean-while-moving, next candidates: soften the 1600-2000 rpm cam step (my step 3b), and `vvt_slew`.
+12-01 16:18 log (neutral revs, step 16 loaded; Joe: "a bit better"): accel enrichment now active on 67-80 % of the
 gentle roll-ons (was 29-38 %), their median mixture 0.97-1.00 of target (was 1.02), 90th percentile 1.04-1.10 (was
 1.08-1.16); small samples (n=8-14 per band). The composite file grew to five captures: captures 1-4 hold sync 98-100 % after the
 catch, capture 0 is the one that dropped sync every 0.8 s. No driving yet (speed 0), so steps 14-15 are still untested.
@@ -221,8 +228,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-16 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 66 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-17 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 68 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -234,7 +241,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 66 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 68 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq

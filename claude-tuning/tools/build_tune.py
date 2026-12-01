@@ -172,6 +172,14 @@ set_array('veTable1', ve)
 #     taeBins point (6 %) matches the measured 6-10 % lean.
 set_scalar('tpsThresh', '3.0')
 
+# 17. EXPERIMENT (12-01 16:18 + all 12-01/11-29 logs, tools/camlean.py): at steady throttle the mixture is on target while
+#     the VVT cam is still (median 1.007, n=3,261) and runs 13-14 % lean while it is advancing (n=298, 5-60 deg/s), 17-25 %
+#     lean with rpm held steady in 1750-2750 rpm. Joe: "below 2100 it felt off, above it smooth". The ECU shifts injection
+#     timing with the actual cam angle ("Cam 1 / Actual", AMP default; the logged timing swings 20-40 deg during a roll-on),
+#     and MS3 owners report erratic fuelling when VVT engages. Switched off so the effect can be tested on its own:
+#     re-run camlean.py on the next logs; moving should fall toward the still value (~1.0). To revert: "Cam 1".
+set_scalar('vvt_opt5_add1', '"Off"')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

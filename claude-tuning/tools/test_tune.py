@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -319,6 +319,15 @@ if _b['low'] and _b['idle']:
     check(len(_b['low']) > 100 and S.median(_b['low']) > 1.04 and _fz < 0.001 and 1.0 <= _new < _old, "step 16: trigger lowered %.0f -> %.0f %%/s; the gentle roll-ons it now covers run >4 %% lean and it fires on <0.1 %% of closed-throttle idle samples" % (_old, _new))
 else:
     check(False, "the 11-29 12:11 and 12-01 16:07 logs are present for the step 16 check")
+# step 17: the finding behind the injector-timing experiment, from all 11-29 and 12-01 logs
+import camlean
+_cl = camlean.samples([os.path.join(os.path.dirname(LOGS[0]), 'DataLogs-none')] if not LOGS else sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-1[12]-*.mlg'))))
+_sv = [f for r, f in _cl if abs(r) < 5]; _mv = [f for r, f in _cl if r >= 5]
+if len(_sv) > 500 and len(_mv) > 100:
+    print("   step 17: steady-throttle mixture/target, cam still %.3f (n=%d), cam advancing %.3f (n=%d); injector timing follows the cam: %s -> %s" % (S.median(_sv), len(_sv), S.median(_mv), len(_mv), co['vvt_opt5_add1'][1].strip(), cn['vvt_opt5_add1'][1].strip()))
+    check(S.median(_mv) - S.median(_sv) > 0.08 and cn['vvt_opt5_add1'][1].strip() == '"Off"', "step 17: the lean error exists only while the cam moves (>8 points), and injector timing no longer follows the cam")
+else:
+    check(False, "enough 11-29 and 12-01 logs are present for the step 17 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

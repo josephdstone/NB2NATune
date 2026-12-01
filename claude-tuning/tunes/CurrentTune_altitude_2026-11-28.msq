@@ -5572,7 +5572,7 @@
 <constant digits="1" name="tclu_mapmin" units="%">30.0</constant>
 <constant digits="1" name="tclu_mapmax" units="%">90.0</constant>
 <constant name="vvt_opt4_decode">"Standard"</constant>
-<constant name="vvt_opt5_add1">"Cam 1"</constant>
+<constant name="vvt_opt5_add1">"Off"</constant>
 <constant name="vvt_opt5_add2">"Actual"</constant>
 <constant name="vvt_opt5_err">"No"</constant>
 <constant name="vvt_opt5_vvt1">"Intake"</constant>
