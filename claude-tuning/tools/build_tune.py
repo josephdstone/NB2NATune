@@ -252,6 +252,19 @@ set_array('veTable1', ve)
 #     keep the big ones (-400 rpm: +10, +300 rpm: -5) so stall protection and the overshoot pull-down stay.
 set_array('cl_idle_timing_advance_deltas', [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.0, -5.0])
 
+# 24. Idle valve initial-value table, warm rows (12-01 16:07 -> 17:16 logs, Joe: still dips when letting off the throttle).
+#     The valve duty right after a throttle release follows the 1000-rpm column of pwmidle_cl_initialvalues_duties by MAT
+#     (logged 42.3 at MAT 60 down to 34.1 at MAT 81; table 40.4 -> 34.9; the dashpot adder shows no step in the duty).
+#     Steady idle needs 37-41 %. Releases with duty >= steady idle held 1000-1500 rpm; with duty 2-4 points below it
+#     they dipped to 730-917 as MAT rose. Raise rows MAT 80 and 110 (identical in the car) at 1000 rpm 34.9 -> 41.2 (105 steps),
+#     and the 1100 column up with it to stay monotonic. Cold rows (20/50) untouched.
+dd = get_array('pwmidle_cl_initialvalues_duties')      # 5 rows (MAT 20,50,80,110,140) x 5 cols (rpm 800..1300)
+for row in (2, 3):
+    dd[row*5+2] = 105 * 0.392
+    dd[row*5+3] = max(dd[row*5+3], 109 * 0.392)
+    dd[row*5+4] = max(dd[row*5+4], dd[row*5+3])
+set_array('pwmidle_cl_initialvalues_duties', dd)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

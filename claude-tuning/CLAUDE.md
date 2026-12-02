@@ -94,6 +94,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 21 | `advanceTable1` 70 and 75 kPa rows, 950-2000 rpm | +1.5 deg at 950, +2.0 at 1200/1500/2000, each at least 0.5 deg below the 65 kPa row; 80 kPa row (full throttle at 6,000 ft) untouched | 12-01 16:51: roll-ons from idle reach 76-81 kPa within 0.3 s, so they run in rows 70-80 which steps 18-19 did not touch (12-17 deg at 950-1500 rpm). Joe: still needs work down low |
 | 22 | `pwmidle_dp_adder` | 7.84 -> 12.54 % (32 steps of 0.392) | 12-01 16:40 -> 16:57: valve at release 40.0/38.8/37.2/36.1 % vs steady need 38-41 %; rpm sag after release +76/-7/-18/-187 (worst 609). Warm engine, lower initial value. Back to about 40.8 % at release |
 | 23 | `cl_idle_timing_advance_deltas` | 10/4/2/1/-1/-2/-4/-5 -> 10/3/1.5/0.5/-0.5/-1.5/-3/-5 deg | 12-01 17:03, Joe: shaky at idle and steady 1250-1700. Idle-correction advance swings a median 3.4 deg per second at idle (rpm sd 23); at 1250-1700 it is off and rpm sd is 17. Stumble rate per cycle is the same in all bands (3-4 %), so not fuel or spark. Halved the small/medium steps; stall (+10) and overshoot (-5) ends unchanged. 82 PASS |
+| 24 | `pwmidle_cl_initialvalues_duties` | rows MAT 80/110, 1000 rpm col 34.9 -> 41.2 %, 1100 col 40.0 -> 42.7 % | 12-01 16:07-17:16 (10 logs): valve duty right after a release follows this table's 1000-rpm column by MAT (42.3 at MAT 60 -> 34.1 at MAT 81). Releases with duty >= steady idle held 1000+ rpm; 2-4 points below it dipped to 730-917 as the intake heat-soaked. **Step 22's dashpot rationale was confounded by this MAT trend: the dashpot adder shows no step in the logged duty, and whether it was ever loaded is unconfirmed.** Replay: release minus steady-idle duty -1.6..-3.9 -> +0.6..+3.5. 85 PASS |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -244,7 +245,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-23 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\build_tune.py SRC DST` | Applies changes 1-24 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
 | `tools\test_tune.py SRC DST INI LOGS...` | 78 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
