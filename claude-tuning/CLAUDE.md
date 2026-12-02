@@ -321,3 +321,10 @@ Set both to the tunes being compared before using it on other tunes.
 - MS3 relation (derived, to be confirmed by timing light): real advance = displayed + (true trigger angle - triggerOffset). So the offset must change by 6 in the direction that makes real = displayed.
 - Files built from step 27 by `tools/build_offset.py`: `NB2_tune_2026-12-02g_trigger04.msq` (offset 4, if real was LESS advanced than displayed) and `..._trigger16.msq` (offset 16, if MORE advanced). Only triggerOffset differs. Do not run either under load until the timing light confirms.
 - All spark steps (18-21, 26) were tuned by feel and rpm/s with the old offset; with the correct offset the real timing at each cell changes by 6 deg, so re-check idle, off-idle and WOT afterwards.
+
+## 12-02 ~14:25-14:35 no-start after the trigger-offset files (`DataLogs/2026-12-02_12.08.12.mlg`, composite `2026-12-02_14.32.29.csv`)
+- The log shows burns (marks) at 14:25-14:33. After a burn at ~8516 s the car started (fixed 10 deg for the timing-light check, crank 180 rpm, caught and idled ~1000 rpm, table spark 11.6 afterwards, ran fine to 8668 s).
+- After the burn at 8668 s it would not start: 4 attempts at 184-189 rpm, 10.2-10.4 V. Attempts 1 and 3 caught (peak 474 / 369 rpm, table spark 12.0), rpm fell back to 235 within 0.4 s, then lost sync (count 1; reason 31 = "2 cams not seen" on Miata 99-00 per MS3 manual). Attempts 2 and 4 cranked 4.5 s / 6.1 s without catching (possibly flooded after the earlier ones).
+- Crank fuel and cranking spark (10 deg) were the same in the good and bad starts; the only change was the burned tune. Composite log shows a steady 187 rpm crank with sync held 1.1 s, so crank/cam signals themselves are fine at cranking.
+- The log cannot show which offset (4 or 16) was in which burn. Every earlier tune had offset 10 and started. Safe file: `NB2_tune_2026-12-02f_steps14-27.msq`.
+- Lost sync at the crank-to-run moment was already recurring before today (codes 31/32, 11-22 onward), so offset is not the only suspect; it is now the one that made it fail 4 times in a row.
