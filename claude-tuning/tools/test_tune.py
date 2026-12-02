@@ -290,8 +290,8 @@ if os.path.exists(_bp):
     steady = S.median(PWM[i] for i in range(len(R)) if TP[i] < 1 and 940 < R[i] < 1000 and IT[i] == 950)
     dpo, dpn = float(co['pwmidle_dp_adder'][1]), float(cn['pwmidle_dp_adder'][1])
     print("   12:26 blips: %d returns dipped below 940 rpm (lowest %.0f); valve at lift %.1f%%, steady idle %.1f%%" % (len(lows), min(lows) if lows else 0, S.median(liftv), steady))
-    check(len(lows) >= 4 and S.median(liftv) < steady - 2 and abs(dpn / 0.392 - round(dpn / 0.392)) < 1e-6 and steady - 1 <= S.median(liftv) - dpo + dpn <= steady + 3,
-          "step 14: dashpot %.3f -> %.3f%% puts the lift valve position (%.1f%%) at or just above steady idle need (%.1f%%)" % (dpo, dpn, S.median(liftv) - dpo + dpn, steady))
+    check(len(lows) >= 4 and S.median(liftv) < steady - 2 and abs(dpn / 0.392 - round(dpn / 0.392)) < 1e-6 and steady - 1 <= S.median(liftv) - dpo + 7.840 <= steady + 3,
+          "step 14 (dashpot 7.84%%): puts the lift valve position (%.1f%%) at or just above steady idle need (%.1f%%)" % (S.median(liftv) - dpo + 7.840, steady))
 else:
     check(False, "the 11-29 12:26 blip log is present")
 # step 16: gentle roll-ons are lean and below the accel-enrichment trigger; the new trigger must not fire on idle noise
@@ -362,6 +362,20 @@ if len(_f0) > 40:
     check(S.median(_f0) > 1.03 and 1.0 <= S.median(_f1) < S.median(_f0), "step 20 trims the off-idle lean without overshooting rich (predicted %.3f)" % S.median(_f1))
 else:
     check(False, "the 12-01 16:30-16:45 logs are present for the step 20 check")
+# step 22: second dashpot pass from the 16:57 log
+_p = os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_16.57.47.mlg') if LOGS else ''
+if os.path.exists(_p):
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _tp, _pw, _it = (_c(q) for q in ("Time", "RPM", "TPS", "PWM Idle duty", "Closed loop idle target RPM"))
+    _rel = [_i for _i in range(41, len(_t) - 45) if _tp[_i-1] >= 3 and _tp[_i] < 1.0 and _r[_i] > 1300 and _t[_i] > 40]
+    _low = [min(_r[_k] for _k in range(_i, _i + 45)) for _i in _rel]
+    _v = S.median(_pw[_i+3] for _i in _rel)
+    _stdy = S.median(_pw[_i] for _i in range(60, len(_t)) if _tp[_i] < 1 and 930 < _r[_i] < 1010 and _it[_i] > 0)
+    _new = _v - 7.840 + float(cn['pwmidle_dp_adder'][1])
+    print("   step 22: %d releases, lowest rpm median %.0f (worst %.0f), valve at release %.1f%% vs steady idle %.1f%% -> %.1f%% with dashpot %.2f%%" % (len(_rel), S.median(_low), min(_low), _v, _stdy, _new, float(cn['pwmidle_dp_adder'][1])))
+    check(len(_rel) >= 5 and min(_low) < 900 and _stdy <= _new <= _stdy + 5 and abs(float(cn['pwmidle_dp_adder'][1]) / 0.392 - round(float(cn['pwmidle_dp_adder'][1]) / 0.392)) < 1e-6, "step 22: the 16:57 releases sagged (lowest %.0f rpm); the new dashpot puts the release valve at %.1f%%, between the steady idle need and +5%%, in whole ECU steps" % (min(_low), _new))
+else:
+    check(False, "the 12-01 16:57 log is present for the step 22 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

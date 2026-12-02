@@ -146,6 +146,12 @@ set_scalar('engine_state_flags_use_vss', '"Use VSS"')
 #     the target RPM." Adder 8 -> 20 steps of 0.392 % (3.136 -> 7.84 %) lands the valve at about 38 %.
 set_scalar('pwmidle_dp_adder', '7.840')
 
+# 22. Dashpot, second pass (12-01 16:40 -> 16:57 logs): the idle valve position at throttle release falls as the engine warms
+#     (40.0 / 38.8 / 37.2 / 36.1 %) while steady idle needs 38-41 %, and the rpm sag after each release grows with it: lowest rpm
+#     against the idle target +76 / -7 / -18 / -187 (worst 609 rpm, 9 releases at 16:57, CLT 131-137 F). At 40 % the sag was
+#     about zero. +4.7 % (12 steps of 0.392) puts the release position back at about 40.8 %. INI limit 20 %.
+set_scalar('pwmidle_dp_adder', '12.544')
+
 # 15. Loaded part-throttle fuel, second pass (12-01). Step 12 (+10%) was loaded 11-29 12:26. Per-cell residual lean after
 #     step 12 = measured factor on the old VE in the 11-29 12:11 drive / step-12 ratio (cells with weight >= 3):
 #     60 kPa 1.00-1.04, 70 kPa 1.04-1.13, 80 kPa 1.08-1.18, 90 kPa 1.16-1.18. Check: the blips logged after step 12 was

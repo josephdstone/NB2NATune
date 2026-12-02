@@ -23,7 +23,7 @@ PASS asePctTable within INI limits [0, 400]: [47.0, 43.0, 39.0, 37.0, 35.0, 34.0
 PASS baro_default within INI limits [60, 150]: [81.0]
 PASS baro_lower within INI limits [60, 150]: [60.0]
 PASS engine_state_flags_use_vss = "Use VSS" is a valid option in the INI
-PASS pwmidle_dp_adder within INI limits [0, 20]: [7.84]
+PASS pwmidle_dp_adder within INI limits [0, 20]: [12.544]
 PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
 PASS tpsThresh within INI limits [0, 3276]: [3.0]
 PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
@@ -82,10 +82,10 @@ PASS step 13: VSS is live (max 26 mph) and stayed above the 4.9 mph idle thresho
    blips with step 12 loaded: fuel factor 1.099 -> predicted 1.018 after step 15 (n=44)
 PASS step 15 moves the loaded blips toward target without overshooting rich (predicted 1.018, still >= 1.0)
    12:26 blips: 21 returns dipped below 940 rpm (lowest 448); valve at lift 33.3%, steady idle 38.0%
-PASS step 14: dashpot 3.136 -> 7.840% puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
-   step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.04 % of 99477 idle samples
+PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
+   step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.04 % of 100094 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
-   step 17: steady-throttle mixture/target, cam still 1.007 (n=3435), cam advancing 1.100 (n=392); injector timing follows the cam: "Cam 1" -> "Off"
+   step 17: steady-throttle mixture/target, cam still 1.007 (n=3436), cam advancing 1.099 (n=398); injector timing follows the cam: "Cam 1" -> "Off"
 PASS step 17: the lean error exists only while the cam moves (>8 points), and injector timing no longer follows the cam
 PASS steps 18-21: only the 1500/2000 rpm columns (40-65 kPa), the 950/1200 columns (45-65 kPa) and the 950-2000 columns at 70-75 kPa changed (30 cells)
 PASS step 21: the 70 and 75 kPa rows never exceed the 65 kPa row (advance still falls with load)
@@ -98,6 +98,8 @@ PASS step 18: advance still rises with rpm from 1500 to 2600 in those rows
    step 20 sample count: 92
    step 20: off-idle (900-1800 rpm, >=50 kPa) mixture/target 1.042 -> predicted 1.028 (n=92)
 PASS step 20 trims the off-idle lean without overshooting rich (predicted 1.028)
+   step 22: 9 releases, lowest rpm median 788 (worst 609), valve at release 36.1% vs steady idle 38.4% -> 40.8% with dashpot 12.54%
+PASS step 22: the 16:57 releases sagged (lowest 609 rpm); the new dashpot puts the release valve at 40.8%, between the steady idle need and +5%, in whole ECU steps
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 
