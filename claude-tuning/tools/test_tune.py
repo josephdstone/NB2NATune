@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -376,6 +376,19 @@ if os.path.exists(_p):
     check(len(_rel) >= 5 and min(_low) < 900 and _stdy <= _new <= _stdy + 5 and abs(float(cn['pwmidle_dp_adder'][1]) / 0.392 - round(float(cn['pwmidle_dp_adder'][1]) / 0.392)) < 1e-6, "step 22: the 16:57 releases sagged (lowest %.0f rpm); the new dashpot puts the release valve at %.1f%%, between the steady idle need and +5%%, in whole ECU steps" % (min(_low), _new))
 else:
     check(False, "the 12-01 16:57 log is present for the step 22 check")
+# step 23: softer idle timing assist
+_d = [float(x) for x in cn['cl_idle_timing_advance_deltas'][1].split()]
+_o = [float(x) for x in co['cl_idle_timing_advance_deltas'][1].split()]
+check(_d == [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.0, -5.0] and _d[0] == _o[0] and _d[-1] == _o[-1] and all(abs(n) <= abs(o) for n, o in zip(_d, _o)) and all((n > 0) == (o > 0) for n, o in zip(_d, _o)), "step 23: idle timing assist halved for small/medium rpm errors, same sign, big-error ends unchanged (%s)" % _d)
+_p = os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_17.03.56.mlg') if LOGS else ''
+if os.path.exists(_p):
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _r, _tp, _ic = _c("RPM"), _c("TPS"), _c("SPK: Idle Correction Advance")
+    _sw = [max(_ic[i:i+15]) - min(_ic[i:i+15]) for i in range(0, len(_r) - 15, 5) if 900 <= S.mean(_r[i:i+15]) < 1250 and max(_tp[i:i+15]) - min(_tp[i:i+15]) < 0.6]
+    print("   step 23: idle-correction swing at idle, median %.1f deg (n=%d), AMP table; new table caps small-error swing near half" % (S.median(_sw), len(_sw)))
+    check(len(_sw) > 30 and S.median(_sw) >= 2.0, "step 23: the 17:03 log shows the idle timing correction swinging a median %.1f deg per second at idle, enough to justify softening it" % S.median(_sw))
+else:
+    check(False, "the 12-01 17:03 log is present for the step 23 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

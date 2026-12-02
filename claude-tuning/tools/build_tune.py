@@ -246,6 +246,12 @@ for rpm in (1200.0, 1400.0):
         if ve[kh] < ve[kl]: ve[kh] = ve[kl]
 set_array('veTable1', ve)
 
+# 23. Idle timing assist, softer (12-01 17:03 log, Joe: shaky at idle and steady 1250-1700): at idle the idle-correction
+#     advance swings a median 3.4 deg inside one second (rpm sd 23) while at 1250-1700 it is off and rpm sd is 17. The AMP table
+#     answers a 25-rpm error with 1 deg and 75 rpm with 4 deg, so timing and rpm chase each other. Halve the small/medium steps;
+#     keep the big ones (-400 rpm: +10, +300 rpm: -5) so stall protection and the overshoot pull-down stay.
+set_array('cl_idle_timing_advance_deltas', [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.0, -5.0])
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

@@ -1268,12 +1268,12 @@
       </constant>
 <constant cols="1" digits="0" name="cl_idle_timing_advance_deltas" rows="8" units="deg">
          10.0 
-         4.0 
-         2.0 
-         1.0 
-         -1.0 
-         -2.0 
-         -4.0 
+         3.0 
+         1.5 
+         0.5 
+         -0.5 
+         -1.5 
+         -3.0 
          -5.0 
       </constant>
 <constant name="ltt_opt_on">"Off"</constant>
