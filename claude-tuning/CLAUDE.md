@@ -296,3 +296,13 @@ Set both to the tunes being compared before using it on other tunes.
 - `..\restorePoints\`: TunerStudio's automatic snapshots, 11-24 to 11-28 18:58.
 - `reports\test_report.txt`: the last full test run.
 - Spreadsheet of the hot-restart results: "Miata Hot Restart Results" in Joe's Claude artifacts.
+
+## 91 vs 97 octane tunes (12-02, Joe's request: max power with no pinging; run about 97 octane)
+
+- **91 tune** = `NB2_tune_2026-12-02e_steps14-26.msq` (the current build). Safe default; Colorado premium.
+- **97 tune** = `NB2_tune_2026-12-02e_97octane.msq`, made by `tools/build_97.py` from the 91 file and checked by `tools/test_97.py` (5 checks):
+  advanceTable1 only, 48 cells raised, rows 60-80 kPa at 2000 rpm and up, max +1.8 deg (80 kPa row +1.5..1.8 at 2600-4900 rpm, +0.7 above),
+  none above 34.0, advance still falls with load. **Never run it on 91.** Keep the one in the car matched to what is in the tank.
+- Not validated: no loaded pulls yet, knock input disabled, only ear. Expected gain is small (the table is already near 33-34 deg at cruise;
+  most of the full-throttle gain left is VVT cam and AFR, see `wot-power`). Next: loaded 3rd-gear pulls A/B, rpm/s from the logs, and only keep a step that gains.
+- Blend maths (pump AKI, assuming the race gas is an AKI/(R+M)/2 figure): 91 x + 100 (1-x) = 97 gives 1/3 pump premium : 2/3 100-octane unleaded race fuel. Octane boosters rarely add more than 1-3 points.
