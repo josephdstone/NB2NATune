@@ -93,6 +93,25 @@ set the injector size to the measured pressure.
   line so the gauge doesn't lever on the quick-connect; prime and check for leaks before starting.
 - Read: key-on prime, warm idle, quick blip. Expect steady 53-61 psi.
 
+## Cam sensor (11-30)
+
+Location (corrected; an earlier chat reply said exhaust side): top of the intake-side valve cover at the rear, reading
+the rear of the intake cam, one 10 mm bolt, Hall effect (Haltech NB2 knowledge base; MX-5 Miata Forum). Joe ordered
+Beck/Arnley 180-0441 (AutoZone, arriving Tuesday), listed for 1999-2005 Miata 1.8L and cross-referenced to Mazda
+BP4W-18-230 (retailer and parts-catalog listings, not Mazda's own catalog). Plan: before the swap, inspect the connector,
+do the wiggle test and record 1-2 composite-logger cranks on the old sensor (baseline); swap (oil the O-ring, snug the
+bolt); record 3 composite-logger cranks; then watch "Lost sync count" over several cold and warm starts (it went up on
+6 of about 89 logs before).
+
+**12-01: Joe installed the new cam sensor (Beck/Arnley 180-0441).** Next: 3 composite-logger cranks + datalogs with the
+tune unchanged (one variable at a time), wiggle test at idle, then Lost sync count over several days of cold and warm
+starts. No tune change and no driving until the sync result is in.
+
+**12-01 sensor test, 3 starts (15:43 CLT 59°F, 15:46 80°F, 15:48 92°F): Lost sync count 0 on all three.** Cranking
+0.80-0.93 s at 143-172 rpm. No composite-logger files were saved. Keep watching Lost sync count for a week of starts.
+The car's CurrentTune.msq (12-01 15:48) = the build through step 13 (steps 12-13 loaded, step 14 dashpot not loaded),
+not the restart tune.
+
 ## What went wrong in how we worked
 
 1. We tuned symptoms (idle VE, ASE, dashpot, VE +10 %) before checking the fuel system after the pump swap.

@@ -146,6 +146,143 @@ set_scalar('engine_state_flags_use_vss', '"Use VSS"')
 #     the target RPM." Adder 8 -> 20 steps of 0.392 % (3.136 -> 7.84 %) lands the valve at about 38 %.
 set_scalar('pwmidle_dp_adder', '7.840')
 
+# 22. Dashpot, second pass (12-01 16:40 -> 16:57 logs): the idle valve position at throttle release falls as the engine warms
+#     (40.0 / 38.8 / 37.2 / 36.1 %) while steady idle needs 38-41 %, and the rpm sag after each release grows with it: lowest rpm
+#     against the idle target +76 / -7 / -18 / -187 (worst 609 rpm, 9 releases at 16:57, CLT 131-137 F). At 40 % the sag was
+#     about zero. +4.7 % (12 steps of 0.392) puts the release position back at about 40.8 %. INI limit 20 %.
+set_scalar('pwmidle_dp_adder', '12.544')
+
+# 15. Loaded part-throttle fuel, second pass (12-01). Step 12 (+10%) was loaded 11-29 12:26. Per-cell residual lean after
+#     step 12 = measured factor on the old VE in the 11-29 12:11 drive / step-12 ratio (cells with weight >= 3):
+#     60 kPa 1.00-1.04, 70 kPa 1.04-1.13, 80 kPa 1.08-1.18, 90 kPa 1.16-1.18. Check: the blips logged after step 12 was
+#     loaded (12:26 >43 s, 12:32, n=44) read 1.09 lean against 1.13 predicted, so the prediction runs about 4% high.
+#     Applied: min(1.08, residual x 0.96), cells with residual x 0.96 > 1.01 only. Rounded down to 0.1. Rows above are
+#     raised only where needed to keep VE rising with MAP (they are barely used at 6,000 ft, where full load is 81 kPa).
+ve = get_array('veTable1')
+for kpa, rpm, f in ((70.0, 2000.0, 1.036), (70.0, 2600.0, 1.056), (70.0, 3100.0, 1.018), (70.0, 3700.0, 1.08),
+                    (80.0, 1400.0, 1.032), (80.0, 2000.0, 1.08), (80.0, 2600.0, 1.08), (80.0, 3100.0, 1.08),
+                    (80.0, 3700.0, 1.08), (80.0, 4300.0, 1.08), (90.0, 2000.0, 1.08), (90.0, 2600.0, 1.08)):
+    k = fm.index(kpa)*16 + fr.index(rpm)
+    ve[k] = int(ve[k] * f * 10 + 1e-9) / 10.0
+for rpm in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0):
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
+# 16. Accel-enrichment trigger (12-01 16:07 log + 11-29 drive): time-based AE only fires above tpsThresh = 15 %/s, so a
+#     gentle roll-on gets nothing. Measured 0.2 s later at 900-2600 rpm, warm, mixture / target by TPSdot: 2-6 %/s 1.10 lean
+#     (n=248), 6-12 1.08 (n=57), 12-20 1.06 (n=41), 20-40 1.03, above 40 on target. AE active on only 15-49 % of the
+#     moments below 20 %/s. Joe: "below 2100 rpm it felt like timing or fuel ratio was off". Lowered to 3 %/s; at idle the
+#     throttle signal exceeds 3 %/s on 0.04 % of 137k closed-throttle samples, so noise won't trigger it. The first
+#     taeBins point (6 %) matches the measured 6-10 % lean.
+set_scalar('tpsThresh', '3.0')
+
+# 17. EXPERIMENT (12-01 16:18 + all 12-01/11-29 logs, tools/camlean.py): at steady throttle the mixture is on target while
+#     the VVT cam is still (median 1.007, n=3,261) and runs 13-14 % lean while it is advancing (n=298, 5-60 deg/s), 17-25 %
+#     lean with rpm held steady in 1750-2750 rpm. Joe: "below 2100 it felt off, above it smooth". The ECU shifts injection
+#     timing with the actual cam angle ("Cam 1 / Actual", AMP default; the logged timing swings 20-40 deg during a roll-on),
+#     and MS3 owners report erratic fuelling when VVT engages. Switched off so the effect can be tested on its own:
+#     re-run camlean.py on the next logs; moving should fall toward the still value (~1.0). To revert: "Cam 1".
+set_scalar('vvt_opt5_add1', '"Off"')
+
+# 18. Spark advance, 1500 and 2000 rpm columns, 40-60 kPa rows (12-01; Joe lifted the no-timing rule: "check idle to 2k rpm,
+#     that's the problem ... proceed with timing"). The table runs 16.5 / 19.5 / 26.0 / 33.7 deg at 1200 / 1500 / 2000 / 2600 rpm
+#     at 50 kPa (the normal light-load cruise at 6,000 ft), so below about 2100 rpm the engine runs 7-14 deg less advance than
+#     above it, where Joe feels the flatness go away. +3.5 deg at 1500 and +4.0 deg at 2000, never above the same row's 2600
+#     rpm value (so no new advance is used that the table doesn't already use at 2600). Idle (900-1200 rpm columns), loads above
+#     60 kPa and everything at 2600 rpm and up are untouched. Light load: knock risk is low; listen for pinging anyway.
+adv = get_array('advanceTable1'); sr = get_array('srpm_table1'); sm = get_array('smap_table1')
+for kpa in (40.0, 45.0, 50.0, 55.0, 60.0):
+    r = sm.index(kpa)
+    cap = adv[r*16 + sr.index(2600.0)]
+    for rpm, add in ((1500.0, 3.5), (2000.0, 4.0)):
+        k = r*16 + sr.index(rpm)
+        adv[k] = round(min(adv[k] + add, cap), 1)
+r = sm.index(65.0)      # half step on the 65 kPa row so there is no 4-5 deg cliff between 60 and 65 kPa
+for rpm, add in ((1500.0, 1.8), (2000.0, 2.0)):
+    k = r*16 + sr.index(rpm)
+    adv[k] = round(min(adv[k] + add, adv[r*16 + sr.index(2600.0)]), 1)
+set_array('advanceTable1', adv)
+
+# 19. Spark advance, 950 and 1200 rpm columns, 45-65 kPa rows (12-01 16:40 log; Joe: "the main problem is still 1,000 to about
+#     2,000 rpm, it's getting better"). Engine acceleration in neutral at 5-20 % throttle is weakest right off idle (1000-1249
+#     rpm 230-260 rpm/s against about 1000 rpm/s above 1250), and with TPS above 1 % the table gives only 14-17 deg at
+#     900-1200 rpm (the ECU runs 8-10 deg at closed-throttle idle). +3 deg at 950 and +4 deg at 1200, capped at each row's
+#     1500 rpm value so the ramp keeps rising. Closed-throttle idle uses the idle-advance logic, not these cells.
+adv = get_array('advanceTable1')
+for kpa in (45.0, 50.0, 55.0, 60.0, 65.0):
+    r = sm.index(kpa); top = adv[r*16 + sr.index(1500.0)]
+    for rpm, add in ((950.0, 3.0), (1200.0, 4.0)):
+        k = r*16 + sr.index(rpm)
+        adv[k] = round(min(adv[k] + add, top), 1)
+set_array('advanceTable1', adv)
+
+# 21. Spark advance at higher load, low rpm (12-01 16:40-16:51 logs; Joe: "still needs work down low rpm"). Opening the throttle
+#     in neutral takes MAP to 76-81 kPa within 0.3 s, so a roll-on runs mostly in the 70-80 kPa rows, which steps 18-19 did not
+#     touch (12-17 deg at 950-1500 rpm). Rows 70 and 75 only (not the 80 kPa row, which is full throttle at 6,000 ft): +1.5 deg at
+#     950, +2.0 at 1200, 1500 and 2000 rpm, each kept at least 0.5 deg below the 65 kPa row's value in the same column so advance
+#     still falls with load. NOTE: the knock input is disabled (knk_option), so the logged 'Knock in' channel always reads 0;
+#     listening by ear is the only check.
+adv = get_array('advanceTable1')
+for kpa in (70.0, 75.0):
+    r = sm.index(kpa); r65 = sm.index(65.0)
+    for rpm, add in ((950.0, 1.5), (1200.0, 2.0), (1500.0, 2.0), (2000.0, 2.0)):
+        k = r*16 + sr.index(rpm)
+        adv[k] = round(min(adv[k] + add, adv[r65*16 + sr.index(rpm)] - 0.5), 1)
+set_array('advanceTable1', adv)
+
+# 20. Fuel off idle (12-01 16:30/16:40/16:45 logs, 1000-1800 rpm, MAP >= 50 kPa, throttle open, no accel enrichment): after
+#     steps 16-19 the engine pulls harder there and runs 5 % lean (1.05, n=49-79 per band). Per cell: 60 kPa/1200 1.052,
+#     70 kPa/1200 1.115, 70/1400 1.069, 80/1200 1.068, 80/1400 1.101 (weights 3-15). Applied min(1.06, factor x 0.96).
+#     Rows above are raised only where needed to keep VE rising with MAP.
+ve = get_array('veTable1')
+for kpa, rpm, f in ((60.0, 1200.0, 1.01), (70.0, 1200.0, 1.06), (70.0, 1400.0, 1.026), (80.0, 1200.0, 1.025), (80.0, 1400.0, 1.057)):
+    k = fm.index(kpa)*16 + fr.index(rpm)
+    ve[k] = int(ve[k] * f * 10 + 1e-9) / 10.0
+for rpm in (1200.0, 1400.0):
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
+# 23. Idle timing assist, softer (12-01 17:03 log, Joe: shaky at idle and steady 1250-1700): at idle the idle-correction
+#     advance swings a median 3.4 deg inside one second (rpm sd 23) while at 1250-1700 it is off and rpm sd is 17. The AMP table
+#     answers a 25-rpm error with 1 deg and 75 rpm with 4 deg, so timing and rpm chase each other. Halve the small/medium steps;
+#     keep the big ones (-400 rpm: +10, +300 rpm: -5) so stall protection and the overshoot pull-down stay.
+set_array('cl_idle_timing_advance_deltas', [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.0, -5.0])
+
+# 24. Duty/steps aliasing fix (12-01 17:25 CurrentTune.msq from the car): the INI defines pwmidle_dp_adder (%) and
+#     pwmidle_dp_adder_steps at the SAME byte (375), likewise pwmidle_cl_initialvalues_duties/_steps (940). TunerStudio writes the
+#     _steps twin after the duty one, so the car still held dashpot 3.136 % = 8 steps (the unchanged _steps value) and the stock
+#     initial-value table: steps 14 and 22 never reached the ECU. The valve duty after a release (42.3 % at MAT 60 -> 34.1 % at MAT 81)
+#     was just the stock table falling with MAT, and releases with duty < steady idle (37-41 %) dipped to 730-917 rpm.
+#     Write the twin consistently so the dashpot of step 22 (12.544 % = 32 steps) is finally loaded.
+set_scalar('pwmidle_dp_adder_steps', '32.0')
+
+# 25. Afterstart enrichment, 125/150 F bins (12-01 six restarts at CLT 136-149 F, 17:12-17:34): measured AFR / target
+#     0-2 s after firing 0.90-0.94 (rich, from the cranking fuel), 2-4 s 0.97-1.04, 4-7 s 1.01-1.12 (median 1.05; AFR 15-16.8 at
+#     the 17:34 start), 7-12 s 1.01-1.13. Same lean-when-ASE-fades pattern as step 9 at 175+ F, so the same fix: slightly more %
+#     and a longer taper (34 % over 250/230 cycles -> 38 % over 330). Predicted 4-7 s factor about 1.01, first 2 s about 0.89.
+pct = get_array('asePctTable'); cnt = get_array('aseCntTable'); ax = get_array('temp_table_p5')
+for temp in (125.0, 150.0):
+    k = ax.index(temp); pct[k] = 38; cnt[k] = 330
+set_array('asePctTable', pct); set_array('aseCntTable', cnt)
+
+# 26. Spark advance, 70-80 kPa rows (12-01: Joe asked to advance timing where possible; knock input disabled, he listens).
+#     Full throttle at 6,000 ft is about 80 kPa, where the AMP table is 28.8 deg at 2600 rpm rising to 32.6 at 6000 against
+#     33.7-34.7 at 50 kPa. Altitude gives less back pressure and residual, so a little more is reasonable; keep it small and
+#     below the row above. +1.0 / +1.5 / +2.0 deg at 70 / 75 / 80 kPa from 2600 rpm up (+1.0 at 80 kPa, 1200-2000 rpm).
+adv = get_array('advanceTable1'); sr = get_array('srpm_table1'); sm = get_array('smap_table1')
+for kpa, add in ((70.0, 1.0), (75.0, 1.5), (80.0, 2.0)):
+    r = sm.index(kpa); rup = sm.index({70.0: 65.0, 75.0: 70.0, 80.0: 75.0}[kpa])
+    for j, rpm in enumerate(sr):
+        if rpm < 2600.0 and not (kpa == 80.0 and 1200.0 <= rpm <= 2000.0): continue
+        a_ = add if rpm >= 2600.0 else 1.0
+        k = r*16 + j
+        adv[k] = round(min(adv[k] + a_, adv[rup*16 + j] - (0.3 if kpa == 70.0 else 0.5)), 1)
+set_array('advanceTable1', adv)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

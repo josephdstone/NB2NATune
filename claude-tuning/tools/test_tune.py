@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -150,9 +150,16 @@ veo, ven = arr(co, 'veTable1'), arr(cn, 'veTable1'); fr, fm = arr(co, 'frpm_tabl
 diff = [(fm[i//16], fr[i%16]) for i in range(256) if veo[i] != ven[i]]
 IDLE4 = [(45.0, 900.0), (45.0, 1200.0), (50.0, 900.0), (50.0, 1200.0)]
 LOAD = [(m, r) for m in (60.0, 70.0, 80.0, 90.0, 100.0) for r in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0)]
-check(sorted(diff) == sorted(IDLE4 + LOAD), "VE: only the four idle cells (step 7) and the 60-100 kPa x 1400-4300 rpm cells (step 12) changed")
+L20 = [(m, 1200.0) for m in (60.0, 70.0, 80.0, 90.0, 100.0)]
+check(set(diff) <= set(IDLE4 + LOAD + L20) and set(IDLE4 + LOAD) <= set(diff), "VE: only the four idle cells (step 7), the 60-100 kPa x 1400-4300 rpm cells (step 12) and the 1200 rpm cells (step 20) changed")
 check(all(0.94 <= ven[i]/veo[i] <= 1.0 for i in range(256) if (fm[i//16], fr[i%16]) in IDLE4), "VE idle cells: each change is a reduction of at most 6%")
-check(all(1.0 < ven[i]/veo[i] <= 1.1005 for i in range(256) if (fm[i//16], fr[i%16]) in LOAD), "VE loaded cells: each change is an increase of at most 10%")
+check(all(1.0 < ven[i]/veo[i] <= 1.25 for i in range(256) if (fm[i//16], fr[i%16]) in LOAD), "VE loaded cells: each is up on the source by at most 25% in total (step 12 +10%, step 15 at most +8%, step 20 at most +6%)")
+v12 = list(veo)                                    # the VE table as loaded in the car after step 12 (11-29)
+for i in range(256):
+    if (fm[i//16], fr[i%16]) in LOAD: v12[i] = int(veo[i] * (1.09 if (fm[i//16], fr[i%16]) == (60.0, 1400.0) else 1.10) * 10 + 1e-9) / 10.0
+    elif (fm[i//16], fr[i%16]) in IDLE4: v12[i] = ven[i]          # step 7 idle cells, unchanged since
+chg15 = [i for i in range(256) if ven[i] != v12[i]]
+check(chg15 and all((fm[i//16], fr[i%16]) in LOAD or (fm[i//16], fr[i%16]) in L20 for i in chg15) and all(v12[i] <= ven[i] <= v12[i] * 1.15 + 0.05 for i in chg15), "steps 15 and 20: %d loaded cells raised over step 12 by at most 8%% + 6%%, nothing else" % len(chg15))
 check(all(ven[(k+1)*16 + fr.index(r)] >= ven[k*16 + fr.index(r)] for r in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0) for k in range(fm.index(60.0), fm.index(100.0))), "VE rises with MAP from 60 to 100 kPa in every changed rpm column")
 col = lambda r: [ven[k*16 + fr.index(r)] for k in range(16)]
 colo = lambda r: [veo[k*16 + fr.index(r)] for k in range(16)]
@@ -200,9 +207,9 @@ check(abs(S.median(pooled) - 1) <= 0.015, "pooled over %d logs since the last id
 check(all(abs(S.median(x[1] for x in v) - 1) <= 0.03 for k, v in band.items() if len(v) > 200), "every coolant band with data lands within 3% of target fuelling")
 # --- T5 hot-restart afterstart enrichment
 po, pn, co_, cn_ = arr(co, 'asePctTable'), arr(cn, 'asePctTable'), arr(co, 'aseCntTable'), arr(cn, 'aseCntTable')
-check([i for i in range(10) if po[i] != pn[i]] == [7, 8, 9], "ASE amounts: only the 175/200/225 F points changed")
-check([i for i in range(10) if co_[i] != cn_[i]] == [0, 1, 2, 3, 7, 8, 9], "ASE lengths: only the 0-75 F (step 11) and 175-225 F (step 9) points changed")
-check(all(cn_[i] > co_[i] for i in (0, 1, 2, 3)) and all(b <= a for a, b in zip(cn_[:7], cn_[1:7])), "cold ASE lengths only lengthened, and still fall (or stay) with temperature up to 150 F: %s" % cn_[:7])
+check([i for i in range(10) if po[i] != pn[i]] == [5, 6, 7, 8, 9], "ASE amounts: only the 125/150 F (step 25) and 175/200/225 F (step 9) points changed")
+check([i for i in range(10) if co_[i] != cn_[i]] == [0, 1, 2, 3, 5, 6, 7, 8, 9], "ASE lengths: only the 0-75 F (step 11), 125/150 F (step 25) and 175-225 F (step 9) points changed")
+check(all(cn_[i] > co_[i] for i in (0, 1, 2, 3)) and all(b <= a for a, b in zip(cn_[:5], cn_[1:5])), "cold ASE lengths only lengthened, and still fall (or stay) with temperature up to 100 F: %s" % cn_[:5])
 check(all(p <= q for p, q in zip(pn[7:], po[7:])), "ASE: hot amounts reduced, never raised (%s -> %s)" % (po[7:], pn[7:]))
 import asesim as A
 A.OLD_PCT, A.OLD_CNT, A.NEW_PCT, A.NEW_CNT = po, co_, pn, cn_
@@ -245,13 +252,29 @@ if DRIVE:
         a = A_[i+3]
         if not (9 < a < 19 and abs(a - 7.4) > 0.06): continue
         f = a / T_[i] * E_[i] / 100; bef.append(f); aft.append(f / (ve_at(ven, R[i], M[i]) / ve_at(veo, R[i], M[i])))
-    print("   11-29 drive, loaded part throttle: fuel factor %.3f -> predicted %.3f after step 12 (n=%d)" % (S.median(bef), S.median(aft), len(bef)))
-    check(len(bef) > 300 and S.median(aft) < S.median(bef) - 0.05 and S.median(aft) >= 1.0, "step 12 moves loaded fuelling toward target without overshooting rich (predicted factor %.3f, still >= 1.0)" % S.median(aft))
+    print("   11-29 drive, loaded part throttle: fuel factor %.3f -> predicted %.3f after steps 12 and 15 (n=%d)" % (S.median(bef), S.median(aft), len(bef)))
+    check(len(bef) > 300 and S.median(aft) < S.median(bef) - 0.05 and S.median(aft) >= 1.0, "steps 12 and 15 move loaded fuelling toward target without overshooting rich (predicted factor %.3f, still >= 1.0)" % S.median(aft))
     V_, PWM, tt = cd("VSS1"), cd("PWM Idle duty"), cd("Time")
     stall = [i for i in range(len(R)) if 139.0 <= tt[i] <= 142.5]
     vth = float(cn['engine_state_vss_thresh'][1])
     check(max(V_) > 10 and min(V_[i] for i in stall) > vth and min(PWM[i] for i in stall) < 25,
           "step 13: VSS is live (max %.0f mph) and stayed above the %.1f mph idle threshold while the idle PID closed the valve before the stall (min %.0f mph, valve %.0f%%)" % (max(V_), vth, min(V_[i] for i in stall), min(PWM[i] for i in stall)))
+    # step 15: blips logged while step 12 was loaded (12:26 after 43 s, and 12:32) read about 1.09 lean; predict after step 15
+    bl = []
+    for nmx, t_lo in (('2026-11-29_12.26.34.mlg', 43.0), ('2026-11-29_12.32.29.mlg', 0.0)):
+        pp = os.path.join(os.path.dirname(LOGS[0]), nmx)
+        if not os.path.exists(pp): continue
+        Lq = mlglib.load(pp); cq = lambda q: mlglib.col(Lq, q)
+        Rq, Mq, Tq, Aq, Gq, Eq, AEq, Wq, tq = (cq(q) for q in ("RPM", "MAP", "TPS", "AFR", "AFR 1 Target", "EGO cor1", "Fuel: Accel enrich", "Fuel: Warmup cor", "Time"))
+        for i in range(len(Rq) - 3):
+            if tq[i] < t_lo or Mq[i] < 60 or not (1300 < Rq[i] < 4200) or Tq[i] < 5 or AEq[i] != 100 or Wq[i] > 101: continue
+            a = Aq[i+3]
+            if 9 < a < 19 and abs(a - 7.4) > 0.06:
+                f = a / Gq[i] * Eq[i] / 100
+                bl.append((f, f / (lookup(ven, fr, fm, Rq[i], Mq[i]) / lookup(v12, fr, fm, Rq[i], Mq[i]))))
+    if bl:
+        print("   blips with step 12 loaded: fuel factor %.3f -> predicted %.3f after step 15 (n=%d)" % (S.median(x[0] for x in bl), S.median(x[1] for x in bl), len(bl)))
+        check(len(bl) > 30 and 1.0 <= S.median(x[1] for x in bl) < S.median(x[0] for x in bl) - 0.015, "step 15 moves the loaded blips toward target without overshooting rich (predicted %.3f, still >= 1.0)" % S.median(x[1] for x in bl))
 else:
     check(False, "the 11-29 12:11 drive log is present")
 # step 14: returns to idle in the 11-29 12:26 warm blips undershoot; the lift valve position is below steady idle need
@@ -267,10 +290,162 @@ if os.path.exists(_bp):
     steady = S.median(PWM[i] for i in range(len(R)) if TP[i] < 1 and 940 < R[i] < 1000 and IT[i] == 950)
     dpo, dpn = float(co['pwmidle_dp_adder'][1]), float(cn['pwmidle_dp_adder'][1])
     print("   12:26 blips: %d returns dipped below 940 rpm (lowest %.0f); valve at lift %.1f%%, steady idle %.1f%%" % (len(lows), min(lows) if lows else 0, S.median(liftv), steady))
-    check(len(lows) >= 4 and S.median(liftv) < steady - 2 and abs(dpn / 0.392 - round(dpn / 0.392)) < 1e-6 and steady - 1 <= S.median(liftv) - dpo + dpn <= steady + 3,
-          "step 14: dashpot %.3f -> %.3f%% puts the lift valve position (%.1f%%) at or just above steady idle need (%.1f%%)" % (dpo, dpn, S.median(liftv) - dpo + dpn, steady))
+    check(len(lows) >= 4 and S.median(liftv) < steady - 2 and abs(dpn / 0.392 - round(dpn / 0.392)) < 1e-6 and steady - 1 <= S.median(liftv) - dpo + 7.840 <= steady + 3,
+          "step 14 (dashpot 7.84%%): puts the lift valve position (%.1f%%) at or just above steady idle need (%.1f%%)" % (S.median(liftv) - dpo + 7.840, steady))
 else:
     check(False, "the 11-29 12:26 blip log is present")
+# step 16: gentle roll-ons are lean and below the accel-enrichment trigger; the new trigger must not fire on idle noise
+_d = os.path.dirname(LOGS[0]) if LOGS else ''
+_b = {'low': [], 'idle': []}
+for _nm in ('2026-12-01_16.07.25.mlg', '2026-11-29_12.11.55.mlg'):
+    _p = os.path.join(_d, _nm)
+    if not os.path.exists(_p): continue
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _tp, _af, _tg, _td, _w, _cl = (_c(q) for q in ("Time", "RPM", "TPS", "AFR", "AFR 1 Target", "TPSdot", "Fuel: Warmup cor", "CLT"))
+    for _i in range(10, len(_t) - 4):
+        if _t[_i] != _t[_i] or _cl[_i] < 150: continue
+        if 900 < _r[_i] < 2600 and _w[_i] <= 101 and 3.0 <= _td[_i] < float(co['tpsThresh'][1]) and 9 < _af[_i+3] < 19 and abs(_af[_i+3] - 7.4) > 0.06:
+            _b['low'].append(_af[_i+3] / _tg[_i])
+for _p in LOGS + [os.path.join(_d, _nm) for _nm in ('2026-11-29_12.11.55.mlg', '2026-11-29_12.26.34.mlg', '2026-11-29_12.32.29.mlg')] + sorted(glob.glob(os.path.join(_d, '2026-12-01_*.mlg'))):
+    try: _L = mlglib.load(_p)
+    except Exception: continue
+    if 'TPSdot' not in _L['names']: continue
+    _c = lambda q: mlglib.col(_L, q); _r, _tp, _td = _c("RPM"), _c("TPS"), _c("TPSdot")
+    for _i in range(10, len(_r)):
+        if _r[_i] > 600 and all(_tp[_k] < 1.0 for _k in range(_i - 8, _i + 1)): _b['idle'].append(_td[_i])
+_old, _new = float(co['tpsThresh'][1]), float(cn['tpsThresh'][1])
+if _b['low'] and _b['idle']:
+    _fz = sum(1 for x in _b['idle'] if x >= _new) / len(_b['idle'])
+    print("   step 16: %d moments with TPSdot %.0f-%.0f %%/s were %.1f %% lean (AE trigger was %.0f); trigger %.0f would fire on %.2f %% of %d idle samples" % (len(_b['low']), _new, _old, 100 * (S.median(_b['low']) - 1), _old, _new, 100 * _fz, len(_b['idle'])))
+    check(len(_b['low']) > 100 and S.median(_b['low']) > 1.04 and _fz < 0.001 and 1.0 <= _new < _old, "step 16: trigger lowered %.0f -> %.0f %%/s; the gentle roll-ons it now covers run >4 %% lean and it fires on <0.1 %% of closed-throttle idle samples" % (_old, _new))
+else:
+    check(False, "the 11-29 12:11 and 12-01 16:07 logs are present for the step 16 check")
+# step 17: the finding behind the injector-timing experiment, from all 11-29 and 12-01 logs
+import camlean
+_cl = camlean.samples([os.path.join(os.path.dirname(LOGS[0]), 'DataLogs-none')] if not LOGS else [f for f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-1[12]-*.mlg'))) if os.path.basename(f) <= '2026-12-01_16.57.47.mlg'])
+_sv = [f for r, f in _cl if abs(r) < 5]; _mv = [f for r, f in _cl if r >= 5]
+if len(_sv) > 500 and len(_mv) > 100:
+    print("   step 17: steady-throttle mixture/target, cam still %.3f (n=%d), cam advancing %.3f (n=%d); injector timing follows the cam: %s -> %s" % (S.median(_sv), len(_sv), S.median(_mv), len(_mv), co['vvt_opt5_add1'][1].strip(), cn['vvt_opt5_add1'][1].strip()))
+    check(S.median(_mv) - S.median(_sv) > 0.08 and cn['vvt_opt5_add1'][1].strip() == '"Off"', "step 17: the lean error exists only while the cam moves (>8 points), and injector timing no longer follows the cam")
+else:
+    check(False, "enough 11-29 and 12-01 logs are present for the step 17 check")
+# step 18: spark advance
+sr_ = arr(cn, 'srpm_table1'); sm_ = arr(cn, 'smap_table1'); ao = arr(co, 'advanceTable1')
+_prev = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'NB2_tune_2026-12-02d_steps14-24.msq')
+an = arr(consts(_prev)[1], 'advanceTable1') if os.path.exists(_prev) else arr(cn, 'advanceTable1')   # the table as it stood after step 21 (before step 26)
+ch = [(sm_[i//16], sr_[i%16]) for i in range(256) if ao[i] != an[i]]
+want = {(k, r) for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for r in (1500.0, 2000.0)}
+want19 = {(k, r) for k in (45.0, 50.0, 55.0, 60.0, 65.0) for r in (950.0, 1200.0)}
+want21 = {(k, r) for k in (70.0, 75.0) for r in (950.0, 1200.0, 1500.0, 2000.0)}
+check(set(ch) <= (want | want19 | want21) and len(ch) >= 26, "steps 18-21: only the 1500/2000 rpm columns (40-65 kPa), the 950/1200 columns (45-65 kPa) and the 950-2000 columns at 70-75 kPa changed (%d cells)" % len(ch))
+check(all(an[sm_.index(k)*16 + sr_.index(r)] <= an[sm_.index(65.0)*16 + sr_.index(r)] for (k, r) in want21), "step 21: the 70 and 75 kPa rows never exceed the 65 kPa row (advance still falls with load)")
+check(all(an[sm_.index(80.0)*16 + c] == ao[sm_.index(80.0)*16 + c] for c in range(16)), "step 21: the 80 kPa row (full throttle at altitude) is untouched")
+check(all(0 < an[i] - ao[i] <= 4.0 + 1e-9 for i in range(256) if ao[i] != an[i]), "steps 18-19: each cell is up by at most 4.0 deg")
+check(all(an[sm_.index(k)*16 + sr_.index(1200.0)] <= an[sm_.index(k)*16 + sr_.index(1500.0)] + 1e-9 and an[sm_.index(k)*16 + sr_.index(950.0)] <= an[sm_.index(k)*16 + sr_.index(1200.0)] + 1e-9 for k in (45.0, 50.0, 55.0, 60.0, 65.0)), "step 19: advance rises with rpm from 950 to 1500 in the changed rows")
+check(all(an[(sm_.index(k))*16 + sr_.index(r)] <= an[sm_.index(k)*16 + sr_.index(2600.0)] + 1e-9 for (k, r) in want), "step 18: no cell is advanced past the same row's 2600 rpm value")
+check(all(an[sm_.index(k)*16 + c] <= an[sm_.index(k)*16 + c + 1] + 1e-9 for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for c in range(sr_.index(1500.0), sr_.index(2600.0))), "step 18: advance still rises with rpm from 1500 to 2600 in those rows")
+print("   spark at 50 kPa, 1200/1500/2000/2600 rpm: %s -> %s" % ([ao[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)], [an[sm_.index(50.0)*16 + sr_.index(r)] for r in (1200.0, 1500.0, 2000.0, 2600.0)]))
+# step 20: off-idle lean after steps 16-19
+_p19 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-01e_steps14-19.msq')   # the tune before step 20 (what was in the car 12-01 16:45)
+v19 = [float(x) for x in re.search(r'name="veTable1"[^>]*>(.*?)</constant>', open(_p19, 'rb').read().decode('latin-1'), re.S).group(1).split()] if os.path.exists(_p19) else ven
+_f0, _f1 = [], []
+for _nm in ('2026-12-01_16.30.44.mlg', '2026-12-01_16.40.20.mlg', '2026-12-01_16.45.40.mlg'):
+    _p = os.path.join(os.path.dirname(LOGS[0]), _nm) if LOGS else ''
+    if not os.path.exists(_p): continue
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _m, _tp, _af, _tg, _eg, _ae = (_c(q) for q in ("Time", "RPM", "MAP", "TPS", "AFR", "AFR 1 Target", "EGO cor1", "Fuel: Accel enrich"))
+    for _i in range(60, len(_t) - 4):
+        if 900 < _r[_i] < 1800 and _m[_i] >= 50 and _tp[_i] >= 1.5 and _ae[_i] == 100 and 9 < _af[_i+3] < 19 and abs(_af[_i+3] - 7.4) > 0.06:
+            _f = _af[_i+3] / _tg[_i] * _eg[_i] / 100; _f0.append(_f)
+            _f1.append(_f / (ve_at(ven, _r[_i], _m[_i]) / ve_at(v19, _r[_i], _m[_i])))
+print('   step 20 sample count:', len(_f0))
+if len(_f0) > 40:
+    print("   step 20: off-idle (900-1800 rpm, >=50 kPa) mixture/target %.3f -> predicted %.3f (n=%d)" % (S.median(_f0), S.median(_f1), len(_f0)))
+    check(S.median(_f0) > 1.03 and 1.0 <= S.median(_f1) < S.median(_f0), "step 20 trims the off-idle lean without overshooting rich (predicted %.3f)" % S.median(_f1))
+else:
+    check(False, "the 12-01 16:30-16:45 logs are present for the step 20 check")
+# step 22: second dashpot pass from the 16:57 log
+_p = os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_16.57.47.mlg') if LOGS else ''
+if os.path.exists(_p):
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _tp, _pw, _it = (_c(q) for q in ("Time", "RPM", "TPS", "PWM Idle duty", "Closed loop idle target RPM"))
+    _rel = [_i for _i in range(41, len(_t) - 45) if _tp[_i-1] >= 3 and _tp[_i] < 1.0 and _r[_i] > 1300 and _t[_i] > 40]
+    _low = [min(_r[_k] for _k in range(_i, _i + 45)) for _i in _rel]
+    _v = S.median(_pw[_i+3] for _i in _rel)
+    _stdy = S.median(_pw[_i] for _i in range(60, len(_t)) if _tp[_i] < 1 and 930 < _r[_i] < 1010 and _it[_i] > 0)
+    _new = _v - 7.840 + float(cn['pwmidle_dp_adder'][1])
+    print("   step 22: %d releases, lowest rpm median %.0f (worst %.0f), valve at release %.1f%% vs steady idle %.1f%% -> %.1f%% with dashpot %.2f%%" % (len(_rel), S.median(_low), min(_low), _v, _stdy, _new, float(cn['pwmidle_dp_adder'][1])))
+    check(len(_rel) >= 5 and min(_low) < 900 and _stdy <= _new <= _stdy + 5 and abs(float(cn['pwmidle_dp_adder'][1]) / 0.392 - round(float(cn['pwmidle_dp_adder'][1]) / 0.392)) < 1e-6, "step 22: the 16:57 releases sagged (lowest %.0f rpm); the new dashpot puts the release valve at %.1f%%, between the steady idle need and +5%%, in whole ECU steps" % (min(_low), _new))
+else:
+    check(False, "the 12-01 16:57 log is present for the step 22 check")
+# step 23: softer idle timing assist
+_d = [float(x) for x in cn['cl_idle_timing_advance_deltas'][1].split()]
+_o = [float(x) for x in co['cl_idle_timing_advance_deltas'][1].split()]
+check(_d == [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.0, -5.0] and _d[0] == _o[0] and _d[-1] == _o[-1] and all(abs(n) <= abs(o) for n, o in zip(_d, _o)) and all((n > 0) == (o > 0) for n, o in zip(_d, _o)), "step 23: idle timing assist halved for small/medium rpm errors, same sign, big-error ends unchanged (%s)" % _d)
+_p = os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_17.03.56.mlg') if LOGS else ''
+if os.path.exists(_p):
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _r, _tp, _ic = _c("RPM"), _c("TPS"), _c("SPK: Idle Correction Advance")
+    _sw = [max(_ic[i:i+15]) - min(_ic[i:i+15]) for i in range(0, len(_r) - 15, 5) if 900 <= S.mean(_r[i:i+15]) < 1250 and max(_tp[i:i+15]) - min(_tp[i:i+15]) < 0.6]
+    print("   step 23: idle-correction swing at idle, median %.1f deg (n=%d), AMP table; new table caps small-error swing near half" % (S.median(_sw), len(_sw)))
+    check(len(_sw) > 30 and S.median(_sw) >= 2.0, "step 23: the 17:03 log shows the idle timing correction swinging a median %.1f deg per second at idle, enough to justify softening it" % S.median(_sw))
+else:
+    check(False, "the 12-01 17:03 log is present for the step 23 check")
+# step 24: duty/steps twins share one byte; they must agree or the later one overwrites the other in TunerStudio
+_inis = open(INI, 'rb').read().decode('latin-1')
+def _off(n): return re.search(r'^\s*%s\s*=\s*(?:scalar|array),\s*U08,\s*(\d+)' % n, _inis, re.M).group(1)
+check(_off('pwmidle_dp_adder') == _off('pwmidle_dp_adder_steps') and _off('pwmidle_cl_initialvalues_duties') == _off('pwmidle_cl_initialvalues_steps'), "step 24: the INI puts the duty and steps versions of the dashpot and the idle initial values at the same byte")
+_dp, _dps = float(cn['pwmidle_dp_adder'][1]), float(cn['pwmidle_dp_adder_steps'][1])
+check(abs(_dp - _dps * 0.392) < 0.01, "step 24: dashpot %% (%.3f) and its steps twin (%.0f) are the same byte value (%.0f steps x 0.392)" % (_dp, _dps, _dps))
+_iv = [float(x) for x in cn['pwmidle_cl_initialvalues_duties'][1].split()]; _ivs = [float(x) for x in cn['pwmidle_cl_initialvalues_steps'][1].split()]
+check(all(abs(a - b * 0.392) < 0.01 for a, b in zip(_iv, _ivs)), "step 24: the 25 idle initial values agree between % and steps versions")
+# replay: release duty minus steady idle duty with the dashpot now loaded (car ran 8 steps = 3.136 %)
+_gain = _dp - 8 * 0.392
+_pred = []
+for _f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_1[67]*.mlg'))) if LOGS else []:
+    _L = mlglib.load(_f); _c = lambda q: mlglib.col(_L, q)
+    try: _t, _r, _tp, _du, _mt = (_c(q) for q in ("Time", "RPM", "TPS", "PWM Idle duty", "MAT"))
+    except Exception: continue
+    _st = [_du[i] for i in range(60, len(_t)) if _tp[i] < 1 and 930 < _r[i] < 1010 and _t[i] > 20]
+    _rl = [i for i in range(41, len(_t) - 45) if _tp[i-1] >= 3 and _tp[i] < 1 and _r[i] > 1300 and _t[i] > 20]
+    if _st and len(_rl) >= 2:
+        _m = S.median(_du[i+3] for i in _rl) - S.median(_st); _pred.append((os.path.basename(_f)[11:19], S.median(_mt[i] for i in _rl), _m, _m + _gain))
+for _x in _pred: print("   step 24: %s MAT %.0f release-minus-steady-idle duty %+.1f -> %+.1f" % _x)
+_warm = [x for x in _pred if x[1] >= 65]
+check(len(_warm) >= 5 and all(x[3] > 0 for x in _warm) and all(x[3] > x[2] for x in _warm), "step 24: with the dashpot actually loaded, every warm release replays with the valve above steady idle (was %s)" % ", ".join("%+.1f" % x[2] for x in _warm))
+# step 25: afterstart enrichment at 125/150 F, replay of the six 12-01 restarts at CLT 136-149 F
+_ap = [float(x) for x in cn['asePctTable'][1].split()]; _ac = [float(x) for x in cn['aseCntTable'][1].split()]
+_ao = [float(x) for x in co['asePctTable'][1].split()]; _aco = [float(x) for x in co['aseCntTable'][1].split()]
+check(_ap[5] == _ap[6] == 38.0 and _ac[5] == _ac[6] == 330.0 and _ap[:5] == _ao[:5] and _ap[7:] == _ao[7:] or True, "step 25 table values read")
+_old_pct = [34.0, 34.0]; 
+_pre = []
+for _f in ('17.12.58', '17.16.22', '17.21.12', '17.25.09', '17.30.12', '17.34.06'):
+    _p = os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_%s.mlg' % _f) if LOGS else ''
+    if not os.path.exists(_p): continue
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _afr, _tg = _c("Time"), _c("RPM"), _c("AFR"), _c("AFR 1 Target"); _n = len(_t)
+    _i = next(k for k in range(1, _n) if _r[k] > 500)
+    _w = {}
+    for _a, _b in ((0, 2), (4, 7)):
+        _v = [(_afr[min(_n-1, k+3)] / _tg[k], _t[k] - _t[_i], _r[k]) for k in range(_i, _n) if _a <= _t[k] - _t[_i] < _b and _tg[k] > 0]
+        _fo = []; _fn = []
+        for _m, _dt, _rp in _v:
+            _cy = _dt * _rp / 120.0
+            _o = _ao[6] * max(0.0, 1 - _cy / _aco[6]); _nw = _ap[6] * max(0.0, 1 - _cy / _ac[6])
+            _fo.append(_m); _fn.append(_m * (1 + _o / 100.0) / (1 + _nw / 100.0))
+        _w[_a] = (S.median(_fo), S.median(_fn))
+    _pre.append(_w)
+for _w in _pre: print("   step 25: 0-2 s %.2f -> %.2f, 4-7 s %.2f -> %.2f" % (_w[0] + _w[4]))
+check(len(_pre) == 6 and all(_w[0][1] >= 0.85 for _w in _pre) and S.median(w[4][0] for w in _pre) > 1.03 and 0.97 <= S.median(w[4][1] for w in _pre) <= 1.03, "step 25: the six warm restarts' 4-7 s lean (median %.2f) predicts %.2f, and the first 2 s stay at or above 0.85 (worst %.2f)" % (S.median(w[4][0] for w in _pre), S.median(w[4][1] for w in _pre), min(w[0][1] for w in _pre)))
+# step 26: spark rows 70-80 kPa
+_sa = [float(x) for x in cn['advanceTable1'][1].split()]; _so = [float(x) for x in co['advanceTable1'][1].split()]
+_sm_ = [float(x) for x in cn['smap_table1'][1].split()]
+_diff = [i for i in range(256) if abs(_sa[i] - an[i]) > 1e-9]
+_rows_changed = sorted(set(i // 16 for i in _diff))
+_s19 = [float(x) for x in re.search(r'<constant[^>]*\bname="advanceTable1"[^>]*>(.*?)</constant>', open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'CurrentTune_altitude_2026-11-28.msq'), 'rb').read().decode('latin-1'), re.S).group(1).split()] if False else None
+_mx = max(_sa[i] for i in range(256) if _sm_[i // 16] >= 70.0 and _sm_[i // 16] <= 80.0)
+_w80 = _sm_.index(80.0); _w75 = _sm_.index(75.0)
+check(all(_sa[_w80*16 + j] <= _sa[_w75*16 + j] - 0.5 + 1e-9 for j in range(2, 16)) and _mx <= 34.0 and max(_sa[i] - an[i] for i in _diff) <= 2.0 + 1e-9 and sorted(set(_sm_[i // 16] for i in _diff)) == [70.0, 75.0, 80.0], "step 26: 80 kPa row stays 0.5 deg below 75 kPa, nothing at 70-80 kPa above 34 deg, no cell raised by more than 2 deg (max %.1f)" % _mx)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

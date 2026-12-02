@@ -50,7 +50,8 @@ The car should start, idle and drive like OEM, then make as much power as is saf
 - Never write to the ECU. Build a new .msq. Joe loads it in TunerStudio, burns it, then turns the key off and on.
   The power cycle is required for `afrload` and `pwmidle_freq_scale`.
 - Base every change on log evidence, and replay logs to test it before handing it over. Run the full test suite after every change.
-- Keep spark timing as it is until there's knock monitoring. Knock input is disabled (`knk_option`). Add timing only after full-throttle fuel is right, in 2° steps, with det cans or a confirmed knock sensor.
+- (Lifted by Joe 12-01: timing may now be changed, in small steps; he listens for pinging. Original rule: keep spark timing as it is until there's knock monitoring.)
+- Spark timing: Knock input is disabled (`knk_option`). Add timing only after full-throttle fuel is right, in 2° steps, with det cans or a confirmed knock sensor.
 - Preserve the file format. .msq is XML declared ISO-8859-1, with CRLF line endings.
   TunerStudio sometimes writes the degree sign as UTF-8 (C2 B0), which makes it warn "MSQ Units Mismatch ... Â°F". `build_tune.py` converts it back to the single byte B0.
 - When a load axis changes units, relabel the axis constants too. For example, `amap_table1`, `amap_table2` and `ego_auth_loads` become `units="%Baro"` when `afrload` is "% baro".
@@ -84,6 +85,18 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 12 | `veTable1` 60-100 kPa × 1400-4300 rpm | +10 % (60 kPa/1400: +9 %), rounded down | 11-29 drive: loaded part throttle ran 15.9 AFR against 13.1, factor 1.25 (n=691). First pass, capped. Replay predicts 1.14 afterwards, so still lean: needs a second pass from a new drive |
 | 13 | `engine_state_flags_use_vss` | Off -> "Use VSS" (threshold 4.9 mph) | 11-29 drive: the idle PID engaged at 17 mph coasting with the clutch in, closed the valve to 21 % and the engine stalled at 950 rpm crossing |
 | 14 | `pwmidle_dp_adder` | 3.136 -> 7.84 % (20 steps of 0.392) | 11-29 12:11 drive and 12:26 warm blips: every return to idle undershot the 950 target (as low as 448-477 rpm), going lean. On lift the valve went to 33.3 % while steady idle needed 38.0 % |
+| 15 | `veTable1` 20 loaded cells (70-100 kPa, 1400-4300 rpm) | up to +8 % each (+0.4 to +8.0 %), VE kept rising with MAP | Second pass after step 12. Per-cell residual lean from the 11-29 drive (80 kPa 1.08-1.18, 70 kPa 1.04-1.13) x 0.96, capped at 1.08. Blips logged with step 12 loaded read 1.09 lean (predicted 1.13). Replay predicts 1.03 for those blips and 1.07 for the drive afterwards, so still slightly lean, not rich |
+| 16 | `tpsThresh` | 15 -> 3 %/s (accel-enrichment trigger) | 12-01 16:07 log + 11-29 drive: gentle roll-ons (TPSdot 3-15 %/s) ran 6-11 % lean (n=171) and got no enrichment. Joe felt it below 2100 rpm. Closed-throttle idle noise would fire the new trigger on 0.03 % of 95,789 samples |
+| 17 | `vvt_opt5_add1` (injector timing follows the cam) | "Cam 1" -> "Off" (EXPERIMENT) | 12-01 logs: mixture on target while the VVT cam is still (1.007, n=3,261) and 13-14 % lean while it advances (n=309); the ECU shifts injection timing 20-40 deg with the cam during a roll-on. Test: re-run `tools\camlean.py` on the next logs; the advancing-cam figure should fall toward 1.00. Revert to "Cam 1" if not |
+| 18 | `advanceTable1` 1500 and 2000 rpm columns, 40-65 kPa rows | +3.5 / +4.0 deg (65 kPa row +1.8 / +2.0), capped at each row's 2600 rpm value | Joe: idle to 2k rpm is the problem; spark ramp at 50 kPa was 16.5/19.5/26.0/33.7 at 1200/1500/2000/2600 rpm, now 16.5/23.0/30.0/33.7. Joe lifted the no-timing rule 12-01 and will listen for pinging |
+| 19 | `advanceTable1` 950 and 1200 rpm columns, 45-65 kPa rows | +3 / +4 deg, capped at each row's 1500 rpm value | Joe 12-01 16:40: main problem still 1000-2000 rpm. Neutral acceleration weakest at 1000-1250 rpm (230-260 rpm/s vs about 1000 above 1250); table gave 14-17 deg there. 50 kPa row now 18.5 / 20.5 / 23.0 / 30.0 / 33.7 at 950 / 1200 / 1500 / 2000 / 2600 |
+| 20 | `veTable1` 5 cells at 1200/1400 rpm, 60-80 kPa (+ rows above for monotonicity) | +1.0 to +6.0 % | 12-01 16:45: after steps 16-19 off-idle runs 4-5 % lean (n=92); per cell 1.05-1.12. Replay predicts 1.03 after |
+| 21 | `advanceTable1` 70 and 75 kPa rows, 950-2000 rpm | +1.5 deg at 950, +2.0 at 1200/1500/2000, each at least 0.5 deg below the 65 kPa row; 80 kPa row (full throttle at 6,000 ft) untouched | 12-01 16:51: roll-ons from idle reach 76-81 kPa within 0.3 s, so they run in rows 70-80 which steps 18-19 did not touch (12-17 deg at 950-1500 rpm). Joe: still needs work down low |
+| 22 | `pwmidle_dp_adder` | 7.84 -> 12.54 % (32 steps of 0.392) | 12-01 16:40 -> 16:57: valve at release 40.0/38.8/37.2/36.1 % vs steady need 38-41 %; rpm sag after release +76/-7/-18/-187 (worst 609). Warm engine, lower initial value. Back to about 40.8 % at release |
+| 23 | `cl_idle_timing_advance_deltas` | 10/4/2/1/-1/-2/-4/-5 -> 10/3/1.5/0.5/-0.5/-1.5/-3/-5 deg | 12-01 17:03, Joe: shaky at idle and steady 1250-1700. Idle-correction advance swings a median 3.4 deg per second at idle (rpm sd 23); at 1250-1700 it is off and rpm sd is 17. Stumble rate per cycle is the same in all bands (3-4 %), so not fuel or spark. Halved the small/medium steps; stall (+10) and overshoot (-5) ends unchanged. 82 PASS |
+| 24 | `pwmidle_dp_adder_steps` | 8 -> 32 steps (= 12.544 %, the same byte as `pwmidle_dp_adder`) | 12-01 17:25 CurrentTune.msq from the car: dashpot 3.136 % and the stock idle initial-value table, though the build had 12.544. **The INI puts each duty/steps pair at one byte (dashpot byte 375, initial values byte 940); TunerStudio writes the _steps twin last, so changing only the % constant never reaches the ECU. Steps 14 and 22 were never loaded.** The post-release valve duty (42.3 -> 34.1 % as MAT 60 -> 81) was the stock table, and releases below steady idle (37-41 %) dipped to 730-917 rpm. Always change duty and steps together. Replay: warm releases -1.6..-3.9 -> +5.5..+7.8 vs steady idle. 87 PASS |
+| 25 | `asePctTable`, `aseCntTable` at 125/150 F | 34 % over 250/230 cycles -> 38 % over 330 | 12-01 six warm restarts (CLT 136-149 F): 0-2 s 0.90-0.94 of target (rich, cranking fuel), 4-7 s 1.01-1.12 (median 1.05) as ASE fades, same pattern as step 9. Replay: 4-7 s 1.05 -> 1.00, first 2 s worst 0.88 |
+| 26 | `advanceTable1` 70/75/80 kPa rows | +1.0/+1.5/+2.0 deg from 2600 rpm up (+1.0 at 80 kPa 1200-2000 rpm), capped 0.3-0.5 deg below the row above; max 33.9 deg | Joe 12-01: advance where possible. Full throttle at 6,000 ft is about 80 kPa; the row was 28.8 deg at 2600 rpm vs 33.7 at 50 kPa. Real gain is small because the caps keep the shape (80 kPa: +2.0 at 2600, +0.2-0.6 above 5400 rpm). Knock input disabled: listen by ear. 90 PASS | Joe 12-01 17:41: no pinging heard (neutral blips only, so little real load; not a validation).
 
 ## Measured state after the changes (11-28 evening)
 
@@ -94,13 +107,44 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
 - **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
 
-## The built tune matches the car (11-29), plus steps 12-14 to load
+## The built tune = the car (12-01) plus steps 14-17 (16 loaded 12-01; 17 is the next test)
 
-Steps 12-14 are built but not yet in the car. The 11-29 12:26 log still ran the old VE (logged VE1 matched it to
-0.06), so the step 12-13 file hadn't been loaded at
-the start. The full 12:26 log shows it loaded at 42 s (TunerStudio offline/online; from then on VE1 matches the
-build to 0.08), key cycled at 108 s, restart at 182 s. The valve at lift-off is still 33.3 % (dashpot 3.136), so step 14
-wasn't in it, and returns still dipped to 684-909 rpm. Loaded blips 1.12 -> 1.10 (n=21-26, transient only). Until Joe loads them, `..\CurrentTune.msq` = the build without steps 12-14.
+`..\CurrentTune.msq` (12-01 15:48) = the build through step 13 (cdiff). Steps 14 (dashpot) and 15 (loaded VE, second pass)
+are built but not loaded. The 11-29 history: the 12:26 log shows steps 12-13 loaded at 42 s and the valve at lift-off
+still 33.3 % (dashpot 3.136), so step 14 wasn't in it.
+
+12-01 composite-logger capture (`..\DataLogs\composite\2026-12-01_14.29.29.csv`, four captures): the first has the ECU
+dropping and regaining sync every ~0.8 s for 18 s at idle (22 losses of 28-44 ms each, i.e. a missed spark about
+once per 14 revolutions); the other three, at the same idle, hold sync 100 % after the catch (one loss each at the
+moment of catching, none after). If the first was recorded on the old cam sensor, it is the before and the other
+three the after. Lost sync count was 0 in all the 12-01 datalogs. NEUTRAL TESTS DIFFER FROM DRIVING (12-01 16:57): with `engine_state_flags_use_vss` On (step 13) and VSS = 0 in neutral, the ECU treats closed
+throttle as idle at ANY rpm, so on lift-off from 2400 rpm it switches to idle-advance spark (7 deg) and engages the idle PID, flipping
+spark between 7-10 and 19-23 deg as rpm falls. With the car moving above 4.9 mph it uses the table spark and leaves the idle valve
+alone until the speed drops. Judge lift-off spark behaviour from a drive, not from neutral.
+CORRECTION 12-01: `knk_option` is Disabled, so the logged 'Knock in' and 'SPK: Knock retard' channels always read 0; they are NOT evidence of no knock. Only listening is. Earlier notes that cite them mean 'nothing observed', not 'checked'.
+12-01 16:51 (step 20 loaded, VE1 matches the table to 0.05; knock 0, sync 0, 9 composite captures hold sync 94-100 %): neutral acceleration 868 / 886 / 1302 / 1316 / 1148 rpm/s at 1000 / 1250 / 1500 / 1750 / 2000 rpm; mixture 0.98 at 1000-1500, 1.00 roll-ons at 1500-2000, small mixed samples elsewhere. No change made; next: a loaded drive.
+12-01 16:45 (step 19 loaded, spark matches the table to 0.03; knock 0, sync 0): acceleration at 1000-1250 rpm 228 -> 704 rpm/s; 1750-2000 543-712. Off-idle mixture 1.05 (n=79) -> step 20. Idle after blips runs +37..+56 rpm above target (dashpot, by design), no hunting. Joe: better and better, not there yet.
+12-01 16:40 (step 18 loaded; logged spark matches the step-18 table to 0.03; Knock in 0, knock retard 0, sync count 0): open-throttle mixture 0.99-1.00 at 1500-2500 rpm, 1.035 at 1000-1500 (n=21), cam-advancing 1.045 (n=16). Joe listened for pinging.
+12-01 16:30 RESULT of step 17 (injector timing off): with the cam advancing at 5-20 deg/s the mixture is 0.993 of target (n=19), 20-60 deg/s 1.027 (n=9), cam still 1.000 (n=105); before it was 1.13-1.16 lean on the same measure. Step 17 stays. Composite captures 2-6 hold sync 98-100 %.
+12-01 cam finding (all 11-29 and 12-01 logs, `tools\camlean.py`): at steady throttle, 1000-2800 rpm, mixture is on target while the cam is
+still (1.007, n=3,261) and 13-14 % lean while it advances at 5-60 deg/s (n=309); with rpm held steady and the cam moving it is
+17-25 % lean, with the cam still and rpm rising only 0-9 %. Where the feel changes (about 2100 rpm) is where the cam schedule
+steps: the car's `vvt_timing1` is 0 deg at 1600 rpm and 15.7-21.2 deg at 2000 rpm for 50-80 % load (step 3b parked the 1600 column
+at 0 for idle; AMP's own ramps 6.7-12.9 -> 15.7-21.2, about half the step). Step 17 tests the injector-timing link. If it
+doesn't remove the lean-while-moving, next candidates: soften the 1600-2000 rpm cam step (my step 3b), and `vvt_slew`.
+12-01 16:18 log (neutral revs, step 16 loaded; Joe: "a bit better"): accel enrichment now active on 67-80 % of the
+gentle roll-ons (was 29-38 %), their median mixture 0.97-1.00 of target (was 1.02), 90th percentile 1.04-1.10 (was
+1.08-1.16); small samples (n=8-14 per band). The composite file grew to five captures: captures 1-4 hold sync 98-100 % after the
+catch, capture 0 is the one that dropped sync every 0.8 s. No driving yet (speed 0), so steps 14-15 are still untested.
+12-01 16:07 log (neutral revs, steps 14-15 loaded
+-- logged VE1 matches the table to 0.06): steady-state mixture on target either side of 2100 rpm (14.4-14.8 at 1700 and
+at 2200 rpm), but lean roll-ons below the AE trigger (step 16), and the VVT cam target ramps 0 -> 18 deg between
+about 1700 and 2000 rpm with spark 16-21 -> 27 deg, which is where the feel changed; not touched (no evidence yet).
+
+12-01 cam sensor swap (Beck/Arnley 180-0441): three stationary starts at 59, 80 and 92°F, Lost sync count 0, idle within 10 rpm
+of target, cranking 0.80-0.93 s. First-start wideband was invalid for the first 14 s (cranking sag at 9.0 V). ASE end
+still reads 3-13 % lean on every start from 43 to 92°F, but a fit over six starts shows lengthening the counts only improves
+mean error from 3.5 % to 3.1 %, so ASE is unchanged. No driving in these logs, so nothing new about load or the idle lift.
 
 11-29 heat soak: after the long idle sessions, MAT read 83-94°F (51°F on 11-28). Air-density correction then cuts fuel,
 which likely adds to the lean-under-load (1.09-1.11 on 11-25/11-28, 1.25 on 11-29), and the idle initial value (looked up
@@ -203,8 +247,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-14 to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
-| `tools\test_tune.py SRC DST INI LOGS...` | 62 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
+| `tools\build_tune.py SRC DST` | Applies changes 1-26 (duty and steps twins together!) to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\test_tune.py SRC DST INI LOGS...` | 78 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
 | `tools\veweighted.py TUNE LOGS...` | Weighted steady-state VE error per cell (warm, steady, wideband lag-shifted) |
@@ -216,7 +260,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
-Rebuild and test (expected result: "ALL CHECKS PASSED", 62 PASS):
+Rebuild and test (expected result: "ALL CHECKS PASSED", 78 PASS):
 
 ```
 py -3 tools\build_tune.py tunes\source_CurrentTune_2026-11-28_1625.msq tunes\CurrentTune_altitude_2026-11-28.msq
@@ -252,3 +296,14 @@ Set both to the tunes being compared before using it on other tunes.
 - `..\restorePoints\`: TunerStudio's automatic snapshots, 11-24 to 11-28 18:58.
 - `reports\test_report.txt`: the last full test run.
 - Spreadsheet of the hot-restart results: "Miata Hot Restart Results" in Joe's Claude artifacts.
+
+## 91 vs 97 octane tunes (12-02, Joe's request: max power with no pinging; run about 97 octane)
+
+- **91 tune** = `NB2_tune_2026-12-02e_steps14-26.msq` (the current build). Safe default; Colorado premium.
+- **97 tune** = `NB2_tune_2026-12-02e_97octane.msq`, made by `tools/build_97.py` from the 91 file and checked by `tools/test_97.py` (5 checks):
+  advanceTable1 only, 48 cells raised, rows 60-80 kPa at 2000 rpm and up, max +1.8 deg (80 kPa row +1.5..1.8 at 2600-4900 rpm, +0.7 above),
+  none above 34.0, advance still falls with load. **Never run it on 91.** Keep the one in the car matched to what is in the tank.
+- Not validated: no loaded pulls yet, knock input disabled, only ear. Expected gain is small (the table is already near 33-34 deg at cruise;
+  most of the full-throttle gain left is VVT cam and AFR, see `wot-power`). Next: loaded 3rd-gear pulls A/B, rpm/s from the logs, and only keep a step that gains.
+- Blend maths (pump AKI, assuming the race gas is an AKI/(R+M)/2 figure): 91 x + 100 (1-x) = 97 gives 1/3 pump premium : 2/3 100-octane unleaded race fuel. Octane boosters rarely add more than 1-3 points.
+- **Joe 12-02: get the 91 tune running right first, then modify it for higher octane.** The 97 file is parked: do not send it or build on it until the 91 tune has passed loaded pulls (mixture, no ping, rpm/s) on the car.
