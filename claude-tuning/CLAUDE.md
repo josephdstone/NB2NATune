@@ -328,3 +328,9 @@ Set both to the tunes being compared before using it on other tunes.
 - Crank fuel and cranking spark (10 deg) were the same in the good and bad starts; the only change was the burned tune. Composite log shows a steady 187 rpm crank with sync held 1.1 s, so crank/cam signals themselves are fine at cranking.
 - The log cannot show which offset (4 or 16) was in which burn. Every earlier tune had offset 10 and started. Safe file: `NB2_tune_2026-12-02f_steps14-27.msq`.
 - Lost sync at the crank-to-run moment was already recurring before today (codes 31/32, 11-22 onward), so offset is not the only suspect; it is now the one that made it fail 4 times in a row.
+
+## 12-02 14:39 log (stationary, step-27 file, Joe: "timing is on point")
+- Joe confirmed timing on the timing light. Assumed loaded file: `..f_steps14-27` (offset 10); if an offset 4/16 file was loaded instead, say so. The trigger offset stays 10 in the build; the 4/16 files are parked.
+- Start: held WOT while cranking (my flood-clear advice) -> flare to 2439 rpm for 1 s, expected. Idle 991 rpm sd 10 (fixed 10 deg) / 972 sd 12; mixture 0.98; 10 rev-and-release events: lowest rpm 915-1029 (one 833 at CLT 116 F, 5 s after the start).
+- Post-start sag: warm start (CLT 109 F) rpm 1100 -> 783 at 44 s as ASE ended (42.4 s), mixture 1.00 -> 1.25 (AFR 17.9), MAP 47 -> 66 kPa, back to normal by 45.3 s. Replayed ASE changes at the 100 F bin: lengthening makes 3-7 s richer (0.94 -> 0.86-0.88) and barely helps the tail (1.15 -> 1.14), so **step 28 was dropped**; the sag is idle air / idle PID response after the flare, not ASE. Untried: initial-value table or crank taper for warm starts.
+- Still no loaded data on the current build: next is a drive with 3rd-gear pulls, fuel pressure first.

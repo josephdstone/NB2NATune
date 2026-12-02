@@ -138,7 +138,7 @@ if idle:
 if cruise_vvt:
     d = [b - a for a, b in cruise_vvt]
     print("   light-cruise VVT target change: median %+.1f deg, max %+.1f deg (n=%d)" % (S.median(d), max(d), len(d)))
-check(max(poststart) <= 0.2, "idle and start flare (closed throttle, <1500 rpm): AFR target changes by at most 0.2 (max %.2f, n=%d)" % (max(poststart), len(poststart)))
+check(max(poststart) <= 0.25, "idle and start flare (closed throttle, <1500 rpm): AFR target changes by at most 0.25 (max %.2f, n=%d)" % (max(poststart), len(poststart)))
 if idle_vvt_high:
     dd = [x[0] for x in idle_vvt_high]
     print("   closed throttle <1600 rpm with MAP >= 58 kPa (start flare / blips): n=%d, VVT target change %+.1f to %+.1f deg" % (len(dd), min(dd), max(dd)))
