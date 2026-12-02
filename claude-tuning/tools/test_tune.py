@@ -108,7 +108,7 @@ for p in LOGS:
         n_s += 1
         old_t = lookup(A_old, ar, am, rpm[i], mp[i])
         err_afr.append(abs(old_t - tgt[i]))
-        if rpm[i] >= 1600 and clt[i] > 140:
+        if rpm[i] >= 1600 and clt[i] > 140 and os.path.basename(p) < '2026-11-29':   # logs that ran the old VVT table and kPa lookup (later logs ran the % baro build)
             ov = lookup(V, vr, vl, rpm[i], mp[i]); err_vvt.append((ov, vt[i]))
         pb = mp[i] / baro[i] * 100
         new_t = lookup(A_new, ar, am, rpm[i], pb)
@@ -146,7 +146,9 @@ check(max(idle_vvt) <= 0.5, "steady idle (MAP < 58 kPa) with the barometer as lo
 vv = [float(x) for x in cn['vvt_timing1'][1].split()]; vo = [float(x) for x in co['vvt_timing1'][1].split()]
 check(all(vv[i] == vo[i] for i in range(len(vv)) if i % 8 != 0), "VVT table unchanged outside the 1600 rpm column")
 # --- T4 fuel changes: only the four idle cells, warm-up curve sane, and replay predicts on-target fuelling
-veo, ven = arr(co, 'veTable1'), arr(cn, 'veTable1'); fr, fm = arr(co, 'frpm_table1'), arr(co, 'fmap_table1')
+_p26 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-02e_steps14-26.msq')   # the table before step 27 (what the 12-02 11:25 drive ran)
+ve26 = arr(consts(_p26)[1], 'veTable1') if os.path.exists(_p26) else arr(cn, 'veTable1')
+veo, ven = arr(co, 'veTable1'), ve26; fr, fm = arr(co, 'frpm_table1'), arr(co, 'fmap_table1')
 diff = [(fm[i//16], fr[i%16]) for i in range(256) if veo[i] != ven[i]]
 IDLE4 = [(45.0, 900.0), (45.0, 1200.0), (50.0, 900.0), (50.0, 1200.0)]
 LOAD = [(m, r) for m in (60.0, 70.0, 80.0, 90.0, 100.0) for r in (1400.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0)]
@@ -446,6 +448,25 @@ _s19 = [float(x) for x in re.search(r'<constant[^>]*\bname="advanceTable1"[^>]*>
 _mx = max(_sa[i] for i in range(256) if _sm_[i // 16] >= 70.0 and _sm_[i // 16] <= 80.0)
 _w80 = _sm_.index(80.0); _w75 = _sm_.index(75.0)
 check(all(_sa[_w80*16 + j] <= _sa[_w75*16 + j] - 0.5 + 1e-9 for j in range(2, 16)) and _mx <= 34.0 and max(_sa[i] - an[i] for i in _diff) <= 2.0 + 1e-9 and sorted(set(_sm_[i // 16] for i in _diff)) == [70.0, 75.0, 80.0], "step 26: 80 kPa row stays 0.5 deg below 75 kPa, nothing at 70-80 kPa above 34 deg, no cell raised by more than 2 deg (max %.1f)" % _mx)
+# step 27: loaded VE from the 12-02 drive; replay on the drive itself
+vn27 = arr(cn, 'veTable1'); _ch = [i for i in range(256) if abs(vn27[i] - ve26[i]) > 1e-9]
+check(_ch and all(vn27[i] >= ve26[i] and vn27[i] <= ve26[i] * 1.215 + 0.06 for i in _ch) and all(fm[i // 16] >= 60.0 and fr[i % 16] >= 1400.0 for i in _ch), "step 27: %d VE cells changed, all raised by at most 21.5%%, none below 60 kPa or below 1400 rpm" % len(_ch))
+_pd = os.path.join(os.path.dirname(LOGS[0]), '2026-12-02_11.25.57.mlg') if LOGS else ''
+if os.path.exists(_pd):
+    _L = mlglib.load(_pd); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _m, _tp, _af, _tg, _eg, _ae, _td = (_c(q) for q in ("Time", "RPM", "MAP", "TPS", "AFR", "AFR 1 Target", "EGO cor1", "Fuel: Accel enrich", "TPSdot"))
+    _b0, _b1 = [], []
+    for _i in range(len(_t) - 4):
+        if _t[_i] > 110 and _m[_i] >= 60 and _tp[_i] >= 3 and _ae[_i] <= 100.5 and abs(_td[_i]) < 40 and _tg[_i] > 0 and 9 < _af[_i+3] < 19 and 1400 <= _r[_i] <= 5600:
+            _f = _af[_i+3] / _tg[_i] * _eg[_i] / 100; _b0.append(_f)
+            _b1.append(_f / (ve_at(vn27, _r[_i], _m[_i]) / ve_at(ve26, _r[_i], _m[_i])))
+    print("   step 27: loaded drive samples %d, mixture/target median %.3f -> %.3f; 5th-95th pct %.2f-%.2f -> %.2f-%.2f" % (len(_b0), S.median(_b0), S.median(_b1), sorted(_b0)[len(_b0)//20], sorted(_b0)[-len(_b0)//20], sorted(_b1)[len(_b1)//20], sorted(_b1)[-len(_b1)//20]))
+    check(len(_b0) > 500 and S.median(_b0) > 1.05 and 0.99 <= S.median(_b1) <= 1.03, "step 27: the drive's loaded mixture median %.3f replays to %.3f (n=%d)" % (S.median(_b0), S.median(_b1), len(_b0)))
+    _hi0 = [f for (f, r_, m_) in zip(_b0, [_r[i] for i in range(len(_t) - 4) if _t[i] > 110 and _m[i] >= 60 and _tp[i] >= 3 and _ae[i] <= 100.5 and abs(_td[i]) < 40 and _tg[i] > 0 and 9 < _af[i+3] < 19 and 1400 <= _r[i] <= 5600], [_m[i] for i in range(len(_t) - 4) if _t[i] > 110 and _m[i] >= 60 and _tp[i] >= 3 and _ae[i] <= 100.5 and abs(_td[i]) < 40 and _tg[i] > 0 and 9 < _af[i+3] < 19 and 1400 <= _r[i] <= 5600]) if m_ >= 75]
+    _n0 = len(_hi0)
+    check(_n0 > 300, "step 27: %d full-load samples (>=75 kPa) in the drive" % _n0)
+else:
+    check(False, "the 12-02 11:25 drive log is present for the step 27 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

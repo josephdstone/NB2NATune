@@ -283,6 +283,27 @@ for kpa, add in ((70.0, 1.0), (75.0, 1.5), (80.0, 2.0)):
         adv[k] = round(min(adv[k] + a_, adv[rup*16 + j] - (0.3 if kpa == 70.0 else 0.5)), 1)
 set_array('advanceTable1', adv)
 
+# 27. VE, loaded cells, from the first road drive (12-02 11:25, CLT 53 -> 187 F, MAT 52-55 F, baro 80 kPa; Joe: "bad power across the board").
+#     Measured AFR / target x EGO/100 on the step-26 table, per cell with bilinear weights (tools/vedrive.py; accel enrichment, fast
+#     throttle, TPS < 3 and MAP < 45 excluded): 70 kPa 1.03-1.11, 80 kPa 1.05 (1400 rpm), 1.08 (2000), 1.06 (2600), 1.07 (3100), 1.10 (3700),
+#     1.115 (4300), 1.175 (4900), 1.21 (5400). Full-throttle AFR 13.4-14.8 against 12.8-12.9. Warm (CLT 175-200) 1.074 vs 1.116 cold at
+#     80 kPa / 2-4k rpm, so it is a load/rpm error, not warm-up. The lean error growing with rpm may also be fuel pressure sagging at
+#     high flow; that is unmeasured (no gauge), the VE correction is right either way. Cells with data get the measured factor
+#     (capped at 1.21); 6000-7500 rpm at 80 kPa and 4900-7500 at 70 kPa have no data and take an extrapolated, smaller value.
+VE27 = {(60.0, 2000.0): 1.04, (60.0, 3700.0): 1.07, (70.0, 2000.0): 1.065, (70.0, 2600.0): 1.03, (70.0, 3100.0): 1.03, (70.0, 3700.0): 1.09,
+        (70.0, 4300.0): 1.11, (80.0, 1400.0): 1.05, (80.0, 2000.0): 1.08, (80.0, 2600.0): 1.06, (80.0, 3100.0): 1.07, (80.0, 3700.0): 1.10,
+        (80.0, 4300.0): 1.115, (80.0, 4900.0): 1.175, (80.0, 5400.0): 1.21}
+VE27X = {(80.0, 6000.0): 1.15, (80.0, 6500.0): 1.15, (80.0, 7000.0): 1.15, (80.0, 7200.0): 1.15, (80.0, 7500.0): 1.15,
+         (70.0, 4900.0): 1.12, (70.0, 5400.0): 1.12, (70.0, 6000.0): 1.10, (70.0, 6500.0): 1.10, (70.0, 7000.0): 1.10, (70.0, 7200.0): 1.10, (70.0, 7500.0): 1.10}
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+for (kpa, rpm), f in list(VE27.items()) + list(VE27X.items()):
+    k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] * f, 1)
+for rpm in fr:                                       # 90 and 100 kPa rows never below the 80 kPa row (MAP 80-82 interpolates into the 90 row)
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

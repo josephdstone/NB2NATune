@@ -97,6 +97,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 24 | `pwmidle_dp_adder_steps` | 8 -> 32 steps (= 12.544 %, the same byte as `pwmidle_dp_adder`) | 12-01 17:25 CurrentTune.msq from the car: dashpot 3.136 % and the stock idle initial-value table, though the build had 12.544. **The INI puts each duty/steps pair at one byte (dashpot byte 375, initial values byte 940); TunerStudio writes the _steps twin last, so changing only the % constant never reaches the ECU. Steps 14 and 22 were never loaded.** The post-release valve duty (42.3 -> 34.1 % as MAT 60 -> 81) was the stock table, and releases below steady idle (37-41 %) dipped to 730-917 rpm. Always change duty and steps together. Replay: warm releases -1.6..-3.9 -> +5.5..+7.8 vs steady idle. 87 PASS |
 | 25 | `asePctTable`, `aseCntTable` at 125/150 F | 34 % over 250/230 cycles -> 38 % over 330 | 12-01 six warm restarts (CLT 136-149 F): 0-2 s 0.90-0.94 of target (rich, cranking fuel), 4-7 s 1.01-1.12 (median 1.05) as ASE fades, same pattern as step 9. Replay: 4-7 s 1.05 -> 1.00, first 2 s worst 0.88 |
 | 26 | `advanceTable1` 70/75/80 kPa rows | +1.0/+1.5/+2.0 deg from 2600 rpm up (+1.0 at 80 kPa 1200-2000 rpm), capped 0.3-0.5 deg below the row above; max 33.9 deg | Joe 12-01: advance where possible. Full throttle at 6,000 ft is about 80 kPa; the row was 28.8 deg at 2600 rpm vs 33.7 at 50 kPa. Real gain is small because the caps keep the shape (80 kPa: +2.0 at 2600, +0.2-0.6 above 5400 rpm). Knock input disabled: listen by ear. 90 PASS | Joe 12-01 17:41: no pinging heard (neutral blips only, so little real load; not a validation).
+| 27 | `veTable1` 60-80 kPa, 1400-7500 rpm (53 cells) | up 3-21 %: 80 kPa row 1.05/1.08/1.06/1.07/1.10/1.115/1.175/1.21 at 1400-5400 rpm, 70 kPa 1.03-1.11, 60 kPa 2000/3700 +4/+7 %; extrapolated +15 % at 80 kPa 6000-7500, +10-12 % at 70 kPa 4900+; 90/100 kPa kept >= 80 | **First road drive 12-02 11:25** (CLT 53-187 F, MAT 52-55 F, baro 80, 10 min, rpm to 5515; Joe: bad power across the board). Loaded mixture 1.08 lean (WOT AFR 13.4-14.8 vs 12.8-12.9), growing with rpm; warm 1.074 vs cold 1.116. Part throttle 45-60 kPa on target. Growth with rpm may also be fuel pressure sagging at flow (no gauge yet). Replay: median 1.079 -> 1.004, 5-95 pct 0.99-1.17 -> 0.94-1.06 (n=1466). Tools: `tools/vedrive.py`. 93 PASS |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -247,7 +248,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-26 (duty and steps twins together!) to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\build_tune.py SRC DST` | Applies changes 1-27 (duty and steps twins together!) to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
 | `tools\test_tune.py SRC DST INI LOGS...` | 78 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
