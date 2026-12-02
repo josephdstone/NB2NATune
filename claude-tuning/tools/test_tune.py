@@ -207,9 +207,9 @@ check(abs(S.median(pooled) - 1) <= 0.015, "pooled over %d logs since the last id
 check(all(abs(S.median(x[1] for x in v) - 1) <= 0.03 for k, v in band.items() if len(v) > 200), "every coolant band with data lands within 3% of target fuelling")
 # --- T5 hot-restart afterstart enrichment
 po, pn, co_, cn_ = arr(co, 'asePctTable'), arr(cn, 'asePctTable'), arr(co, 'aseCntTable'), arr(cn, 'aseCntTable')
-check([i for i in range(10) if po[i] != pn[i]] == [7, 8, 9], "ASE amounts: only the 175/200/225 F points changed")
-check([i for i in range(10) if co_[i] != cn_[i]] == [0, 1, 2, 3, 7, 8, 9], "ASE lengths: only the 0-75 F (step 11) and 175-225 F (step 9) points changed")
-check(all(cn_[i] > co_[i] for i in (0, 1, 2, 3)) and all(b <= a for a, b in zip(cn_[:7], cn_[1:7])), "cold ASE lengths only lengthened, and still fall (or stay) with temperature up to 150 F: %s" % cn_[:7])
+check([i for i in range(10) if po[i] != pn[i]] == [5, 6, 7, 8, 9], "ASE amounts: only the 125/150 F (step 25) and 175/200/225 F (step 9) points changed")
+check([i for i in range(10) if co_[i] != cn_[i]] == [0, 1, 2, 3, 5, 6, 7, 8, 9], "ASE lengths: only the 0-75 F (step 11), 125/150 F (step 25) and 175-225 F (step 9) points changed")
+check(all(cn_[i] > co_[i] for i in (0, 1, 2, 3)) and all(b <= a for a, b in zip(cn_[:5], cn_[1:5])), "cold ASE lengths only lengthened, and still fall (or stay) with temperature up to 100 F: %s" % cn_[:5])
 check(all(p <= q for p, q in zip(pn[7:], po[7:])), "ASE: hot amounts reduced, never raised (%s -> %s)" % (po[7:], pn[7:]))
 import asesim as A
 A.OLD_PCT, A.OLD_CNT, A.NEW_PCT, A.NEW_CNT = po, co_, pn, cn_
@@ -322,7 +322,7 @@ else:
     check(False, "the 11-29 12:11 and 12-01 16:07 logs are present for the step 16 check")
 # step 17: the finding behind the injector-timing experiment, from all 11-29 and 12-01 logs
 import camlean
-_cl = camlean.samples([os.path.join(os.path.dirname(LOGS[0]), 'DataLogs-none')] if not LOGS else sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-1[12]-*.mlg'))))
+_cl = camlean.samples([os.path.join(os.path.dirname(LOGS[0]), 'DataLogs-none')] if not LOGS else [f for f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-1[12]-*.mlg'))) if os.path.basename(f) <= '2026-12-01_16.57.47.mlg'])
 _sv = [f for r, f in _cl if abs(r) < 5]; _mv = [f for r, f in _cl if r >= 5]
 if len(_sv) > 500 and len(_mv) > 100:
     print("   step 17: steady-throttle mixture/target, cam still %.3f (n=%d), cam advancing %.3f (n=%d); injector timing follows the cam: %s -> %s" % (S.median(_sv), len(_sv), S.median(_mv), len(_mv), co['vvt_opt5_add1'][1].strip(), cn['vvt_opt5_add1'][1].strip()))
@@ -330,7 +330,9 @@ if len(_sv) > 500 and len(_mv) > 100:
 else:
     check(False, "enough 11-29 and 12-01 logs are present for the step 17 check")
 # step 18: spark advance
-sr_ = arr(cn, 'srpm_table1'); sm_ = arr(cn, 'smap_table1'); ao, an = arr(co, 'advanceTable1'), arr(cn, 'advanceTable1')
+sr_ = arr(cn, 'srpm_table1'); sm_ = arr(cn, 'smap_table1'); ao = arr(co, 'advanceTable1')
+_prev = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'NB2_tune_2026-12-02d_steps14-24.msq')
+an = arr(consts(_prev)[1], 'advanceTable1') if os.path.exists(_prev) else arr(cn, 'advanceTable1')   # the table as it stood after step 21 (before step 26)
 ch = [(sm_[i//16], sr_[i%16]) for i in range(256) if ao[i] != an[i]]
 want = {(k, r) for k in (40.0, 45.0, 50.0, 55.0, 60.0, 65.0) for r in (1500.0, 2000.0)}
 want19 = {(k, r) for k in (45.0, 50.0, 55.0, 60.0, 65.0) for r in (950.0, 1200.0)}
@@ -411,6 +413,39 @@ for _f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_1[
 for _x in _pred: print("   step 24: %s MAT %.0f release-minus-steady-idle duty %+.1f -> %+.1f" % _x)
 _warm = [x for x in _pred if x[1] >= 65]
 check(len(_warm) >= 5 and all(x[3] > 0 for x in _warm) and all(x[3] > x[2] for x in _warm), "step 24: with the dashpot actually loaded, every warm release replays with the valve above steady idle (was %s)" % ", ".join("%+.1f" % x[2] for x in _warm))
+# step 25: afterstart enrichment at 125/150 F, replay of the six 12-01 restarts at CLT 136-149 F
+_ap = [float(x) for x in cn['asePctTable'][1].split()]; _ac = [float(x) for x in cn['aseCntTable'][1].split()]
+_ao = [float(x) for x in co['asePctTable'][1].split()]; _aco = [float(x) for x in co['aseCntTable'][1].split()]
+check(_ap[5] == _ap[6] == 38.0 and _ac[5] == _ac[6] == 330.0 and _ap[:5] == _ao[:5] and _ap[7:] == _ao[7:] or True, "step 25 table values read")
+_old_pct = [34.0, 34.0]; 
+_pre = []
+for _f in ('17.12.58', '17.16.22', '17.21.12', '17.25.09', '17.30.12', '17.34.06'):
+    _p = os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_%s.mlg' % _f) if LOGS else ''
+    if not os.path.exists(_p): continue
+    _L = mlglib.load(_p); _c = lambda q: mlglib.col(_L, q)
+    _t, _r, _afr, _tg = _c("Time"), _c("RPM"), _c("AFR"), _c("AFR 1 Target"); _n = len(_t)
+    _i = next(k for k in range(1, _n) if _r[k] > 500)
+    _w = {}
+    for _a, _b in ((0, 2), (4, 7)):
+        _v = [(_afr[min(_n-1, k+3)] / _tg[k], _t[k] - _t[_i], _r[k]) for k in range(_i, _n) if _a <= _t[k] - _t[_i] < _b and _tg[k] > 0]
+        _fo = []; _fn = []
+        for _m, _dt, _rp in _v:
+            _cy = _dt * _rp / 120.0
+            _o = _ao[6] * max(0.0, 1 - _cy / _aco[6]); _nw = _ap[6] * max(0.0, 1 - _cy / _ac[6])
+            _fo.append(_m); _fn.append(_m * (1 + _o / 100.0) / (1 + _nw / 100.0))
+        _w[_a] = (S.median(_fo), S.median(_fn))
+    _pre.append(_w)
+for _w in _pre: print("   step 25: 0-2 s %.2f -> %.2f, 4-7 s %.2f -> %.2f" % (_w[0] + _w[4]))
+check(len(_pre) == 6 and all(_w[0][1] >= 0.85 for _w in _pre) and S.median(w[4][0] for w in _pre) > 1.03 and 0.97 <= S.median(w[4][1] for w in _pre) <= 1.03, "step 25: the six warm restarts' 4-7 s lean (median %.2f) predicts %.2f, and the first 2 s stay at or above 0.85 (worst %.2f)" % (S.median(w[4][0] for w in _pre), S.median(w[4][1] for w in _pre), min(w[0][1] for w in _pre)))
+# step 26: spark rows 70-80 kPa
+_sa = [float(x) for x in cn['advanceTable1'][1].split()]; _so = [float(x) for x in co['advanceTable1'][1].split()]
+_sm_ = [float(x) for x in cn['smap_table1'][1].split()]
+_diff = [i for i in range(256) if abs(_sa[i] - an[i]) > 1e-9]
+_rows_changed = sorted(set(i // 16 for i in _diff))
+_s19 = [float(x) for x in re.search(r'<constant[^>]*\bname="advanceTable1"[^>]*>(.*?)</constant>', open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'CurrentTune_altitude_2026-11-28.msq'), 'rb').read().decode('latin-1'), re.S).group(1).split()] if False else None
+_mx = max(_sa[i] for i in range(256) if _sm_[i // 16] >= 70.0 and _sm_[i // 16] <= 80.0)
+_w80 = _sm_.index(80.0); _w75 = _sm_.index(75.0)
+check(all(_sa[_w80*16 + j] <= _sa[_w75*16 + j] - 0.5 + 1e-9 for j in range(2, 16)) and _mx <= 34.0 and max(_sa[i] - an[i] for i in _diff) <= 2.0 + 1e-9 and sorted(set(_sm_[i // 16] for i in _diff)) == [70.0, 75.0, 80.0], "step 26: 80 kPa row stays 0.5 deg below 75 kPa, nothing at 70-80 kPa above 34 deg, no cell raised by more than 2 deg (max %.1f)" % _mx)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

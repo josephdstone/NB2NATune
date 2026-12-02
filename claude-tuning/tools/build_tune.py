@@ -260,6 +260,29 @@ set_array('cl_idle_timing_advance_deltas', [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.
 #     Write the twin consistently so the dashpot of step 22 (12.544 % = 32 steps) is finally loaded.
 set_scalar('pwmidle_dp_adder_steps', '32.0')
 
+# 25. Afterstart enrichment, 125/150 F bins (12-01 six restarts at CLT 136-149 F, 17:12-17:34): measured AFR / target
+#     0-2 s after firing 0.90-0.94 (rich, from the cranking fuel), 2-4 s 0.97-1.04, 4-7 s 1.01-1.12 (median 1.05; AFR 15-16.8 at
+#     the 17:34 start), 7-12 s 1.01-1.13. Same lean-when-ASE-fades pattern as step 9 at 175+ F, so the same fix: slightly more %
+#     and a longer taper (34 % over 250/230 cycles -> 38 % over 330). Predicted 4-7 s factor about 1.01, first 2 s about 0.89.
+pct = get_array('asePctTable'); cnt = get_array('aseCntTable'); ax = get_array('temp_table_p5')
+for temp in (125.0, 150.0):
+    k = ax.index(temp); pct[k] = 38; cnt[k] = 330
+set_array('asePctTable', pct); set_array('aseCntTable', cnt)
+
+# 26. Spark advance, 70-80 kPa rows (12-01: Joe asked to advance timing where possible; knock input disabled, he listens).
+#     Full throttle at 6,000 ft is about 80 kPa, where the AMP table is 28.8 deg at 2600 rpm rising to 32.6 at 6000 against
+#     33.7-34.7 at 50 kPa. Altitude gives less back pressure and residual, so a little more is reasonable; keep it small and
+#     below the row above. +1.0 / +1.5 / +2.0 deg at 70 / 75 / 80 kPa from 2600 rpm up (+1.0 at 80 kPa, 1200-2000 rpm).
+adv = get_array('advanceTable1'); sr = get_array('srpm_table1'); sm = get_array('smap_table1')
+for kpa, add in ((70.0, 1.0), (75.0, 1.5), (80.0, 2.0)):
+    r = sm.index(kpa); rup = sm.index({70.0: 65.0, 75.0: 70.0, 80.0: 75.0}[kpa])
+    for j, rpm in enumerate(sr):
+        if rpm < 2600.0 and not (kpa == 80.0 and 1200.0 <= rpm <= 2000.0): continue
+        a_ = add if rpm >= 2600.0 else 1.0
+        k = r*16 + j
+        adv[k] = round(min(adv[k] + a_, adv[rup*16 + j] - (0.3 if kpa == 70.0 else 0.5)), 1)
+set_array('advanceTable1', adv)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

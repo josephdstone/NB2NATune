@@ -95,6 +95,8 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 22 | `pwmidle_dp_adder` | 7.84 -> 12.54 % (32 steps of 0.392) | 12-01 16:40 -> 16:57: valve at release 40.0/38.8/37.2/36.1 % vs steady need 38-41 %; rpm sag after release +76/-7/-18/-187 (worst 609). Warm engine, lower initial value. Back to about 40.8 % at release |
 | 23 | `cl_idle_timing_advance_deltas` | 10/4/2/1/-1/-2/-4/-5 -> 10/3/1.5/0.5/-0.5/-1.5/-3/-5 deg | 12-01 17:03, Joe: shaky at idle and steady 1250-1700. Idle-correction advance swings a median 3.4 deg per second at idle (rpm sd 23); at 1250-1700 it is off and rpm sd is 17. Stumble rate per cycle is the same in all bands (3-4 %), so not fuel or spark. Halved the small/medium steps; stall (+10) and overshoot (-5) ends unchanged. 82 PASS |
 | 24 | `pwmidle_dp_adder_steps` | 8 -> 32 steps (= 12.544 %, the same byte as `pwmidle_dp_adder`) | 12-01 17:25 CurrentTune.msq from the car: dashpot 3.136 % and the stock idle initial-value table, though the build had 12.544. **The INI puts each duty/steps pair at one byte (dashpot byte 375, initial values byte 940); TunerStudio writes the _steps twin last, so changing only the % constant never reaches the ECU. Steps 14 and 22 were never loaded.** The post-release valve duty (42.3 -> 34.1 % as MAT 60 -> 81) was the stock table, and releases below steady idle (37-41 %) dipped to 730-917 rpm. Always change duty and steps together. Replay: warm releases -1.6..-3.9 -> +5.5..+7.8 vs steady idle. 87 PASS |
+| 25 | `asePctTable`, `aseCntTable` at 125/150 F | 34 % over 250/230 cycles -> 38 % over 330 | 12-01 six warm restarts (CLT 136-149 F): 0-2 s 0.90-0.94 of target (rich, cranking fuel), 4-7 s 1.01-1.12 (median 1.05) as ASE fades, same pattern as step 9. Replay: 4-7 s 1.05 -> 1.00, first 2 s worst 0.88 |
+| 26 | `advanceTable1` 70/75/80 kPa rows | +1.0/+1.5/+2.0 deg from 2600 rpm up (+1.0 at 80 kPa 1200-2000 rpm), capped 0.3-0.5 deg below the row above; max 33.9 deg | Joe 12-01: advance where possible. Full throttle at 6,000 ft is about 80 kPa; the row was 28.8 deg at 2600 rpm vs 33.7 at 50 kPa. Real gain is small because the caps keep the shape (80 kPa: +2.0 at 2600, +0.2-0.6 above 5400 rpm). Knock input disabled: listen by ear. 90 PASS |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -245,7 +247,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-24 (duty and steps twins together!) to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\build_tune.py SRC DST` | Applies changes 1-26 (duty and steps twins together!) to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
 | `tools\test_tune.py SRC DST INI LOGS...` | 78 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
