@@ -417,7 +417,7 @@
 <constant digits="0" name="ac_idleup_min_rpm" units="rpm">600.0</constant>
 <constant name="pwmidle_flags_wot">"On"</constant>
 <constant digits="1" name="pwmidle_dp_adder" units="%">12.544</constant>
-<constant digits="0" name="pwmidle_dp_adder_steps" units="steps">8.0</constant>
+<constant digits="0" name="pwmidle_dp_adder_steps" units="steps">32.0</constant>
 <constant name="n2o_opt3_pedal">"Continue"</constant>
 <constant name="n2o_opt3_enable2">"Off"</constant>
 <constant digits="1" name="n2o_pedal_time" units="s">1.0</constant>
@@ -4460,8 +4460,8 @@
 <constant cols="5" digits="1" name="pwmidle_cl_initialvalues_duties" rows="5" units="%">
          38.024 43.12 49.0 54.096 58.016 
          32.144 36.848 43.12 47.824 52.136 
-         23.912 29.008 41.160 42.728 43.904 
-         23.912 29.008 41.160 42.728 43.904 
+         23.912 29.008 34.888 39.984 43.904 
+         23.912 29.008 34.888 39.984 43.904 
          18.424 23.128 29.008 33.712 38.024 
       </constant>
 <constant cols="5" digits="0" name="pwmidle_cl_initialvalues_steps" rows="5" units="steps">

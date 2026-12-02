@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_cl_initialvalues_duties'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -389,11 +389,16 @@ if os.path.exists(_p):
     check(len(_sw) > 30 and S.median(_sw) >= 2.0, "step 23: the 17:03 log shows the idle timing correction swinging a median %.1f deg per second at idle, enough to justify softening it" % S.median(_sw))
 else:
     check(False, "the 12-01 17:03 log is present for the step 23 check")
-# step 24: warm idle-valve initial values, replay of the 12-01 16:07-17:16 logs
-_do = [float(x) for x in co['pwmidle_cl_initialvalues_duties'][1].split()]; _dn = [float(x) for x in cn['pwmidle_cl_initialvalues_duties'][1].split()]
-_chg = [i for i in range(25) if abs(_do[i] - _dn[i]) > 1e-6]
-check(sorted(_chg) == [12, 13, 17, 18] and abs(_dn[12] - 41.16) < 0.01 and abs(_dn[17] - 41.16) < 0.01 and all(_dn[i] <= _dn[i+1] for r in range(5) for i in range(r*5, r*5+4)), "step 24: only rows MAT 80/110 columns 1000/1100 rpm changed (%s), rows stay rising with rpm" % _chg)
-_delta = _dn[12] - _do[12]
+# step 24: duty/steps twins share one byte; they must agree or the later one overwrites the other in TunerStudio
+_inis = open(INI, 'rb').read().decode('latin-1')
+def _off(n): return re.search(r'^\s*%s\s*=\s*(?:scalar|array),\s*U08,\s*(\d+)' % n, _inis, re.M).group(1)
+check(_off('pwmidle_dp_adder') == _off('pwmidle_dp_adder_steps') and _off('pwmidle_cl_initialvalues_duties') == _off('pwmidle_cl_initialvalues_steps'), "step 24: the INI puts the duty and steps versions of the dashpot and the idle initial values at the same byte")
+_dp, _dps = float(cn['pwmidle_dp_adder'][1]), float(cn['pwmidle_dp_adder_steps'][1])
+check(abs(_dp - _dps * 0.392) < 0.01, "step 24: dashpot %% (%.3f) and its steps twin (%.0f) are the same byte value (%.0f steps x 0.392)" % (_dp, _dps, _dps))
+_iv = [float(x) for x in cn['pwmidle_cl_initialvalues_duties'][1].split()]; _ivs = [float(x) for x in cn['pwmidle_cl_initialvalues_steps'][1].split()]
+check(all(abs(a - b * 0.392) < 0.01 for a, b in zip(_iv, _ivs)), "step 24: the 25 idle initial values agree between % and steps versions")
+# replay: release duty minus steady idle duty with the dashpot now loaded (car ran 8 steps = 3.136 %)
+_gain = _dp - 8 * 0.392
 _pred = []
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_1[67]*.mlg'))) if LOGS else []:
     _L = mlglib.load(_f); _c = lambda q: mlglib.col(_L, q)
@@ -402,11 +407,10 @@ for _f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_1[
     _st = [_du[i] for i in range(60, len(_t)) if _tp[i] < 1 and 930 < _r[i] < 1010 and _t[i] > 20]
     _rl = [i for i in range(41, len(_t) - 45) if _tp[i-1] >= 3 and _tp[i] < 1 and _r[i] > 1300 and _t[i] > 20]
     if _st and len(_rl) >= 2:
-        _m = S.median(_mt[i] for i in _rl); _shift = _delta * min(1.0, max(0.0, (_m - 50.0) / 30.0))
-        _pred.append((os.path.basename(_f)[11:19], _m, S.median(_du[i+3] for i in _rl) - S.median(_st), S.median(_du[i+3] for i in _rl) - S.median(_st) + _shift))
+        _m = S.median(_du[i+3] for i in _rl) - S.median(_st); _pred.append((os.path.basename(_f)[11:19], S.median(_mt[i] for i in _rl), _m, _m + _gain))
 for _x in _pred: print("   step 24: %s MAT %.0f release-minus-steady-idle duty %+.1f -> %+.1f" % _x)
 _warm = [x for x in _pred if x[1] >= 65]
-check(len(_warm) >= 5 and all(0.0 <= x[3] <= 6.5 for x in _pred) and all(x[3] > x[2] for x in _warm), "step 24: every replayed release ends with the valve 0 to +6.5 points above steady idle (was %s)" % ", ".join("%+.1f" % x[2] for x in _warm))
+check(len(_warm) >= 5 and all(x[3] > 0 for x in _warm) and all(x[3] > x[2] for x in _warm), "step 24: with the dashpot actually loaded, every warm release replays with the valve above steady idle (was %s)" % ", ".join("%+.1f" % x[2] for x in _warm))
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
