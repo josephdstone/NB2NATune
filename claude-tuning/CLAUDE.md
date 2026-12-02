@@ -308,3 +308,10 @@ Set both to the tunes being compared before using it on other tunes.
   most of the full-throttle gain left is VVT cam and AFR, see `wot-power`). Next: loaded 3rd-gear pulls A/B, rpm/s from the logs, and only keep a step that gains.
 - Blend maths (pump AKI, assuming the race gas is an AKI/(R+M)/2 figure): 91 x + 100 (1-x) = 97 gives 1/3 pump premium : 2/3 100-octane unleaded race fuel. Octane boosters rarely add more than 1-3 points.
 - **Joe 12-02: get the 91 tune running right first, then modify it for higher octane.** The 97 file is parked: do not send it or build on it until the 91 tune has passed loaded pulls (mixture, no ping, rpm/s) on the car.
+
+## 12-02 first road drive: the car is far weaker than the engine's air and fuel say it should be
+- `2026-12-02_11.25.57.mlg` (10 min, 1st/2nd/3rd gear, rpm to 5515). Gear ratio from rpm/VSS is constant within each gear (1st 205, 2nd 122 rpm per mph, vs 211 and 127 expected), so VSS is right and the clutch is not slipping.
+- Full-throttle acceleration: 1st gear 300 rpm/s at 2000-4000 rpm (about 1.5 mph/s, 0-20 mph in about 10 s), 2nd gear 165-176 rpm/s at 4000-5500, 3rd gear 22 rpm/s at 4000. A healthy NB2 is several times that.
+- Wheel power estimate from speed gain: roughly 15-25 hp at 4000-5500 rpm, with grade and mass unknown. The engine's logged air and fuel (VE 84 %, MAP 79 kPa, PW 9.4 ms, duty 43 % at 5400 rpm) imply about 80 hp. The mismatch points at drag in the car (brakes, drivetrain), a very steep grade, or heavy ignition/cam error, not at the mixture alone.
+- Idle MAP has been 43-50 kPa (baro 80-82) in every log since 11-25, so the engine's idle vacuum did not change with any tune step.
+- Not yet done: neutral free-rev test, level-road coast-down in neutral, hot-wheel/brake-drag check, timing light at 3000 rpm against the logged 31-32 deg, compression test, fuel pressure gauge.
