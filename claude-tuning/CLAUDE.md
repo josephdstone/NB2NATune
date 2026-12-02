@@ -306,3 +306,4 @@ Set both to the tunes being compared before using it on other tunes.
 - Not validated: no loaded pulls yet, knock input disabled, only ear. Expected gain is small (the table is already near 33-34 deg at cruise;
   most of the full-throttle gain left is VVT cam and AFR, see `wot-power`). Next: loaded 3rd-gear pulls A/B, rpm/s from the logs, and only keep a step that gains.
 - Blend maths (pump AKI, assuming the race gas is an AKI/(R+M)/2 figure): 91 x + 100 (1-x) = 97 gives 1/3 pump premium : 2/3 100-octane unleaded race fuel. Octane boosters rarely add more than 1-3 points.
+- **Joe 12-02: get the 91 tune running right first, then modify it for higher octane.** The 97 file is parked: do not send it or build on it until the 91 tune has passed loaded pulls (mixture, no ping, rpm/s) on the car.
