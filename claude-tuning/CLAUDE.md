@@ -107,7 +107,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **A/C:** dip of 40-65 rpm, steady 1010-1015 rpm against a 1000 target.
 - **Full-throttle targets:** 12.9-13.0 AFR and a 25° cam target confirmed in logs.
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
-- **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
+- **Idle valve noise:** the MS3 drives the valve at 306 Hz (`pwmidle_freq_scale`). This note once called the hum normal; Joe says the high-frequency sound from the IACV is NEW (never heard before the standalone work) and it is also there on the stock ECU. Treat it as a real change, not normal: old valve (the previous owner cleaned it, so it had problems before) or an air leak at its gasket or hoses. See the 12-05 notes.
 
 ## The built tune = the car (12-01) plus steps 14-17 (16 loaded 12-01; 17 is the next test)
 
@@ -344,3 +344,10 @@ Set both to the tunes being compared before using it on other tunes.
 - Checks from existing data, none explains the weakness: (1) crank-speed balance from the 66 running idle captures in `composite/2026-12-02_14.32.29.csv`: the four 180 deg segments of each 720 deg cycle differ by 0.0-0.2 % between the two revolutions, so all four cylinders fire evenly at idle (no dead cylinder, coil or plug wire); (2) VVT angle follows its target within 1-3 deg in the 11:25 drive; (3) timing light confirmed 10 deg at fixed 10; (4) VE1 and AFR agree with the table, so fuel follows air.
 - Remaining candidates, all of which hit every rpm: base cam/valve timing or belt, compression, exhaust restriction (catalyst), spark energy/dwell, fuel pressure (kit not yet used), drag. Idle MAP 43-57 kPa vs baro 81 means only about 10 in Hg of vacuum at 1000 rpm.
 - Decisive test proposed to Joe: plug the stock ECU back in (PNP) and see whether the weakness stays. If it stays, it is mechanical; if it goes, the AMP setup is the cause. Then vacuum gauge at idle, compression test, fuel pressure.
+
+## 12-05 Joe: stock ECU and O2 sensor put back, car ran horribly; so the tune is not the cause
+- Diagnosis by Joe: idle air control valve. New one bought and fitted; once at normal idle the revs behave normally. The high-frequency sound from the IACV is there on the stock ECU too and was never heard before the standalone work (see the correction in the 12-02 list above).
+- History he gave: the previous owner cleaned the IACV, so it was a known problem before. Crank angle sensor replaced within the last 6 months; cam angle sensor replaced within the last week (12-01, Beck/Arnley 180-0441).
+- Ruled out by Joe, do not suggest again: ignition coils, boots and plug wires; vacuum gauge test; stock-ECU swap-back is done. Cat: he put it back on (nut size unknown, 14 mm is not it). Fuel pressure kit adapter and compression test remain optional.
+- Tune unchanged; no new steps until a log with the new IACV is taken.
+
