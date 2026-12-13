@@ -283,6 +283,52 @@ for kpa, add in ((70.0, 1.0), (75.0, 1.5), (80.0, 2.0)):
         adv[k] = round(min(adv[k] + a_, adv[rup*16 + j] - (0.3 if kpa == 70.0 else 0.5)), 1)
 set_array('advanceTable1', adv)
 
+# 27. VE, loaded cells, from the first road drive (12-02 11:25, CLT 53 -> 187 F, MAT 52-55 F, baro 80 kPa; Joe: "bad power across the board").
+#     Measured AFR / target x EGO/100 on the step-26 table, per cell with bilinear weights (tools/vedrive.py; accel enrichment, fast
+#     throttle, TPS < 3 and MAP < 45 excluded): 70 kPa 1.03-1.11, 80 kPa 1.05 (1400 rpm), 1.08 (2000), 1.06 (2600), 1.07 (3100), 1.10 (3700),
+#     1.115 (4300), 1.175 (4900), 1.21 (5400). Full-throttle AFR 13.4-14.8 against 12.8-12.9. Warm (CLT 175-200) 1.074 vs 1.116 cold at
+#     80 kPa / 2-4k rpm, so it is a load/rpm error, not warm-up. The lean error growing with rpm may also be fuel pressure sagging at
+#     high flow; that is unmeasured (no gauge), the VE correction is right either way. Cells with data get the measured factor
+#     (capped at 1.21); 6000-7500 rpm at 80 kPa and 4900-7500 at 70 kPa have no data and take an extrapolated, smaller value.
+VE27 = {(60.0, 2000.0): 1.04, (60.0, 3700.0): 1.07, (70.0, 2000.0): 1.065, (70.0, 2600.0): 1.03, (70.0, 3100.0): 1.03, (70.0, 3700.0): 1.09,
+        (70.0, 4300.0): 1.11, (80.0, 1400.0): 1.05, (80.0, 2000.0): 1.08, (80.0, 2600.0): 1.06, (80.0, 3100.0): 1.07, (80.0, 3700.0): 1.10,
+        (80.0, 4300.0): 1.115, (80.0, 4900.0): 1.175, (80.0, 5400.0): 1.21}
+VE27X = {(80.0, 6000.0): 1.15, (80.0, 6500.0): 1.15, (80.0, 7000.0): 1.15, (80.0, 7200.0): 1.15, (80.0, 7500.0): 1.15,
+         (70.0, 4900.0): 1.12, (70.0, 5400.0): 1.12, (70.0, 6000.0): 1.10, (70.0, 6500.0): 1.10, (70.0, 7000.0): 1.10, (70.0, 7200.0): 1.10, (70.0, 7500.0): 1.10}
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+for (kpa, rpm), f in list(VE27.items()) + list(VE27X.items()):
+    k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] * f, 1)
+for rpm in fr:                                       # 90 and 100 kPa rows never below the 80 kPa row (MAP 80-82 interpolates into the 90 row)
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
+# 28. VE, idle-region cells 45-80 kPa x 700-1200 rpm (12-02 14:39 and 16:34 stationary logs + 12-01 17:03 -> 12-02 logs, CLT >= 90 F, ASE
+#     over, closed throttle, 13 logs): lean as MAP rises at idle rpm. Per bin (mixture / target, n): 1000 rpm 45 kPa 0.99 (1729), 50 kPa 0.98
+#     (2326), 55 kPa 1.01 (1055), 60 kPa 1.08 (26), 65 kPa 1.21 (29); 1150 rpm 55 kPa 1.03, 60 kPa 1.11 (146); 850 rpm 40/45/50/55/60/65 kPa
+#     1.23/1.16/1.10/1.07/1.15/1.24; 700 rpm 1.13-1.19. Steady idle (45-50 kPa, 1000 rpm) is right and is not touched. The table is flat or
+#     falling with load there (700 rpm: 68.0 at 50 kPa, 62.3 at 60, 63.4 at 70; 1200 rpm: 73.4, 71.1, 72.7), so every MAP rebound (after
+#     each lift-off, each start) leans out to 16-18 AFR for 1-3 s: the lift-off lean spikes (1.13-1.22) and the sag after the start (783 rpm at
+#     44 s on 14:39, 984 at 16.7 s on 16:34). Fix: raise the 60 and 70 kPa rows at 700/900/1200 rpm, make VE rise with load there, keep 80 kPa
+#     above 70 (unmeasured; row 90/100 stay >= row below). 45/50 kPa rows only at 700 rpm. Deliberately moderate: 65 kPa measured 1.21-1.24
+#     and is only corrected to about 1.10 (the 70 kPa row also serves roll-ons, which step 20 measured about right at 1200 rpm), and the
+#     80 kPa row at 900/1200 rpm is raised only as far as monotonic order requires (the rich side at WOT from idle, safe).
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+VE28 = {(45.0, 700.0): 1.08, (50.0, 700.0): 1.08, (60.0, 700.0): 1.12, (60.0, 900.0): 1.09, (60.0, 1200.0): 1.10,
+        (70.0, 700.0): 1.12, (70.0, 900.0): 1.15, (70.0, 1200.0): 1.10}
+for (kpa, rpm), f in VE28.items():
+    k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] * f, 1)
+for rpm in (700.0, 900.0, 1200.0):                   # VE rises with load through 50 -> 60 -> 70 -> 80 kPa at these speeds
+    for lo, hi, gap in ((50.0, 60.0, 0.5), (60.0, 70.0, 1.5), (70.0, 80.0, 1.5)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl] + gap: ve[kh] = round(ve[kl] + gap, 1)
+for rpm in fr:                                       # 90 and 100 kPa rows never below the row under
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

@@ -97,6 +97,8 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 24 | `pwmidle_dp_adder_steps` | 8 -> 32 steps (= 12.544 %, the same byte as `pwmidle_dp_adder`) | 12-01 17:25 CurrentTune.msq from the car: dashpot 3.136 % and the stock idle initial-value table, though the build had 12.544. **The INI puts each duty/steps pair at one byte (dashpot byte 375, initial values byte 940); TunerStudio writes the _steps twin last, so changing only the % constant never reaches the ECU. Steps 14 and 22 were never loaded.** The post-release valve duty (42.3 -> 34.1 % as MAT 60 -> 81) was the stock table, and releases below steady idle (37-41 %) dipped to 730-917 rpm. Always change duty and steps together. Replay: warm releases -1.6..-3.9 -> +5.5..+7.8 vs steady idle. 87 PASS |
 | 25 | `asePctTable`, `aseCntTable` at 125/150 F | 34 % over 250/230 cycles -> 38 % over 330 | 12-01 six warm restarts (CLT 136-149 F): 0-2 s 0.90-0.94 of target (rich, cranking fuel), 4-7 s 1.01-1.12 (median 1.05) as ASE fades, same pattern as step 9. Replay: 4-7 s 1.05 -> 1.00, first 2 s worst 0.88 |
 | 26 | `advanceTable1` 70/75/80 kPa rows | +1.0/+1.5/+2.0 deg from 2600 rpm up (+1.0 at 80 kPa 1200-2000 rpm), capped 0.3-0.5 deg below the row above; max 33.9 deg | Joe 12-01: advance where possible. Full throttle at 6,000 ft is about 80 kPa; the row was 28.8 deg at 2600 rpm vs 33.7 at 50 kPa. Real gain is small because the caps keep the shape (80 kPa: +2.0 at 2600, +0.2-0.6 above 5400 rpm). Knock input disabled: listen by ear. 90 PASS | Joe 12-01 17:41: no pinging heard (neutral blips only, so little real load; not a validation).
+| 27 | `veTable1` 60-80 kPa, 1400-7500 rpm (53 cells) | up 3-21 %: 80 kPa row 1.05/1.08/1.06/1.07/1.10/1.115/1.175/1.21 at 1400-5400 rpm, 70 kPa 1.03-1.11, 60 kPa 2000/3700 +4/+7 %; extrapolated +15 % at 80 kPa 6000-7500, +10-12 % at 70 kPa 4900+; 90/100 kPa kept >= 80 | **First road drive 12-02 11:25** (CLT 53-187 F, MAT 52-55 F, baro 80, 10 min, rpm to 5515; Joe: bad power across the board). Loaded mixture 1.08 lean (WOT AFR 13.4-14.8 vs 12.8-12.9), growing with rpm; warm 1.074 vs cold 1.116. Part throttle 45-60 kPa on target. Growth with rpm may also be fuel pressure sagging at flow (no gauge yet). Replay: median 1.079 -> 1.004, 5-95 pct 0.99-1.17 -> 0.94-1.06 (n=1466). Tools: `tools/vedrive.py`. 93 PASS |
+| 28 | `veTable1` 17 cells at 700/900/1200 rpm, 45-100 kPa | 60 kPa row +12/+9/+10 %, 70 kPa row +12/+15/+10 % (then kept rising with load), 80-100 kPa rows lifted to just above 70; 45/50 kPa only at 700 rpm (+8 %); steady-idle cells (45/50 kPa, 900/1200 rpm) untouched | 12-02 14:39 and 16:34 stationary logs + 12-01 17:03 on (13 logs, warm, ASE over, closed throttle): mixture 1.08-1.24 lean at 55-65 kPa and 850-1150 rpm (n up to 956), 1.13-1.19 at 700 rpm, 0.98-0.99 at the steady idle cells. The table was flat or falling with load there, so every MAP rebound after a start or lift-off leaned to 16-18 AFR. Replay: 1000/60 kPa 1.08 -> 0.99, 1150/60 1.10 -> 1.015, 850/65 1.24 -> 1.06, steady idle unchanged. Moderate on purpose: the 70 kPa row also serves roll-ons. 97 PASS |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -105,7 +107,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 - **A/C:** dip of 40-65 rpm, steady 1010-1015 rpm against a 1000 target.
 - **Full-throttle targets:** 12.9-13.0 AFR and a 25° cam target confirmed in logs.
 - **Injector duty predicted at 7000 rpm full throttle:** about 49%. The fuel equation was validated: the logged/predicted pulse width has a median of 1.000.
-- **Idle valve hum at 306 Hz:** that's the PWM drive frequency, which is normal. Joe chose to leave it alone.
+- **Idle valve noise:** the MS3 drives the valve at 306 Hz (`pwmidle_freq_scale`). This note once called the hum normal; Joe says the high-frequency sound from the IACV is NEW (never heard before the standalone work) and it is also there on the stock ECU. Treat it as a real change, not normal: old valve (the previous owner cleaned it, so it had problems before) or an air leak at its gasket or hoses. See the 12-05 notes.
 
 ## The built tune = the car (12-01) plus steps 14-17 (16 loaded 12-01; 17 is the next test)
 
@@ -247,7 +249,7 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 
 | Script | What it does |
 |---|---|
-| `tools\build_tune.py SRC DST` | Applies changes 1-26 (duty and steps twins together!) to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
+| `tools\build_tune.py SRC DST` | Applies changes 1-28 (duty and steps twins together!) to the source snapshot. Add new changes here as new numbered steps, with their evidence in the comment |
 | `tools\test_tune.py SRC DST INI LOGS...` | 78 checks: file structure, encoding, INI ranges and options, only intended changes, and log replays (AFR and VVT target models, idle, start flare, VE and warm-up, ASE, A/C) |
 | `tools\test_pullcheck.py TUNE` | Synthetic-pull test of the pull analyser |
 | `tools\pullcheck.py TUNE LOGS...` | Full-throttle VE corrections from pull logs (skips the first 0.5 s, divides out EGO, caps at 10%) |
@@ -307,3 +309,54 @@ Set both to the tunes being compared before using it on other tunes.
   most of the full-throttle gain left is VVT cam and AFR, see `wot-power`). Next: loaded 3rd-gear pulls A/B, rpm/s from the logs, and only keep a step that gains.
 - Blend maths (pump AKI, assuming the race gas is an AKI/(R+M)/2 figure): 91 x + 100 (1-x) = 97 gives 1/3 pump premium : 2/3 100-octane unleaded race fuel. Octane boosters rarely add more than 1-3 points.
 - **Joe 12-02: get the 91 tune running right first, then modify it for higher octane.** The 97 file is parked: do not send it or build on it until the 91 tune has passed loaded pulls (mixture, no ping, rpm/s) on the car.
+
+## 12-02 first road drive: the car is far weaker than the engine's air and fuel say it should be
+- `2026-12-02_11.25.57.mlg` (10 min, 1st/2nd/3rd gear, rpm to 5515). Gear ratio from rpm/VSS is constant within each gear (1st 205, 2nd 122 rpm per mph, vs 211 and 127 expected), so VSS is right and the clutch is not slipping.
+- Full-throttle acceleration: 1st gear 300 rpm/s at 2000-4000 rpm (about 1.5 mph/s, 0-20 mph in about 10 s), 2nd gear 165-176 rpm/s at 4000-5500, 3rd gear 22 rpm/s at 4000. A healthy NB2 is several times that.
+- Wheel power estimate from speed gain: roughly 15-25 hp at 4000-5500 rpm, with grade and mass unknown. The engine's logged air and fuel (VE 84 %, MAP 79 kPa, PW 9.4 ms, duty 43 % at 5400 rpm) imply about 80 hp. The mismatch points at drag in the car (brakes, drivetrain), a very steep grade, or heavy ignition/cam error, not at the mixture alone.
+- Idle MAP has been 43-50 kPa (baro 80-82) in every log since 11-25, so the engine's idle vacuum did not change with any tune step.
+- Not yet done: neutral free-rev test, level-road coast-down in neutral, hot-wheel/brake-drag check, timing light at 3000 rpm against the logged 31-32 deg, compression test, fuel pressure gauge.
+
+## 12-02 evening: timing mark vs true TDC (Joe)
+- Joe checked cylinder 1 TDC against the crank pulley and says the pulley mark is **off by 6 degrees** from true TDC. Direction not yet confirmed by him: his words ("needs to come back a few degrees") imply the dot is PAST the zero tick at piston TDC (real timing 6 deg MORE advanced than displayed, offset 16); the engine evidence implies real timing LESS advanced than displayed (offset 4): weak power, rpm/s jumped 228 -> 868 at 1000-1250 rpm as steps 18-19 added 3-4 deg, 31 deg displayed at WOT.
+- MS3 relation (derived, to be confirmed by timing light): real advance = displayed + (true trigger angle - triggerOffset). So the offset must change by 6 in the direction that makes real = displayed.
+- Files built from step 27 by `tools/build_offset.py`: `NB2_tune_2026-12-02g_trigger04.msq` (offset 4, if real was LESS advanced than displayed) and `..._trigger16.msq` (offset 16, if MORE advanced). Only triggerOffset differs. Do not run either under load until the timing light confirms.
+- All spark steps (18-21, 26) were tuned by feel and rpm/s with the old offset; with the correct offset the real timing at each cell changes by 6 deg, so re-check idle, off-idle and WOT afterwards.
+
+## 12-02 ~14:25-14:35 no-start after the trigger-offset files (`DataLogs/2026-12-02_12.08.12.mlg`, composite `2026-12-02_14.32.29.csv`)
+- The log shows burns (marks) at 14:25-14:33. After a burn at ~8516 s the car started (fixed 10 deg for the timing-light check, crank 180 rpm, caught and idled ~1000 rpm, table spark 11.6 afterwards, ran fine to 8668 s).
+- After the burn at 8668 s it would not start: 4 attempts at 184-189 rpm, 10.2-10.4 V. Attempts 1 and 3 caught (peak 474 / 369 rpm, table spark 12.0), rpm fell back to 235 within 0.4 s, then lost sync (count 1; reason 31 = "2 cams not seen" on Miata 99-00 per MS3 manual). Attempts 2 and 4 cranked 4.5 s / 6.1 s without catching (possibly flooded after the earlier ones).
+- Crank fuel and cranking spark (10 deg) were the same in the good and bad starts; the only change was the burned tune. Composite log shows a steady 187 rpm crank with sync held 1.1 s, so crank/cam signals themselves are fine at cranking.
+- The log cannot show which offset (4 or 16) was in which burn. Every earlier tune had offset 10 and started. Safe file: `NB2_tune_2026-12-02f_steps14-27.msq`.
+- Lost sync at the crank-to-run moment was already recurring before today (codes 31/32, 11-22 onward), so offset is not the only suspect; it is now the one that made it fail 4 times in a row.
+
+## 12-02 14:39 log (stationary, step-27 file, Joe: "timing is on point")
+- Joe confirmed timing on the timing light. Assumed loaded file: `..f_steps14-27` (offset 10); if an offset 4/16 file was loaded instead, say so. The trigger offset stays 10 in the build; the 4/16 files are parked.
+- Start: held WOT while cranking (my flood-clear advice) -> flare to 2439 rpm for 1 s, expected. Idle 991 rpm sd 10 (fixed 10 deg) / 972 sd 12; mixture 0.98; 10 rev-and-release events: lowest rpm 915-1029 (one 833 at CLT 116 F, 5 s after the start).
+- Post-start sag: warm start (CLT 109 F) rpm 1100 -> 783 at 44 s as ASE ended (42.4 s), mixture 1.00 -> 1.25 (AFR 17.9), MAP 47 -> 66 kPa, back to normal by 45.3 s. Replayed ASE changes at the 100 F bin: lengthening makes 3-7 s richer (0.94 -> 0.86-0.88) and barely helps the tail (1.15 -> 1.14), so the ASE change was dropped. The sag and the lift-off lean spikes come from the idle-region VE falling with load: see step 28 (VE), built after the 16:34 log.
+- Still no loaded data on the current build: next is a drive with 3rd-gear pulls, fuel pressure first.
+
+## 12-02 16:44 log (20 s idle, step 28 loaded: logged VE1 matches the h28 table to 0.09, f27 table to 3.1)
+- Start at CLT 98 F: fuel factor 0.94-1.03 until ASE ended (9.9 s), then 1.07-1.17 for about 4 s (MAP 46 -> 61 kPa, rpm 1150 -> 974), 1.02-1.05 by 13 s. Same shape as 14:39 (1.25 at 109 F) and 16:34 (1.23 at 95 F): lean for 3-5 s after ASE ends in the 95-110 F bins (100 F ASE bin is the short one: 35 % over 270 cycles vs 500 at 75 F and 330 at 125 F). No stall; lowest rpm 974. Step 28 did not remove it, so it is a post-ASE transient and not the steady VE relation.
+- Joe's "still bad" has not said what is bad; the logs are all stationary. The power problem is untested: needs fuel pressure and a drive log.
+
+## 12-03 Joe: "start felt weak, idle weak, rev weak, all bad. The car was running fine before the ECU and O2 sensor change"
+- Checks from existing data, none explains the weakness: (1) crank-speed balance from the 66 running idle captures in `composite/2026-12-02_14.32.29.csv`: the four 180 deg segments of each 720 deg cycle differ by 0.0-0.2 % between the two revolutions, so all four cylinders fire evenly at idle (no dead cylinder, coil or plug wire); (2) VVT angle follows its target within 1-3 deg in the 11:25 drive; (3) timing light confirmed 10 deg at fixed 10; (4) VE1 and AFR agree with the table, so fuel follows air.
+- Remaining candidates, all of which hit every rpm: base cam/valve timing or belt, compression, exhaust restriction (catalyst), spark energy/dwell, fuel pressure (kit not yet used), drag. Idle MAP 43-57 kPa vs baro 81 means only about 10 in Hg of vacuum at 1000 rpm.
+- Decisive test proposed to Joe: plug the stock ECU back in (PNP) and see whether the weakness stays. If it stays, it is mechanical; if it goes, the AMP setup is the cause. Then vacuum gauge at idle, compression test, fuel pressure.
+
+## 12-05 Joe: stock ECU and O2 sensor put back, car ran horribly; so the tune is not the cause
+- Diagnosis by Joe: idle air control valve. New one bought and fitted; once at normal idle the revs behave normally. The high-frequency sound from the IACV is there on the stock ECU too and was never heard before the standalone work (see the correction in the 12-02 list above).
+- History he gave: the previous owner cleaned the IACV, so it was a known problem before. Crank angle sensor replaced within the last 6 months; cam angle sensor replaced within the last week (12-01, Beck/Arnley 180-0441).
+- Ruled out by Joe, do not suggest again: ignition coils, boots and plug wires; vacuum gauge test; stock-ECU swap-back is done. Cat: he put it back on (nut size unknown, 14 mm is not it). Fuel pressure kit adapter and compression test remain optional.
+- Tune unchanged; no new steps until a log with the new IACV is taken.
+
+## Supercharger plan (Joe, 12-05): IACV check -> standalone install and tune -> TDR Rotrex install, bigger injectors first
+Source: Joe's Track Dog Racing (TDR) Rotrex 99-05 instruction set (intro, pump, fuel/timing install, injector install, fuel/timing programming, component checklist, 12-05 uploads).
+- Kit: Rotrex C30-84 (street: 10-13 psi on stock internals) and C30-94 (14-16 psi, forged internals recommended); intercooler, oil cooler, catch can, NGK BKR6E plugs, 255 LPH pump (track setup; 190 LPH is the street pump, needed from about 8 psi), TDR header heat shield, hood struts (fit first: the prop rod will not fold).
+- Fuel management package R10 lists: F/T cards (the TDR "fuel card" and timing card, for the stock ECU: NOT needed with the MS3), vacuum/boost sensor, **INJ-335 (99-00), INJ-350 (01-05), INJ-1000 ("90-05 model 1000 cc, Mega Squirt setup")**. Which injector Joe has: not yet known (needs the box label: flow rate, test pressure, dead-time table, impedance).
+- TDR fuel facts: 99-05 is non-return, about 56 psi (52 on a stock pump, 56 on 190 LPH). Stock 01-05 injectors are 260 cc at 43 psi = about 290 cc at 56 psi. TDR 335 cc = about 375 cc at 56 psi. The regulator is NOT changed by TDR: they cover boost with injector size, so rail pressure does not rise with boost (differential pressure falls by the boost psi; the VE table absorbs it when tuned on the wideband).
+- TDR timing guidance (stock ECU): 10 deg base, Rotrex 10-12 psi default retard 5 deg, progressive with boost (TC2), up to 8 deg; knock sounds like marbles in a can from about 4000 rpm; 91-93 octane only. Use as the starting point for the MS3 boost spark map, with 91 octane at 6000 ft (boost gauge psi at altitude is a lower pressure ratio than at sea level).
+- Install order from TDR: hood struts, fuel pump, fuel/timing install, injectors (45 min), header heat shield, supercharger (12-14 h), programming. With the MS3 skip the F/T wiring and the TDR programming; use the MS3 for fuel and spark. Injector install (99-05) means taking off the top half of the intake manifold, the throttle cable, the ground strap, the L-mount and the lower M8 bolts (01-05: throttle body off for the inside bolt), the harness bracket, then the rail (12 mm); glue the plastic standoffs with silicone; new head-side O-rings; grease the rail O-rings; loosen the fuel cap first.
+- Before boost: confirm the MS3 MAP sensor range, injector dead-time and req_fuel for the new injectors, base pressure setting, and a boost spark retard table; keep the 97-octane tune parked.
+
