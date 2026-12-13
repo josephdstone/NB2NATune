@@ -384,6 +384,19 @@ set_array('veTable1', ve)
 set_scalar('pwmidle_dp_adder', '10.192')
 set_scalar('pwmidle_dp_adder_steps', '26.0')    # same byte as the percent (step 24): 26 x 0.392 = 10.192
 
+# 33. Undo step 30 at the four idle cells (30 and 35 kPa x 900 and 1200 rpm). Joe 12-13 16:36: "still stumbling start" and the 16:36
+#     log (two hot starts, CLT 190 and 186 F, both fired within 0.6 s) shows where: after the flare the MAP dips to 27 kPa then settles at
+#     33 and the mixture swings from 0.66-0.74 of target (rich, first 2 s) to 1.13 lean at 4-7 s after the fire (AFR 16.5), idle rpm
+#     sagging 1391 -> 1009. Same 4-7 s lean hump in the 16:14 hot start on the step-30 tune (1.12); the 15:52 hot start on the 12-02h tune
+#     was 0.96 (no hump, min rpm 975). The EGO does not act for about 30 s after a fire (it moved off 100 at 29.8 and 29.9 s in the earlier
+#     hot starts), so the cut that looked right in the EGO-divided steady idle numbers (step 30, EGO 92-97) is a lean start. Idle with
+#     EGO on read 14.0 AFR (target 14.5) on 12-02h, so these cells go back to the 12-02h values. The other nine step-30 cells (25 kPa 2000-3700,
+#     30 kPa 2000/2600/3100, 35 kPa 2000, 40 kPa 2000) stay: they are off idle and measured 0.75-0.93 of target.
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+for kpa, rpm in ((30.0, 900.0), (30.0, 1200.0), (35.0, 900.0), (35.0, 1200.0)):
+    k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] / 0.92, 1)
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
