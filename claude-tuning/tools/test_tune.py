@@ -469,7 +469,9 @@ if os.path.exists(_pd):
 else:
     check(False, "the 12-02 11:25 drive log is present for the step 27 check")
 # step 28: idle-region VE (rows 45-80 kPa, 700-1200 rpm) from the 12-01 17:03 -> 12-02 16:34 logs, replayed
-vn30 = arr(cn, 'veTable1'); vn29 = vn30[:]
+vn31 = arr(cn, 'veTable1')
+_p30 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-13a_steps14-30.msq')
+vn30 = arr(consts(_p30)[1], 'veTable1') if os.path.exists(_p30) else vn31[:]; vn29 = vn30[:]
 _s30 = [fm.index(k_)*16 + fr.index(r_) for k_, r_ in ((25.0, 2000.0), (25.0, 2600.0), (25.0, 3100.0), (25.0, 3700.0), (30.0, 900.0), (30.0, 1200.0), (30.0, 2000.0), (30.0, 2600.0), (30.0, 3100.0), (35.0, 900.0), (35.0, 1200.0), (35.0, 2000.0), (40.0, 2000.0))]   # step 30 cells: untouched by steps 28 and 29
 for _i in _s30: vn29[_i] = vn27[_i]
 vn28 = vn29[:]
@@ -508,6 +510,15 @@ _c30 = [i for i in range(256) if abs(vn30[i] - vn29[i]) > 1e-9]
 check(sorted(_c30) == sorted(_s30), "step 30: exactly the 13 light-load cells (25-40 kPa) changed (%d cells)" % len(_c30))
 check(all(0.915 <= vn30[i] / vn29[i] <= 0.93 for i in _s30), "step 30: each of those cells is lowered by 7-8.5 % (the 8 % cap)")
 check(all(fm[i // 16] <= 40.0 for i in _c30), "step 30: nothing at 45 kPa or above changed (idle-rebound cells from step 28 are untouched)")
+# step 31: second full-throttle VE pass (80 kPa 2600-6500 rpm, 70 kPa 4900-6000 rpm) from the 12-13 16:14 drive, 10 % cap
+_s31 = [fm.index(k_)*16 + fr.index(r_) for k_, r_ in ((80.0, 2600.0), (80.0, 3100.0), (80.0, 3700.0), (80.0, 4300.0), (80.0, 4900.0), (80.0, 5400.0), (80.0, 6000.0), (80.0, 6500.0), (70.0, 4900.0), (70.0, 5400.0), (70.0, 6000.0))]
+_c31 = [i for i in range(256) if abs(vn31[i] - vn30[i]) > 1e-9]
+check(sorted(_c31) == sorted(_s31), "step 31: exactly the 8 cells of the 80 kPa row (2600-6500 rpm) and 3 of the 70 kPa row (4900-6000 rpm) changed (%d cells)" % len(_c31))
+check(all(0.89 <= vn31[i] / vn30[i] <= 0.935 for i in _s31), "step 31: each of those cells is lowered by 7-11 % (the 10 % cap)")
+check(all(vn31[fm.index(90.0)*16 + j] >= vn31[fm.index(80.0)*16 + j] and vn31[fm.index(100.0)*16 + j] >= vn31[fm.index(90.0)*16 + j] for j in range(16)), "step 31: rows 90 and 100 kPa never below the row under, at every rpm")
+# step 32: dashpot adder 12.544 -> 10.192 (26 steps of 0.392); step 22 had set 12.544
+_dp = float(cn['pwmidle_dp_adder'][1])
+check(abs(_dp - 10.192) < 1e-6 and abs(_dp / 0.392 - round(_dp / 0.392)) < 1e-3 and _dp <= 20.0, "step 32: pwmidle_dp_adder is %.3f %% (26 steps of 0.392, under the INI limit 20 %%)" % _dp)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

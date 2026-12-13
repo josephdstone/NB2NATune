@@ -355,6 +355,35 @@ for (kpa, rpm), f in VE30.items():
     k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] * f, 1)
 set_array('veTable1', ve)
 
+# 31. VE, full throttle second pass (12-13 16:14 drive log, step-29/30 tune running: VE1 at 3555 rpm / 78 kPa read 86.9, matching step 29's
+#     87.1; 10 pulls, rpm to 6,499, 91 octane, MAT 62-95 F, knock retard 0, spark 31-33 deg): tools/pullcheck.py fuel factor still 0.83-0.93
+#     (7-17 % rich; AFR 9.3-13.0 against 12.7-13.1, EGO 95-99). 80 kPa: 2600 0.830 (w 7.5), 3100 0.852 (15.9), 3700 0.879 (19.8),
+#     4300 0.902 (57.0), 4900 0.929 (72.5), 5400 0.902 (54.9), 6000 0.894 (44.5), 6500 0.893 (8.9); 70 kPa: 4900 0.928 (5.4), 5400 0.901
+#     (6.8), 6000 0.892 (6.8). Same cap as step 29: VE x max(0.90, factor). The 2600-3700 cells were measured 0.79-0.83 on the 12-13 15:27
+#     and 15:52 logs, so step 29's 0.90 plus this one lands where they measured. Rows 90/100 kPa kept at or above the row under.
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+VE31 = {(80.0, 2600.0): 0.90, (80.0, 3100.0): 0.90, (80.0, 3700.0): 0.90, (80.0, 4300.0): 0.902, (80.0, 4900.0): 0.929,
+        (80.0, 5400.0): 0.902, (80.0, 6000.0): 0.90, (80.0, 6500.0): 0.90,
+        (70.0, 4900.0): 0.928, (70.0, 5400.0): 0.901, (70.0, 6000.0): 0.90}
+for (kpa, rpm), f in VE31.items():
+    k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] * f, 1)
+for rpm in fr:
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
+# 32. Idle valve position at throttle release, partial undo of step 22 (12-13 16:14 drive log; Joe: "idle stayed high when the clutch is in
+#     at idle, then normalizes"). Rolling below about 40 mph with the throttle shut and the clutch in, the ECU is not in the idle state
+#     until VSS < 4.9 mph (step 13), so the valve is held at its release position, 43 % at CLT 185 F, and rpm hangs at 1450-1650 (8 idle-state
+#     onsets, 1439-1639 rpm at onset, then 2.5-3.5 s to fall to 1000-1050); steady warm idle needs only 34-36 % now that the engine runs
+#     right (it needed 38-41 % when step 22 was made on 12-01 with the bad coils). Step 22 raised the adder 7.84 -> 12.544 % (+4.7). Halving
+#     that: 12.544 -> 10.192 % (26 steps of 0.392), release position about 2.4 % lower, expected hang about 150 rpm lower. Deliberately
+#     half, not the full 4.7: on 12-01 a release position under steady-need gave sags to -187 rpm (worst 609), and the stationary 12-13 releases
+#     already undershoot 52-72 rpm (878 and 899 rpm against 950). Watch the next log for release undershoot below 850.
+set_scalar('pwmidle_dp_adder', '10.192')
+set_scalar('pwmidle_dp_adder_steps', '26.0')    # same byte as the percent (step 24): 26 x 0.392 = 10.192
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
