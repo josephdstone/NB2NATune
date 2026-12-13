@@ -329,6 +329,32 @@ for rpm in fr:                                       # 90 and 100 kPa rows never
         if ve[kh] < ve[kl]: ve[kh] = ve[kl]
 set_array('veTable1', ve)
 
+# 29. VE, full throttle at 80 kPa, 3100-4900 rpm (12-13 drive logs 15:27 and 15:52, 91 octane, MAT 44-72 F, knock retard 0, spark 30-31 deg):
+#     the wideband read 8.6-11.6 AFR against a 12.8-12.9 target, fuel factor (EGO divided out, first 0.5 s after tip-in skipped, pullcheck.py)
+#     0.796 / 0.816 / 0.812 / 0.838 at 3100 / 3700 / 4300 / 4900 rpm in the first log and 0.793 / 0.827 at 3100 / 3700 in the second, i.e.
+#     17-20 % rich in both. Moved by the usual 10 % cap per step (VE x 0.90), not the full amount, so the next pass checks it. Only the
+#     80 kPa row is touched: no other row has a measured pull. Rows 90/100 kPa stay at or above the row under (VE only gets lower here).
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+for rpm in (3100.0, 3700.0, 4300.0, 4900.0):
+    k = fm.index(80.0)*16 + fr.index(rpm); ve[k] = round(ve[k] * 0.90, 1)
+set_array('veTable1', ve)
+
+# 30. VE, light-load cells 25-40 kPa (12-13 drive logs 15:27 and 15:52, tools/veweighted.py: warm CLT > 165 F, no warm-up or accel
+#     enrichment, steady rpm and MAP, wideband lag-shifted, EGO divided out, IQR < 0.08). Since the coils were replaced (12-13) the engine
+#     idles at 31-34 kPa instead of 43-57, and the idle and light-load cells, set while it ran badly, are now 8-25 % rich:
+#     mixture / target 0.904 (30 kPa 900 rpm, weight 3039), 0.913 (35 kPa 900), 0.903 (30 kPa 1200), 0.911 (35 kPa 1200), 0.871-0.919 (30 kPa
+#     2000-3100), 0.855-0.928 (25 kPa 2000-3700), 0.785 (35 kPa 2000), 0.753 (40 kPa 2000). The ECU's EGO was already pulling 4-8 % out
+#     at idle (EGO 92-105). The tool's cap is 8 % per step, so every cell with a factor below 0.92 moves by x 0.92 (30 kPa 2600 moves by its
+#     own 0.919). The 80 kPa 3100 cell is covered by step 29 and left out here. Warm-up enrichment (WUE) is NOT changed: the cold start
+#     measured 0.78-0.84, about what WUE 126-163 % predicts plus these rich cells; the next cold log shows what is left.
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+VE30 = {(25.0, 2000.0): 0.928, (25.0, 2600.0): 0.92, (25.0, 3100.0): 0.92, (25.0, 3700.0): 0.92,
+        (30.0, 900.0): 0.92, (30.0, 1200.0): 0.92, (30.0, 2000.0): 0.92, (30.0, 2600.0): 0.919, (30.0, 3100.0): 0.92,
+        (35.0, 900.0): 0.92, (35.0, 1200.0): 0.92, (35.0, 2000.0): 0.92, (40.0, 2000.0): 0.92}
+for (kpa, rpm), f in VE30.items():
+    k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] * f, 1)
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

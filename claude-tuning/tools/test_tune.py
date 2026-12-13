@@ -469,7 +469,13 @@ if os.path.exists(_pd):
 else:
     check(False, "the 12-02 11:25 drive log is present for the step 27 check")
 # step 28: idle-region VE (rows 45-80 kPa, 700-1200 rpm) from the 12-01 17:03 -> 12-02 16:34 logs, replayed
-vn28 = arr(cn, 'veTable1'); _c28 = [i for i in range(256) if abs(vn28[i] - vn27[i]) > 1e-9]
+vn30 = arr(cn, 'veTable1'); vn29 = vn30[:]
+_s30 = [fm.index(k_)*16 + fr.index(r_) for k_, r_ in ((25.0, 2000.0), (25.0, 2600.0), (25.0, 3100.0), (25.0, 3700.0), (30.0, 900.0), (30.0, 1200.0), (30.0, 2000.0), (30.0, 2600.0), (30.0, 3100.0), (35.0, 900.0), (35.0, 1200.0), (35.0, 2000.0), (40.0, 2000.0))]   # step 30 cells: untouched by steps 28 and 29
+for _i in _s30: vn29[_i] = vn27[_i]
+vn28 = vn29[:]
+_s29 = [fm.index(80.0)*16 + fr.index(r_) for r_ in (3100.0, 3700.0, 4300.0, 4900.0)]   # step 29 cells: step 28's tune has them as in step 27
+for _i in _s29: vn28[_i] = vn27[_i]
+_c28 = [i for i in range(256) if abs(vn28[i] - vn27[i]) > 1e-9]
 check(_c28 and all(vn28[i] >= vn27[i] and vn28[i] <= vn27[i] * 1.2 + 0.06 for i in _c28) and all(fr[i % 16] <= 1200.0 and 45.0 <= fm[i // 16] <= 100.0 for i in _c28), "step 28: %d VE cells changed, all raised (max +20%%), only 700-1200 rpm and 45-100 kPa" % len(_c28))
 check(all(vn28[r*16 + j] >= vn28[(r-1)*16 + j] for j in range(3) for r in (fm.index(60.0), fm.index(70.0), fm.index(80.0), fm.index(90.0), fm.index(100.0))), "step 28: at 700/900/1200 rpm VE no longer falls as load rises from 50 to 100 kPa")
 check(all(vn28[fm.index(50.0)*16 + j] == vn27[fm.index(50.0)*16 + j] for j in (1, 2)) and all(vn28[fm.index(45.0)*16 + j] == vn27[fm.index(45.0)*16 + j] for j in (1, 2)), "step 28: the steady-idle cells (45/50 kPa at 900 and 1200 rpm) are untouched")
@@ -492,6 +498,16 @@ _hi = [(S.median(v[0]), S.median(v[1])) for k, v in _bins.items() if len(v[0]) >
 _st = [(S.median(v[0]), S.median(v[1])) for k, v in _bins.items() if len(v[0]) >= 8 and k[1] in (45, 50) and k[0] in (1000, 1150)]
 check(len(_hi) >= 4 and all(0.96 <= b <= 1.08 for a, b in _hi) and all(b < a for a, b in _hi), "step 28: every high-load idle-region bin (55+ kPa, 850-1150 rpm) replays leaner-error down, inside 0.96-1.08")
 check(len(_st) >= 3 and all(abs(b - a) < 0.005 for a, b in _st), "step 28: steady-idle bins (45/50 kPa, 1000/1150 rpm) replay unchanged")
+# step 29: full-throttle VE at 80 kPa, 3100-4900 rpm, from the 12-13 drive logs (10 % cap)
+_c29 = [i for i in range(256) if abs(vn29[i] - vn28[i]) > 1e-9]
+check(sorted(_c29) == sorted(_s29), "step 29: exactly the four 80 kPa cells at 3100/3700/4300/4900 rpm changed (%d cells)" % len(_c29))
+check(all(abs(vn29[i] / vn28[i] - 0.90) < 0.002 for i in _s29), "step 29: each of those cells is VE x 0.90 (the 10 % cap)")
+check(all(vn29[fm.index(90.0)*16 + j] >= vn29[fm.index(80.0)*16 + j] and vn29[fm.index(100.0)*16 + j] >= vn29[fm.index(90.0)*16 + j] for j in range(16)), "step 29: rows 90 and 100 kPa never below the row under, at every rpm")
+# step 30: light-load VE (25-40 kPa) lowered by at most 8 % from the 12-13 drive logs (veweighted.py)
+_c30 = [i for i in range(256) if abs(vn30[i] - vn29[i]) > 1e-9]
+check(sorted(_c30) == sorted(_s30), "step 30: exactly the 13 light-load cells (25-40 kPa) changed (%d cells)" % len(_c30))
+check(all(0.915 <= vn30[i] / vn29[i] <= 0.93 for i in _s30), "step 30: each of those cells is lowered by 7-8.5 % (the 8 % cap)")
+check(all(fm[i // 16] <= 40.0 for i in _c30), "step 30: nothing at 45 kPa or above changed (idle-rebound cells from step 28 are untouched)")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
