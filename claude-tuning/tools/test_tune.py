@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -375,9 +375,9 @@ if os.path.exists(_p):
     _low = [min(_r[_k] for _k in range(_i, _i + 45)) for _i in _rel]
     _v = S.median(_pw[_i+3] for _i in _rel)
     _stdy = S.median(_pw[_i] for _i in range(60, len(_t)) if _tp[_i] < 1 and 930 < _r[_i] < 1010 and _it[_i] > 0)
-    _new = _v - 7.840 + float(cn['pwmidle_dp_adder'][1])
+    _new = _v - 7.840 + 12.544   # step 22 as made on 12-01 (bad coils); steps 32 and 34 later lowered the adder
     print("   step 22: %d releases, lowest rpm median %.0f (worst %.0f), valve at release %.1f%% vs steady idle %.1f%% -> %.1f%% with dashpot %.2f%%" % (len(_rel), S.median(_low), min(_low), _v, _stdy, _new, float(cn['pwmidle_dp_adder'][1])))
-    check(len(_rel) >= 5 and min(_low) < 900 and _stdy <= _new <= _stdy + 5 and abs(float(cn['pwmidle_dp_adder'][1]) / 0.392 - round(float(cn['pwmidle_dp_adder'][1]) / 0.392)) < 1e-6, "step 22: the 16:57 releases sagged (lowest %.0f rpm); the new dashpot puts the release valve at %.1f%%, between the steady idle need and +5%%, in whole ECU steps" % (min(_low), _new))
+    check(len(_rel) >= 5 and min(_low) < 900 and _stdy <= _new <= _stdy + 5 and abs(12.544 / 0.392 - round(12.544 / 0.392)) < 1e-6, "step 22: the 16:57 releases sagged (lowest %.0f rpm); the new dashpot puts the release valve at %.1f%%, between the steady idle need and +5%%, in whole ECU steps" % (min(_low), _new))
 else:
     check(False, "the 12-01 16:57 log is present for the step 22 check")
 # step 23: softer idle timing assist
@@ -402,7 +402,7 @@ check(abs(_dp - _dps * 0.392) < 0.01, "step 24: dashpot %% (%.3f) and its steps 
 _iv = [float(x) for x in cn['pwmidle_cl_initialvalues_duties'][1].split()]; _ivs = [float(x) for x in cn['pwmidle_cl_initialvalues_steps'][1].split()]
 check(all(abs(a - b * 0.392) < 0.01 for a, b in zip(_iv, _ivs)), "step 24: the 25 idle initial values agree between % and steps versions")
 # replay: release duty minus steady idle duty with the dashpot now loaded (car ran 8 steps = 3.136 %)
-_gain = _dp - 8 * 0.392
+_gain = 12.544 - 8 * 0.392   # step 22's 12-01 evidence (bad coils), not the later steps 32 and 34
 _pred = []
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-12-01_1[67]*.mlg'))) if LOGS else []:
     _L = mlglib.load(_f); _c = lambda q: mlglib.col(_L, q)
@@ -520,7 +520,10 @@ check(all(0.89 <= vn31[i] / vn30[i] <= 0.935 for i in _s31), "step 31: each of t
 check(all(vn31[fm.index(90.0)*16 + j] >= vn31[fm.index(80.0)*16 + j] and vn31[fm.index(100.0)*16 + j] >= vn31[fm.index(90.0)*16 + j] for j in range(16)), "step 31: rows 90 and 100 kPa never below the row under, at every rpm")
 # step 32: dashpot adder 12.544 -> 10.192 (26 steps of 0.392); step 22 had set 12.544
 _dp = float(cn['pwmidle_dp_adder'][1])
-check(abs(_dp - 10.192) < 1e-6 and abs(_dp / 0.392 - round(_dp / 0.392)) < 1e-3 and _dp <= 20.0, "step 32: pwmidle_dp_adder is %.3f %% (26 steps of 0.392, under the INI limit 20 %%)" % _dp)
+check(abs(_dp - 7.84) < 1e-6 and abs(_dp / 0.392 - round(_dp / 0.392)) < 1e-3 and _dp <= 20.0, "steps 32 and 34: pwmidle_dp_adder ends at %.3f %% (20 steps of 0.392, under the INI limit 20 %%)" % _dp)
+_cd, _cs = [float(v_) for v_ in cn['pwmidle_crank_dutyorsteps_duty'][1].split()], [float(v_) for v_ in cn['pwmidle_crank_dutyorsteps_steps'][1].split()]
+_ho, _hs = [float(v_) for v_ in co['pwmidle_crank_dutyorsteps_duty'][1].split()], [float(v_) for v_ in co['pwmidle_crank_dutyorsteps_steps'][1].split()]
+check(_cd[:2] == _ho[:2] and _cs[:2] == _hs[:2] and all(abs(a_ / 0.392 - b_) < 1e-6 for a_, b_ in zip(_cd, _cs)) and _cd[2] < _ho[2] and _cd[3] < _ho[3] and _cd[2] > _cd[3], "step 34: cranking valve duty %s (steps %s): only the 170 and 220 F bins lowered, duty and steps the same byte, still falling with CLT" % (_cd, _cs))
 # step 33: the four idle cells of step 30 (30 and 35 kPa x 900 and 1200 rpm) are back at their 12-02h values
 check(all(abs(vn33[i] - vn29[i]) < 1e-9 for i in _s33), "step 33: the 30/35 kPa x 900/1200 rpm idle cells are back at their pre-step-30 values (%s)" % ", ".join("%.1f" % vn33[i] for i in _s33))
 check(all(vn33[i] < vn29[i] for i in _s30 if i not in _s33) and len([i for i in _s30 if i not in _s33]) == 9, "step 33: the other nine step-30 cells stay lowered")

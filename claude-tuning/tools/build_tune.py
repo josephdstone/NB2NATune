@@ -397,6 +397,22 @@ for kpa, rpm in ((30.0, 900.0), (30.0, 1200.0), (35.0, 900.0), (35.0, 1200.0)):
     k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] / 0.92, 1)
 set_array('veTable1', ve)
 
+# 34. Start flare and the roll-to-stop idle hang (Joe 12-13 16:44: "start was still a bit off and idle after stop is still high").
+#     16:44 log, step-33 tune, three hot starts (CLT 185-190 F): rpm peaks 1423 / 1572 / 1805, 1420-1528 rpm at 2 s, 1177-1257 at 4 s, then
+#     1075-1080 at 8 s and about 990-1000 at 12 s; the 12-02h hot start (15:52) peaked 1373. The idle valve is at 49-50 % at the fire and
+#     falls to 36-37 % over 8 s while steady warm idle needs 33-34 %, and the MAP falls to 25-27 kPa in the flare, which is also where the
+#     4-7 s lean hump (AFR/target 1.08-1.10) sits. About 55 rpm per valve %. (a) Cranking valve duty at the 170 and 220 F bins lowered by
+#     about 4 points (47.824 -> 43.904 and 41.944 -> 38.024, steps 122 -> 112 and 107 -> 97; at 186 F the valve starts about 3.9 points
+#     lower, flare about 200 rpm lower). Only the two hot bins; the cold bins are untouched. (b) Dashpot adder 10.192 -> 7.84 % (20 steps),
+#     the value from before step 22: step 32 moved the release position from 43 to about 40 %, the 16:44 log still shows 40-44 % at the
+#     roll-to-stop onsets and 1300-1450 rpm held until the idle state starts below 4.9 mph; steady need is 33-36 %. 7.84 puts the release
+#     about 4-5 points above the steady need instead of 7-8. Step 22's 12-01 reasoning (release 36.1 vs a steady need of 38.4) was made with the
+#     bad coils; with the engine right the steady need is 33-36 %. Check next log: idle undershoot at releases (under 850 rpm is too far).
+set_array('pwmidle_crank_dutyorsteps_duty', [62.72, 54.88, 43.904, 38.024])
+set_array('pwmidle_crank_dutyorsteps_steps', [160.0, 140.0, 112.0, 97.0])
+set_scalar('pwmidle_dp_adder', '7.84')
+set_scalar('pwmidle_dp_adder_steps', '20.0')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
