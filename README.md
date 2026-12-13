@@ -1,6 +1,6 @@
 # NB2NATune
 
-Tuning project for Joe's 2002 Mazda Miata (NB2, 1.8 BP-Z3 with VVT) on an AMP EFI MS3 Pro plug-and-play ECU
+Tuning project for 2002 Mazda Miata (NB2, 1.8 BP-Z3 with VVT) on an AMP EFI MS3 Pro plug-and-play ECU
 (MSPNP Pro MM0105, firmware MS3 1.6.1, signature "MS3 Format 0592.13P"), at about 6,000 ft.
 
 All files for this project are kept in this repository. The layout mirrors the TunerStudio project folder, so
