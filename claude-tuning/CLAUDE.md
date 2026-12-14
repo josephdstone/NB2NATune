@@ -112,6 +112,8 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 39 | `veTable1` rows 30-70 kPa (42 cells) | 0.2-15 % lower, mostly 30-35 kPa x 900-3100 rpm | The owner's VE Analyze run 12-14 11:25 (msq saved 11:37:56, only veTable1 differs from 14c, 68 cells). Took 30-70 kPa rows; left out 15/25 kPa (coast), 80 and 90 kPa rows (WOT, no knock monitoring). Matches my steady-state rich finding and EGO 97-100 % in the 11:25 log. 11:25 log: 3 starts PASS incl. restarts 3 s and 20 s after shutdown. 14d file. |
 | 40 | `advanceTable1` 23 cells (80 kPa row all rpm; 70/75 kPa rows 2600 rpm up), `matTemps`, `matRetard` | those cells back to the AMP base value (never raised); MAT retard 0/1/2/3/4/6 deg at 110/130/150/170/190/210 F (was 0/0/2/4/6/8 at 160-260 F) | The owner 12-14: ensure timing is set for 91 octane. Steps 21/26 put the full-throttle row 0.2-2.0 deg above AMP with ear-only checking; knock input off. 14e. |
 | 41 | `pwmidle_cl_opts_initval_clt` | "Use MAT" -> "Use CLT" | EXPERIMENT for B5: coast valve 43-47 % vs 24 % at a stop, tracking MAT 40-65 F (hot engine reading cold-air rows). 14f. Revert to "Use MAT" if starts get worse. |
+| 42 | `altcrank` | "Alternate events" -> "Every event" | Start test A (B2). Same total cranking fuel (ECU halves the pulse), cranking only. Tune `14g`. `crankingRPM` stays 400 (step 36; lowering it caused the B1 deaths) |
+| 43 | `feature7_batchcrank` | On -> Off (only in tune `14h`, build with env NB2_BATCH_OFF=1) | Start test B (B2): sequential injection from the first crank, targets the handover where the 0.3 s plateau starts. Includes step 42. Revert: On |
 
 ## Measured state after the changes (11-28 evening)
 

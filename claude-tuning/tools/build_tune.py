@@ -571,6 +571,19 @@ set_array('matRetard', [0.0, 1.0, 2.0, 3.0, 4.0, 6.0])
 #     restart with less valve air; check startcheck S2/S3 on every start. Revert: set the option back to "Use MAT".
 set_scalar('pwmidle_cl_opts_initval_clt', '"Use CLT"')
 
+# 42. Cranking fuel on every tach event instead of every other event (`altcrank`; AMP default "Alternate events"). START TEST A (the owner 12-14).
+#     Alternate events fires all four injectors together every 360 deg with double the pulse width; "Every event" fires every 180 deg with the normal width,
+#     the ECU halves the pulse itself (INI help text), so total cranking fuel is the same and `crankPctTable` is NOT changed. Affects cranking only, so it
+#     cannot by itself change the 0.3 s plateau after the switch to run; it is a safe, small test. Revert: "Alternate events".
+set_scalar('altcrank', '"Every event"')
+
+# 43. OPTIONAL (env NB2_BATCH_OFF=1): no batch-fire during cranking, so injection is sequential from the first crank. START TEST B.
+#     Targets the injection handover at the switch to run, where the 0.2-0.4 s rpm plateau starts (every logged start 12-14, no sync loss).
+#     Risk: slower/harder start before cam sync is found (up to one engine cycle), worst when cold. Revert: batchcrank "On".
+import os
+if os.environ.get('NB2_BATCH_OFF') == '1':
+    set_scalar('feature7_batchcrank', '"Off"')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

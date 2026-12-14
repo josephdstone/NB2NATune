@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'altcrank'] + (['feature7_batchcrank'] if cn['feature7_batchcrank'][1].strip() != co['feature7_batchcrank'][1].strip() else []))
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -595,6 +595,10 @@ check(_mt == sorted(_mt) and _mr == sorted(_mr) and _mr[0] == 0.0 and _mr[-1] <=
 # step 41: idle initial-value table by coolant
 check(cn['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use CLT"' and co['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use MAT"', "step 41: pwmidle_cl_opts_initval_clt %s -> %s" % (co['pwmidle_cl_opts_initval_clt'][1].strip(), cn['pwmidle_cl_opts_initval_clt'][1].strip()))
 check(cn['pwmidle_cl_initialvalues_duties'][1] == co['pwmidle_cl_initialvalues_duties'][1], "step 41: the initial-value table itself is unchanged")
+# step 42/43: cranking injection options
+check(cn['altcrank'][1].strip() == '"Every event"' and co['altcrank'][1].strip() == '"Alternate events"', "step 42: altcrank %s -> %s" % (co['altcrank'][1].strip(), cn['altcrank'][1].strip()))
+check([float(v) for v in cn['crankPctTable'][1].split()] == [386.0,361.0,325.0,280.0,235.0,201.0,177.0,154.0,135.0,125.0] and float(cn['crankingRPM'][1]) == 400.0, "step 42: crankPctTable unchanged and crankingRPM still 400 (step 36)")
+check(cn['feature7_batchcrank'][1].strip() in ('"On"', '"Off"'), "step 43: feature7_batchcrank = %s (Off only in the B variant)" % cn['feature7_batchcrank'][1].strip())
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
