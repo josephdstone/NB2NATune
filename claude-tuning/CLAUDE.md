@@ -411,3 +411,6 @@ Source: Joe's Track Dog Racing (TDR) Rotrex 99-05 instruction set (intro, pump, 
 - AFR in the first 2 s is 0.66-0.79 of target in every hot start; the wideband reads 18 (invalid) until about 0.9 s.
 - Open: the 0.3 s plateau is unexplained. Candidate not tested: sequential-injection handover after batch-fire cranking (`feature7_batchcrank` On, AMP default), and `crankingRPM` 300 (AMP base 400). No stock-ECU log exists to compare. Needed: a composite/tooth log captured from the first crank through 2 s of a start.
 - **12-14 root-cause lead (step 36):** `crankingRPM` 300 (AMP 400; Joe's 11-28 source had 300, `backUp.msq` 250) switches the ECU to run mode on the first fire. Failed hot starts (16:14) switched at 388 and 376 rpm, then the rpm fell to 257-263 and the engine died. Check the next logs: first-run rpm, any DIED start, and the time from the first fire to 1000 rpm. If a start still stalls, look at rpm in the 0.5 s after the switch.
+
+## Bug flow (Joe 12-14)
+Bugs are tracked in `claude-tuning/BUGS.md` and worked strictly by priority (P0 stalls/no-start/damage, P1, P2, P3). No P2/P3 tuning step while a P0/P1 is open. Every new tune must pass `python3 tools/startcheck.py LOGS...` (3 hot starts + 1 cold) before the car is driven; update BUGS.md every turn a symptom is reported or a log is analysed.
