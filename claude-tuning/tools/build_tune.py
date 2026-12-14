@@ -457,6 +457,17 @@ for rpm in (1200.0, 1400.0):
         if ve[kh] < ve[kl]: ve[kh] = ve[kl]
 set_array('veTable1', ve)
 
+# 38. Hot cranking valve position lowered 5 points more (Joe 12-14 11:02: "closer, but not there yet. Also the IACV seems to be making a high pitch
+#     sound after startup for a few seconds"). 11:02 log (tune 14b, CLT 157 F): the valve starts at 50 % and takes 14 s to come down to 26 % while
+#     rpm sits 640 above target at 2.6 s (1590 vs 1169 target) and 420 above at 4.7 s; duty is above 40 % for the first 6.7 s, above 33 % for 8.7 s.
+#     That is the window of the sound. 10:45 log: same, hot flares 1759 and 1774 rpm at CLT 160 and 172 F, over the 1600 gate. Steady warm idle
+#     takes only 22-30 % duty (median per log 22.3-29.8, n=240-4117, CLT 165+, 12-13 and 12-14 logs); step 34 assumed 33-36 %. The IACV sound was
+#     also heard on the stock ECU (12-05 notes), so it follows the valve being wide open, not an MS3 setting. Only the 170 and 220 F bins again:
+#     43.904 -> 38.808 % (112 -> 99 steps) and 38.024 -> 32.928 % (97 -> 84 steps), 13 steps of 0.392 each; at 157 F that is about 4 points lower.
+#     Cold bins untouched. Risk to watch: a hot start that dies at the handover (valve air); check startcheck S2/S3 on every start.
+set_array('pwmidle_crank_dutyorsteps_duty', [62.72, 54.88, 38.808, 32.928])
+set_array('pwmidle_crank_dutyorsteps_steps', [160.0, 140.0, 99.0, 84.0])
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
