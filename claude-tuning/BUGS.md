@@ -49,3 +49,32 @@ Start feel against the stock ECU stays Joe's call; the gate only catches what th
 
 ## Closed
 - Rough start, weak running, A/C near-stall on the stock ECU: both ignition coils replaced 12-13 (Joe).
+
+## Work plan (agreed 12-14: start problem first, then the next bug in this order)
+One bug at a time. A bug moves on only when its exit criteria pass or Joe says to park it. Each phase ends with a commit, a push and BUGS.md updated.
+
+### Phase 1: start problem (B1, then B2, then B3)
+1. **B1 verify (tune 14a, step 36).** Joe loads `NB2_tune_2026-12-14a_steps14-36.msq` and logs: 3 hot starts (one restarted within 2 min of shutdown), 1 cold start, 5 consecutive hot starts in total to close. Claude runs `tools/startcheck.py` and `tools/starts.py` on the logs and reports pass/fail per start. Fail = analyse the rpm in the 0.5 s after the switch to run, fix, repeat. Pass = B1 closed.
+2. **B2 start hesitation (the 0.3 s plateau after the fire).** Needs one composite/tooth log from the first crank through 2 s of a hot start (TunerStudio tooth logger armed before key-on). Claude checks sync, per-tooth rpm and misfires through the handover, then picks the cause (candidates: injection handover after batch-fire cranking, spark held at 12 deg, dwell cut at the switch) and builds one step. Joe judges the feel against the stock ECU. Exit: B2 criteria met and Joe confirms.
+3. **B3 cranking speed (165-196 rpm, about 10 V).** Joe does the voltage-drop test on the battery positive and ground cranking paths with a meter (phone video), and a charged-battery crank. Claude logs the result and compares cranking rpm. Exit: >= 200 rpm and >= 10.5 V.
+
+### Phase 2: timing safety (B10, then B4)
+4. **B10 timing mark.** Joe re-checks TDC against the pulley mark and says which way the mark is off (dot past or before the zero tick at piston TDC). Claude sets `triggerOffset` from that using the parked files (`tools/build_offset.py`), re-checks idle and WOT spark, and records it. Exit: real timing = displayed timing.
+5. **B4 knock monitoring.** Claude looks up AMP MM0105 documentation for the stock knock-sensor input; if it cannot be used, Joe fits detonation cans or a listening setup. Exit: knock input live and read in a pull. No spark increase before this is closed.
+
+### Phase 3: drivability (B11, then B5, B6, B7)
+6. **B11 rich VE cells from the bad-coil logs.** Claude replays veweighted and pullcheck on the newest logs, trims the worst cells first (40 kPa 2000 rpm, 35 kPa 2000, 70/80 kPa 3100, 70 kPa 3700-4300), 8 % cap per step, idle cells untouched. Joe supplies steady cruise and the long 3rd-gear pull logs. Exit: steady factor 0.97-1.03.
+7. **B5 idle hang with the clutch in.** Joe does 3 roll-to-stops with the clutch in and notes the clutch times. Exit: idle within 100 rpm of target within 3 s, never under 850.
+8. **B6 start flare and 4-7 s lean hump.** Judged from the Phase 1 start logs, no extra drive. Exit: flare under 1600 and 4-7 s mixture within +-5 %.
+9. **B7 A/C at idle.** One log with A/C on and off at idle. Exit: no dip under 850.
+
+### Phase 4: polish and future (B12, B13, B8, B9)
+10. **B12 VE smoothing** after the pulls in step 6 (rows rise or stay level with load; 7000-7500 rpm cells).
+11. **B13 ASE at 100 F** only if the logs show lean at 7-10 s there.
+12. **B8 WOT mixture** confirmed on the same pulls (12.7-12.9 AFR).
+13. **B9 parked work:** 97-octane tune and supercharger prep, only when B1-B4 and B10 are closed.
+
+### Rules while the plan runs
+- No tuning step for a later phase while an earlier phase has an open bug, unless Joe says so.
+- Every new tune file passes `tools/test_tune.py` and the start gate before the car is driven.
+- Fuel pressure is ruled out; do not suggest it.
