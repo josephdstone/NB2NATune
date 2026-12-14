@@ -427,6 +427,16 @@ for kpa in (60.0, 70.0, 80.0):
     k = fm.index(kpa)*16 + fr.index(700.0); ve[k] = round(ve[k] * 0.85, 1)
 set_array('veTable1', ve)
 
+# 36. crankingRPM 300 -> 400 (AMP's own base value; the 11-28 source had 300). Joe 12-13: "treat the start issue as a bug". Every start in
+#     all logs 11-22..12-13 (150 cranks): the ECU leaves cranking mode at the first sample over crankingRPM, i.e. on the first fire. After the
+#     coil fix the only two starts that died (16:14, CLT 186 and 185 F, 40.8 s and 48.3 s) left cranking at 388 and 376 rpm, a single weak
+#     fire that did not hold: the ECU dropped to ASE (PW 10.1 -> 8.8 ms, dwell 9.3 -> 4.5 ms, spark 10 -> 12), rpm fell to 257-263 and the engine
+#     died (lost sync 31). Every start that left cranking at 420 rpm or more (all hot starts since, 40 of them) held. Also died at a first
+#     rpm under 400: 11-29 11:09 (354), 12-02 12:08 (368); lived under 400: seven (312-394), all with a rise to 400+ within 0.2 s. With 400 the
+#     ECU stays on the full cranking pulse, dwell and 10 deg spark until the engine really passes 400 rpm, and falls back to them if it dips.
+#     Idle (950) is far above 400, so nothing changes once running; a start that was fine rises through 400 about 0.05 s later.
+set_scalar('crankingRPM', '400.0')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
