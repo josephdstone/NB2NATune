@@ -425,3 +425,6 @@ Bugs are tracked in `claude-tuning/BUGS.md` and worked strictly by priority (P0 
 
 ### 12-14 14:54.05 drive log (tune 14d, 2325 s)
 Start at CLT 85 F passes the start gate (fire 0.80 s, first 479). Lost sync 0 all log, rpm max 7035 (rev limit hit once, spark 22 at 549 s). WOT (TPS>90, 80 kPa): steady AFR 12.5-12.9 across 2500-6000 rpm, 12.3 at 6500; pullcheck factors 0.97-1.00 for the 80 kPa row (so the unchanged 80 kPa row, incl. the 76.3 dip at 3100, is right). Spark 30-33 deg at WOT. Knock still unmonitored (B4). Joe's WOT pulls ran on 91 octane with no knock monitoring.
+
+### 12-14 later autotune export (CurrentTune.msq, 121 VE cells differ from 14d): REJECTED
+Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -22.7 % at 2000 and -14.5 % at 2600 (would run WOT about 15 % lean), 25 kPa x 4900 -27.9 %. The 14:54 log replayed against 14d gives steady-state factors 0.95-1.035 (35x2000 0.990, 80x2600 1.000, 80x3100 1.001), so 14d is already right there. Likely cause: VE Analyze reading tip-in/pull-start transients (wideband 9-11 AFR for ~1 s) as rich. Do not build a step from it; tell Joe to reload 14d and tighten or stop the live autotune.
