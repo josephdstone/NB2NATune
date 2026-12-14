@@ -41,13 +41,13 @@ Start feel against the stock ECU stays Joe's call; the gate only catches what th
 | B6 | P2 | Fix built (steps 33-34) | Start flare high (1400-1800 rpm) and lean at 4-7 s | 16:44: peaks 1423/1572/1805, hump 1.08-1.10; 17:20: peak 1526, hump 1.05-1.08 | cranking valve lowered at hot bins | Flare under 1600 and 4-7 s mixture within +-5 % |
 | B7 | P2 | Open | A/C on at idle not re-checked on the MS3 | stock ECU nearly stalled with A/C | Next log with A/C on and off at idle | No dip under 850 rpm |
 | B8 | P3 | Fix built (steps 29-31) | WOT mixture 7-20 % rich | pullcheck 12-13 | VE trims | Pull log: 12.7-12.9 AFR, fuel factor 0.97-1.03 |
-| B10 | P1 | Open | Real spark timing may differ from the displayed value by up to 6 deg (pulley mark off 6 deg from true TDC, direction never confirmed by Joe; the timing-light check used the same mark) | CLAUDE.md 12-02 notes; displayed WOT spark 31-33 deg at 80 kPa on 91 octane with knock input disabled | Confirm the direction with a TDC check, then set `triggerOffset` (4 or 16 files exist, parked). Ties to B4 | Real = displayed timing confirmed; knock monitored |
 | B11 | P2 | Open | VE cells raised from the bad-coil logs (steps 27-28) are rich now: 60-100 kPa rows at 700-2600 rpm, and 70 kPa at 2000-4300 rpm (+19 to +29 % vs source, never re-measured). Steady 12-13 data (veweighted): 40 kPa 2000 rpm 0.76, 35 kPa 2000 0.82, 70 kPa 3100 0.83, 80 kPa 3100 0.83, 25-30 kPa 3100 0.85-0.87 of target after EGO | veweighted on 12-13 15:27, 15:52, 16:14 | Rich trims, capped 8 % per step, after B1-B4 close. Idle cells (30/35 kPa x 900/1200) stay (step 33) | Steady factor 0.97-1.03 per cell |
 | B12 | P3 | Open | VE table roughness at 80 kPa: 3100 and 3700 rpm lower than the 70 kPa row by 8-14 %; 7000-7500 rpm cells (89.9/89.0/87.6) higher than 6500 (82.9) and never measured | audit 12-14 | Smooth after the next WOT pulls (rich side, no lean risk) | Rows rise or stay level with load |
 | B13 | P3 | Open | ASE at 100 F: 270 cycles between 500 (75 F) and 330 (125 F); percent dips 35 -> 38 -> 28 across 100-175 F | audit 12-14; starts at 88-121 F measured 0.93-1.00 of target at 0-7 s, 1.04-1.08 lean at 7-10 s | Raise the 100 F count toward 330 only with evidence of lean at 100 F | 7-10 s within +-5 % |
 | B9 | P3 | Parked | 97-octane tune, supercharger prep (700 cc injectors, leak-down) | -- | After B1-B4 closed | -- |
 
 ## Closed
+- B10 (P1) timing mark 6 deg: Joe did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.
 - Rough start, weak running, A/C near-stall on the stock ECU: both ignition coils replaced 12-13 (Joe).
 
 ## Work plan (agreed 12-14: start problem first, then the next bug in this order)
@@ -58,8 +58,8 @@ One bug at a time. A bug moves on only when its exit criteria pass or Joe says t
 2. **B2 start hesitation (the 0.3 s plateau after the fire).** Needs one composite/tooth log from the first crank through 2 s of a hot start (TunerStudio tooth logger armed before key-on). Claude checks sync, per-tooth rpm and misfires through the handover, then picks the cause (candidates: injection handover after batch-fire cranking, spark held at 12 deg, dwell cut at the switch) and builds one step. Joe judges the feel against the stock ECU. Exit: B2 criteria met and Joe confirms.
 3. **B3 cranking speed (165-196 rpm, about 10 V).** Joe does the voltage-drop test on the battery positive and ground cranking paths with a meter (phone video), and a charged-battery crank. Claude logs the result and compares cranking rpm. Exit: >= 200 rpm and >= 10.5 V.
 
-### Phase 2: timing safety (B10, then B4)
-4. **B10 timing mark.** Joe re-checks TDC against the pulley mark and says which way the mark is off (dot past or before the zero tick at piston TDC). Claude sets `triggerOffset` from that using the parked files (`tools/build_offset.py`), re-checks idle and WOT spark, and records it. Exit: real timing = displayed timing.
+### Phase 2: timing safety (B4; B10 closed 12-14)
+4. ~~B10 timing mark~~ closed 12-14 (Joe checked TDC; offset stays 10).
 5. **B4 knock monitoring.** Claude looks up AMP MM0105 documentation for the stock knock-sensor input; if it cannot be used, Joe fits detonation cans or a listening setup. Exit: knock input live and read in a pull. No spark increase before this is closed.
 
 ### Phase 3: drivability (B11, then B5, B6, B7)
@@ -72,7 +72,7 @@ One bug at a time. A bug moves on only when its exit criteria pass or Joe says t
 10. **B12 VE smoothing** after the pulls in step 6 (rows rise or stay level with load; 7000-7500 rpm cells).
 11. **B13 ASE at 100 F** only if the logs show lean at 7-10 s there.
 12. **B8 WOT mixture** confirmed on the same pulls (12.7-12.9 AFR).
-13. **B9 parked work:** 97-octane tune and supercharger prep, only when B1-B4 and B10 are closed.
+13. **B9 parked work:** 97-octane tune and supercharger prep, only when B1-B4 are closed.
 
 ### Rules while the plan runs
 - No tuning step for a later phase while an earlier phase has an open bug, unless Joe says so.

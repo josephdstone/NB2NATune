@@ -414,3 +414,5 @@ Source: Joe's Track Dog Racing (TDR) Rotrex 99-05 instruction set (intro, pump, 
 
 ## Bug flow (Joe 12-14)
 Bugs are tracked in `claude-tuning/BUGS.md` and worked strictly by priority (P0 stalls/no-start/damage, P1, P2, P3). No P2/P3 tuning step while a P0/P1 is open. Every new tune must pass `python3 tools/startcheck.py LOGS...` (3 hot starts + 1 cold) before the car is driven; update BUGS.md every turn a symptom is reported or a log is analysed.
+
+- 12-14 Joe: TDC checked, timing is good, ignore the 6 deg pulley-mark report. `triggerOffset` 10 stays; the 4/16 offset files are obsolete.
