@@ -27,3 +27,10 @@ Current best tune: `NB2_tune_2026-12-14d_steps14-39.msq`. Candidates built from 
 
 ## Not to do
 No new VE from autotune without the diff tool; no timing above the AMP base without knock monitoring; no change to fuel pressure, coils, TDC (ruled out).
+
+## VVT review (12-14, added)
+- **Tracking is good:** cam error median 0, steady-target error sd 0.36 deg, p90 under 2.5 deg at 2000-5000 rpm in the 14:54 log; three fast tip-ins overshoot about 5 deg (30-31 vs 25-26). Calibration (`vvt_min_ang1` 264.6, `vvt_max_ang1` 310.1) reads correctly (rest angle 0).
+- **Mixture vs cam movement fixed:** steady-throttle mixture factor 0.96-1.00 across cam rates (was 13-14 % lean on 12-01); step 17 (`vvt_opt5_add1` Off) stays.
+- **Targets are AMP's** except the 1600 rpm column (step 3b). WOT target 26.6 deg at 2500 rpm falling to 11 at 5500 and 0 at 6000. No evidence here to change it: improving it needs controlled same-gear pull A/B, after knock monitoring (more intake advance raises cylinder pressure at low rpm).
+- **New finding B15:** after most starts the cam swings 28-42 deg above target at +1-1.5 s, while rpm flares. Not seen on the two starts made within 3 s of key-on or shutdown. `vvt_startdelay` is 10 s but does not hold the cam off when the key was on 20+ s earlier (the logger-armed procedure). Test with normal key-straight-to-start starts before changing anything.
+- Left as is: `vvt_hold_duty` 37.6 (intake hold off, duty median 40-45 % ok), PID 50/10/25 at 40 ms, 383 Hz, `vvt_minclt` -40 (AMP).
