@@ -522,6 +522,55 @@ for kpa, rpm, old, new in (
     ve[k] = new
 set_array('veTable1', ve)
 
+# 40. Spark timing for 91 octane (the owner 12-14: "ensure timing is set for 91 octane"). Knock monitoring is still off (`knk_option`
+#     Disabled, B4), so nothing above the AMP base calibration is proven at full throttle. Steps 21/26 (12-01, ear only, "advance where possible")
+#     put the 80 kPa row (full throttle at 6,000 ft) 0.2-2.0 deg above AMP and the 70/75 kPa rows above 2600 rpm up to 0.5 deg above AMP.
+#     Those cells go back to the AMP base value (only where they are above it; nothing is raised). The 40-75 kPa low-rpm drivability advance
+#     of steps 18/19/21 stays (light to moderate load, 950-2000 rpm, tested by the owner). Also a heat guard: MAT retard starts at 200 F in the
+#     AMP/source table, which never acts for a naturally aspirated car on a hot day; now 0/1/2/3/4/6 deg at 110/130/150/170/190/210 F air
+#     (the December logs never exceed 66 F MAT, so winter running is unchanged). 97 octane stays parked.
+ad = get_array('advanceTable1'); sm = get_array('smap_table1'); sr = get_array('srpm_table1')
+for kpa, rpm, old, new in (
+    (70.0, 2600.0, 31.8, 31.4),
+    (70.0, 3100.0, 31.9, 31.4),
+    (70.0, 3700.0, 32.2, 31.9),
+    (70.0, 4300.0, 32.6, 32.4),
+    (70.0, 4900.0, 32.9, 32.8),
+    (75.0, 2600.0, 31.3, 30.7),
+    (75.0, 3100.0, 31.4, 30.6),
+    (75.0, 3700.0, 31.7, 31.2),
+    (75.0, 4300.0, 32.1, 31.8),
+    (80.0, 1200.0, 14.6, 13.6),
+    (80.0, 1500.0, 17.5, 16.5),
+    (80.0, 2000.0, 23.1, 22.1),
+    (80.0, 2600.0, 30.8, 28.8),
+    (80.0, 3100.0, 30.9, 28.9),
+    (80.0, 3700.0, 31.2, 29.6),
+    (80.0, 4300.0, 31.6, 30.2),
+    (80.0, 4900.0, 31.9, 31.0),
+    (80.0, 5400.0, 32.6, 32.4),
+    (80.0, 6000.0, 32.7, 32.6),
+    (80.0, 6500.0, 32.7, 32.6),
+    (80.0, 7000.0, 32.8, 32.6),
+    (80.0, 7200.0, 32.8, 32.6),
+    (80.0, 7500.0, 32.9, 32.7)):
+    k = sm.index(kpa)*16 + sr.index(rpm)
+    assert abs(ad[k] - old) < 1e-9, (kpa, rpm, ad[k], old)
+    ad[k] = new
+set_array('advanceTable1', ad)
+set_array('matTemps', [110.0, 130.0, 150.0, 170.0, 190.0, 210.0])
+set_array('matRetard', [0.0, 1.0, 2.0, 3.0, 4.0, 6.0])
+
+# 41. Idle initial-value table looked up by coolant, not intake air (EXPERIMENT for B5, the idle that stays high until the car stops; the owner 12-14).
+#     12-14 14:54 log (tune 14d): with the throttle closed and the car above 6 mph the idle valve sits at 43-47 % (median 46.6, n=11,591) against
+#     24 % at a stop, about 55 rpm per % = 1,200 rpm of extra air, and falls only once the idle state starts below 4.9 mph. That coast duty
+#     tracks intake air temperature: 47.4 % at MAT 40-45 F, 46.6 at 45-50, 45.1 at 50-55, 43.9 at 55-60, 43.1 at 60-65 F (CLT 160-198 F all along).
+#     The table is `pwmidle_cl_initialvalues_duties` (AMP default option "Use MAT", axis 20/50/80/110/140 F): December air of 40-66 F picks the
+#     cold-engine rows for a hot engine. "Use CLT" makes a warm engine use the warm (140 F) row: 18.4 / 23.1 / 29.0 / 33.7 / 38.0 % at 800-1300 rpm,
+#     matching the 24 % steady idle need. Table values are untouched. Cold starts are unchanged (air and coolant agree). Risk: a hot start or
+#     restart with less valve air; check startcheck S2/S3 on every start. Revert: set the option back to "Use MAT".
+set_scalar('pwmidle_cl_opts_initval_clt', '"Use CLT"')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

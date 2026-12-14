@@ -65,3 +65,6 @@ Confirm each name and range in `..\projectCfg\mainController.ini` before you cha
 - The 306 Hz idle-valve hum is the PWM frequency. The owner chose to keep it.
 
 All changes go through `tune-change`.
+
+## Idle initial-value table lookup (found 12-14)
+`pwmidle_cl_opts_initval_clt` chooses whether the idle initial-value table is looked up by MAT (AMP default) or CLT. With MAT in cold weather a hot engine reads the cold-engine rows and the valve sits at 43-47 % while coasting (24 % needed at idle). Check this before blaming the dashpot adder. Step 41 / tune 14f tests "Use CLT".

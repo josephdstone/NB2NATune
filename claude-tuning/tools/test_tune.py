@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM'])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt'])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -57,6 +57,8 @@ for k in expected:
     a, body = cn[k]; line = ini_line(k)
     if k == 'afrTable1':   # the INI defines afrTable1 twice (Lambda and AFR display); use the AFR one
         line = [l for l in re.findall(r'^\s*afrTable1\s*=\s*(.*)$', ini, re.M) if '"AFR"' in l][0]
+    if k == 'matTemps':   # the INI defines matTemps twice (Celsius and Fahrenheit); the tune is in Fahrenheit
+        line = [l for l in re.findall(r'^\s*matTemps\s*=\s*(.*)$', ini, re.M) if '\xb0F' in l or '\xc2\xb0F' in l or '\ufffdF' in l][0]
     if body.strip().startswith('"'):
         opt = body.strip()
         check(opt in line, "%s = %s is a valid option in the INI" % (k, opt))
@@ -440,7 +442,10 @@ for _f in ('17.12.58', '17.16.22', '17.21.12', '17.25.09', '17.30.12', '17.34.06
 for _w in _pre: print("   step 25: 0-2 s %.2f -> %.2f, 4-7 s %.2f -> %.2f" % (_w[0] + _w[4]))
 check(len(_pre) == 6 and all(_w[0][1] >= 0.85 for _w in _pre) and S.median(w[4][0] for w in _pre) > 1.03 and 0.97 <= S.median(w[4][1] for w in _pre) <= 1.03, "step 25: the six warm restarts' 4-7 s lean (median %.2f) predicts %.2f, and the first 2 s stay at or above 0.85 (worst %.2f)" % (S.median(w[4][0] for w in _pre), S.median(w[4][1] for w in _pre), min(w[0][1] for w in _pre)))
 # step 26: spark rows 70-80 kPa
-_sa = [float(x) for x in cn['advanceTable1'][1].split()]; _so = [float(x) for x in co['advanceTable1'][1].split()]
+_sa40 = [float(x) for x in cn['advanceTable1'][1].split()]; _so = [float(x) for x in co['advanceTable1'][1].split()]
+_p39 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-14d_steps14-39.msq')
+_a39 = [float(x) for x in consts(_p39)[1]['advanceTable1'][1].split()] if os.path.exists(_p39) else None
+_sa = _a39[:] if _a39 else _sa40[:]   # older step checks see the step-39 table (before the step-40 return to AMP values)
 _sm_ = [float(x) for x in cn['smap_table1'][1].split()]
 _diff = [i for i in range(256) if abs(_sa[i] - an[i]) > 1e-9]
 _rows_changed = sorted(set(i // 16 for i in _diff))
@@ -571,6 +576,25 @@ if _v38:
     check(all(vn39[fm.index(r_)*16 + j] == _v38[fm.index(r_)*16 + j] for r_ in (15.0, 25.0, 80.0, 90.0, 100.0) for j in range(16)), "step 39: 15, 25, 80, 90 and 100 kPa rows untouched")
 else:
     check(False, "the step-38 tune file is present for the step 39 check")
+# step 40: spark back to the AMP base at full throttle (91 octane), MAT heat guard
+_amp = os.path.join(os.path.dirname(NEW), 'AMP_base_MSPNPPro_MM0105_1.6.1.msq')
+if _a39 and os.path.exists(_amp):
+    _aa = [float(x) for x in consts(_amp)[1]['advanceTable1'][1].split()]
+    _d40 = [i for i in range(256) if abs(_sa40[i] - _a39[i]) > 1e-9]
+    _k = lambda i: _sm_[i // 16]; _r = lambda i: sr_[i % 16]
+    check(len(_d40) == 23 and all(_sa40[i] < _a39[i] for i in _d40), "step 40: %d cells changed, every one lowered" % len(_d40))
+    check(all(_k(i) in (70.0, 75.0, 80.0) and (_k(i) == 80.0 or _r(i) >= 2600.0) for i in _d40), "step 40: only the 80 kPa row and the 70/75 kPa rows from 2600 rpm up")
+    check(all(abs(_sa40[i] - _aa[i]) < 1e-9 for i in _d40), "step 40: each changed cell equals the AMP base value")
+    check(all(_sa40[_sm_.index(80.0)*16 + j] <= _aa[_sm_.index(80.0)*16 + j] + 1e-9 for j in range(16)), "step 40: the whole 80 kPa row is at or below the AMP base (full throttle, 91 octane)")
+    check(max(_sa40[i] for i in range(256) if _sm_[i // 16] >= 70.0 and _sm_[i // 16] <= 80.0 and sr_[i % 16] >= 2600.0) <= 33.9 + 1e-9, "step 40: nothing at 70-80 kPa above 2600 rpm exceeds 33.9 deg")
+    check(all(_sa40[i] == _a39[i] for i in range(256) if i not in _d40), "step 40: every other spark cell is the step-39 value")
+else:
+    check(False, "the step-39 and AMP base files are present for the step 40 check")
+_mt = [float(x) for x in cn['matTemps'][1].split()]; _mr = [float(x) for x in cn['matRetard'][1].split()]
+check(_mt == sorted(_mt) and _mr == sorted(_mr) and _mr[0] == 0.0 and _mr[-1] <= 8.0 and _mt[0] >= 100.0, "step 40: MAT retard rises with air temperature, starts at 0 deg, never above 8 deg: %s F -> %s deg" % (_mt, _mr))
+# step 41: idle initial-value table by coolant
+check(cn['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use CLT"' and co['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use MAT"', "step 41: pwmidle_cl_opts_initval_clt %s -> %s" % (co['pwmidle_cl_opts_initval_clt'][1].strip(), cn['pwmidle_cl_opts_initval_clt'][1].strip()))
+check(cn['pwmidle_cl_initialvalues_duties'][1] == co['pwmidle_cl_initialvalues_duties'][1], "step 41: the initial-value table itself is unchanged")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
