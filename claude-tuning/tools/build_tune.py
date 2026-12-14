@@ -413,6 +413,20 @@ set_array('pwmidle_crank_dutyorsteps_steps', [160.0, 140.0, 112.0, 97.0])
 set_scalar('pwmidle_dp_adder', '7.84')
 set_scalar('pwmidle_dp_adder_steps', '20.0')
 
+# 35. Fuel right after the fire, 700 rpm column only (Joe 12-13 17:20: "cranking from started is still not as confident as the stock ecu").
+#     Eight hot starts in the 12-13 logs (15:52, 16:36 x2, 16:44 x3, 17:20 x2; CLT 172-190 F). The engine fires 0.53-0.73 s into cranking, then
+#     the ECU leaves cranking (dwell 9.3 -> 4.6 ms) and rpm sits at 480-560 for about 0.3 s before it builds. The wideband (AFR/target, EGO
+#     100 = not acting yet) reads 0.79 of target in the first 1 s (which the 27-29 % ASE alone explains: 1/1.27) and 0.66 at 1.0-1.8 s when
+#     rpm is 600-1200 and MAP 70-50 kPa, so about 16 % richer than ASE explains, in all eight starts. Only the 700 rpm column at 60, 70 and
+#     80 kPa is cut, x 0.85: those cells see rpm under about 900 with MAP over 60, which only a start or a stall produces (a roll-on from idle
+#     starts at 950+ rpm, so its weight on the 900 column is untouched). The 900 and 1200 columns are NOT touched: roll-ons from idle run there.
+#     Measured but left alone: spark is held at the idle-advance clamp (idleadvance_curve ends at 12 deg for loads over 35 kPa) from the fire until MAP falls under 35
+#     kPa, 1.5-1.7 s later, while the table asks 11.5-21 deg; the curve has no point above 35 kPa so it cannot be fixed without moving idle advance.
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+for kpa in (60.0, 70.0, 80.0):
+    k = fm.index(kpa)*16 + fr.index(700.0); ve[k] = round(ve[k] * 0.85, 1)
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
