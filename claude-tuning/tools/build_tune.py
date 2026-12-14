@@ -468,6 +468,60 @@ set_array('veTable1', ve)
 set_array('pwmidle_crank_dutyorsteps_duty', [62.72, 54.88, 38.808, 32.928])
 set_array('pwmidle_crank_dutyorsteps_steps', [160.0, 140.0, 99.0, 84.0])
 
+# 39. VE cells from Joe's TunerStudio VE Analyze run (12-14 11:25 drive, tune file saved 11:37:56 with the autotune applied live; only veTable1
+#     differs from 14c, 68 cells). Taken: the 30-70 kPa rows (42 cells, 0.2-15 % lower, mostly idle/cruise 30-35 kPa x 900-3100 rpm), which agree with
+#     my own steady-state finding (25-40 kPa x 2000-3100 and 45-80 kPa x 1200-1400 running 8-25 % rich) and with the 11:25 log's EGO at 97-100 %.
+#     Left out: the 15 and 25 kPa rows (closed-throttle coast, wideband unreliable there), the 80 kPa row (full throttle here; 3100 rpm went 76.3 -> 72.4
+#     under a dip, no knock monitoring) and the 90 kPa row. Each old value is asserted so a changed base is caught.
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+for kpa, rpm, old, new in (
+    (30.0, 900.0, 46.5, 44.5),
+    (30.0, 1200.0, 50.0, 45.0),
+    (30.0, 1400.0, 52.0, 47.6),
+    (30.0, 2000.0, 51.4, 46.9),
+    (30.0, 2600.0, 48.7, 47.6),
+    (30.0, 3100.0, 53.4, 48.8),
+    (30.0, 3700.0, 51.0, 49.7),
+    (35.0, 900.0, 51.3, 45.4),
+    (35.0, 1200.0, 54.6, 46.4),
+    (35.0, 1400.0, 55.3, 50.7),
+    (35.0, 2000.0, 65.4, 58.0),
+    (35.0, 2600.0, 70.5, 59.9),
+    (35.0, 3100.0, 63.6, 56.8),
+    (35.0, 3700.0, 54.1, 53.4),
+    (40.0, 900.0, 63.5, 62.4),
+    (40.0, 1200.0, 65.7, 64.2),
+    (40.0, 1400.0, 67.0, 62.5),
+    (40.0, 2000.0, 72.5, 68.8),
+    (40.0, 2600.0, 80.4, 72.9),
+    (40.0, 3100.0, 71.3, 67.6),
+    (40.0, 3700.0, 59.1, 58.5),
+    (45.0, 1200.0, 64.5, 62.4),
+    (45.0, 1400.0, 63.9, 61.6),
+    (45.0, 2000.0, 77.8, 75.2),
+    (45.0, 2600.0, 78.7, 77.0),
+    (45.0, 3100.0, 72.8, 69.9),
+    (45.0, 3700.0, 58.6, 58.5),
+    (50.0, 900.0, 70.5, 69.7),
+    (50.0, 1200.0, 66.1, 62.1),
+    (50.0, 1400.0, 65.7, 63.8),
+    (50.0, 2000.0, 72.8, 72.0),
+    (50.0, 3100.0, 72.6, 71.8),
+    (60.0, 700.0, 62.8, 62.6),
+    (60.0, 900.0, 77.1, 71.0),
+    (60.0, 1200.0, 70.4, 67.1),
+    (60.0, 1400.0, 64.5, 64.6),
+    (60.0, 2000.0, 80.8, 79.7),
+    (70.0, 700.0, 64.1, 65.1),
+    (70.0, 900.0, 78.6, 75.1),
+    (70.0, 1200.0, 72.0, 72.1),
+    (70.0, 1400.0, 72.4, 73.5),
+    (70.0, 2000.0, 90.3, 89.8)):
+    k = fm.index(kpa)*16 + fr.index(rpm)
+    assert abs(ve[k] - old) < 1e-9, (kpa, rpm, ve[k], old)
+    ve[k] = new
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

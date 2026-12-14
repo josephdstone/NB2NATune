@@ -469,7 +469,13 @@ if os.path.exists(_pd):
 else:
     check(False, "the 12-02 11:25 drive log is present for the step 27 check")
 # step 28: idle-region VE (rows 45-80 kPa, 700-1200 rpm) from the 12-01 17:03 -> 12-02 16:34 logs, replayed
-vn33 = arr(cn, 'veTable1'); vn31 = vn33[:]
+vn39 = arr(cn, 'veTable1'); vn33 = vn39[:]
+_p38 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-14c_steps14-38.msq')
+_v38 = arr(consts(_p38)[1], 'veTable1') if os.path.exists(_p38) else None
+_s39 = [fm.index(k_)*16 + fr.index(r_) for k_ in (30.0, 35.0, 40.0, 45.0, 50.0, 60.0, 70.0) for r_ in fr]
+if _v38:
+    for _i in _s39: vn33[_i] = _v38[_i]   # older step checks see the step-38 values in the step-39 rows
+vn31 = vn33[:]
 _p30 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-13a_steps14-30.msq')
 vn30 = arr(consts(_p30)[1], 'veTable1') if os.path.exists(_p30) else vn31[:]; vn29 = vn30[:]
 _s33 = [fm.index(k_)*16 + fr.index(r_) for k_, r_ in ((30.0, 900.0), (30.0, 1200.0), (35.0, 900.0), (35.0, 1200.0))]   # step 33 undoes step 30 here, so the step 31 view of the table has step 30 back in these cells
@@ -557,6 +563,14 @@ if _v36:
     check(all(vn33[fm.index(90.0)*16 + j] >= vn33[fm.index(80.0)*16 + j] and vn33[fm.index(100.0)*16 + j] >= vn33[fm.index(90.0)*16 + j] for j in range(16)), "step 37: rows 90 and 100 kPa still at or above the row under")
 else:
     check(False, "the step-36 tune file is present for the step 37 check")
+# step 39: VE Analyze cells, rows 30-70 kPa only, rest of the table unchanged from the step-38 tune
+if _v38:
+    _d39 = [i for i in range(256) if abs(vn39[i] - _v38[i]) > 1e-9]
+    check(len(_d39) == 42 and all(i in _s39 for i in _d39), "step 39: 42 cells changed, all in the 30-70 kPa rows")
+    check(all(0.84 <= vn39[i] / _v38[i] <= 1.02 for i in _d39), "step 39: every changed cell within -16 % to +2 % of the step-38 value")
+    check(all(vn39[fm.index(r_)*16 + j] == _v38[fm.index(r_)*16 + j] for r_ in (15.0, 25.0, 80.0, 90.0, 100.0) for j in range(16)), "step 39: 15, 25, 80, 90 and 100 kPa rows untouched")
+else:
+    check(False, "the step-38 tune file is present for the step 39 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
