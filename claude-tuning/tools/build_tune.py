@@ -437,6 +437,26 @@ set_array('veTable1', ve)
 #     Idle (950) is far above 400, so nothing changes once running; a start that was fine rises through 400 about 0.05 s later.
 set_scalar('crankingRPM', '400.0')
 
+# 37. Rich cells in the start path (Joe 12-14: "we are working on startup, fix it"; 12-14 10:45 log, tune 14a). Both hot starts run
+#     AFR 9.3-10.1 against 14.2-14.7 target (0.65-0.70, about 13 % richer than the 28 % ASE explains) from 1.3 to 1.9 s after the fire,
+#     while rpm passes 855-1678 and MAP 72-35 kPa; the flare then peaks at 1759 / 1774 rpm. The cells it crosses are 45-80 kPa x 1200 and
+#     1400 rpm. Measured directly in warm steady and neutral-blip data (EGO divided out, 12-13 and 12-14 logs, CLT 165+, t>120 s, wideband
+#     lag 3 samples): 60 kPa 1200 0.80 (n=38), 60 kPa 1400 0.80 (n=40), 70 kPa 1200 0.80 (n=26), 70 kPa 1400 0.77-0.81 (n=71), 80 kPa 1200
+#     0.77 (n=8), 80 kPa 1400 0.72 (n=10), 50 kPa 1200 0.76 (n=17), 50 kPa 1400 0.77 (n=31), 45 kPa 1400 0.77 (n=41); with and without
+#     accel enrichment active. Steps 27 and 28 raised these same cells 9-28 % from the 12-01/12-02 logs run with the bad coils (misfires
+#     read lean); with both coils replaced they read 20-28 % rich. Cut 10 % (the usual cap) at 45, 50, 60, 70 and 80 kPa x 1200 and 1400 rpm;
+#     further trim only after the next logs. Rows 90 and 100 kPa unchanged (they stay at or above 80 kPa). The 900 rpm column is not touched
+#     (n 8 at 60 kPa, 0.90) and neither are the 700 rpm column (step 35) or any idle cell (30/35 kPa).
+ve = get_array('veTable1'); fr = get_array('frpm_table1'); fm = get_array('fmap_table1')
+for kpa in (45.0, 50.0, 60.0, 70.0, 80.0):
+    for rpm in (1200.0, 1400.0):
+        k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] * 0.90, 1)
+for rpm in (1200.0, 1400.0):
+    for lo, hi in ((80.0, 90.0), (90.0, 100.0)):
+        kl, kh = fm.index(lo)*16 + fr.index(rpm), fm.index(hi)*16 + fr.index(rpm)
+        if ve[kh] < ve[kl]: ve[kh] = ve[kl]
+set_array('veTable1', ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

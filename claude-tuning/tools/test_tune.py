@@ -479,6 +479,11 @@ _s35 = sorted(fm.index(k_)*16 + fr.index(700.0) for k_ in (60.0, 70.0, 80.0))   
 if os.path.exists(_p34b):
     _v34b = arr(consts(_p34b)[1], 'veTable1')
     for _i in _s35: vn31[_i] = _v34b[_i]
+_p36 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-14a_steps14-36.msq')
+_s37 = sorted(fm.index(k_)*16 + fr.index(r_) for k_ in (45.0, 50.0, 60.0, 70.0, 80.0) for r_ in (1200.0, 1400.0))   # step 37 cells: the earlier-step views have the step-36 values here
+_v36 = arr(consts(_p36)[1], 'veTable1') if os.path.exists(_p36) else None
+if _v36:
+    for _i in _s37: vn31[_i] = _v36[_i]
 _s30 = [fm.index(k_)*16 + fr.index(r_) for k_, r_ in ((25.0, 2000.0), (25.0, 2600.0), (25.0, 3100.0), (25.0, 3700.0), (30.0, 900.0), (30.0, 1200.0), (30.0, 2000.0), (30.0, 2600.0), (30.0, 3100.0), (35.0, 900.0), (35.0, 1200.0), (35.0, 2000.0), (40.0, 2000.0))]   # step 30 cells: untouched by steps 28 and 29
 for _i in _s30: vn29[_i] = vn27[_i]
 vn28 = vn29[:]
@@ -535,13 +540,23 @@ check(all(vn33[i] < vn29[i] for i in _s30 if i not in _s33) and len([i for i in 
 # step 35: 700 rpm column at 60/70/80 kPa x 0.85, nothing else changes from the step-34 tune
 _p34 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-13d_steps14-34.msq')
 if os.path.exists(_p34):
-    _v34 = arr(consts(_p34)[1], 'veTable1'); _d35 = [i for i in range(256) if abs(vn33[i] - _v34[i]) > 1e-9]
+    _v34 = arr(consts(_p34)[1], 'veTable1'); _vv35 = vn33[:]
+    if _v36:
+        for _i in _s37: _vv35[_i] = _v36[_i]   # step 37 cells are not part of step 35
+    _d35 = [i for i in range(256) if abs(_vv35[i] - _v34[i]) > 1e-9]
     _e35 = sorted(fm.index(k_)*16 + fr.index(700.0) for k_ in (60.0, 70.0, 80.0))
-    check(_d35 == _e35 and all(abs(vn33[i] - round(_v34[i] * 0.85, 1)) < 1e-9 for i in _e35), "step 35: only the 700 rpm cells at 60/70/80 kPa changed (x 0.85): %s" % ", ".join("%.1f->%.1f" % (_v34[i], vn33[i]) for i in _e35))
+    check(_d35 == _e35 and all(abs(_vv35[i] - round(_v34[i] * 0.85, 1)) < 1e-9 for i in _e35), "step 35: only the 700 rpm cells at 60/70/80 kPa changed (x 0.85): %s" % ", ".join("%.1f->%.1f" % (_v34[i], _vv35[i]) for i in _e35))
 else:
     check(False, "the step-34 tune file is present for the step 35 check")
 # step 36: crankingRPM 300 -> 400 (AMP base value)
 check(float(cn['crankingRPM'][1]) == 400.0 and float(co['crankingRPM'][1]) == 300.0, "step 36: crankingRPM %s -> %s" % (co['crankingRPM'][1], cn['crankingRPM'][1]))
+# step 37: 45-80 kPa x 1200 and 1400 rpm x 0.90 from the step-36 tune, nothing else
+if _v36:
+    _d37 = [i for i in range(256) if abs(vn33[i] - _v36[i]) > 1e-9]
+    check(_d37 == _s37 and all(abs(vn33[i] - round(_v36[i] * 0.90, 1)) < 1e-9 for i in _s37), "step 37: only the 10 cells 45/50/60/70/80 kPa x 1200/1400 rpm changed (x 0.90): %s" % ", ".join("%.1f->%.1f" % (_v36[i], vn33[i]) for i in _s37))
+    check(all(vn33[fm.index(90.0)*16 + j] >= vn33[fm.index(80.0)*16 + j] and vn33[fm.index(100.0)*16 + j] >= vn33[fm.index(90.0)*16 + j] for j in range(16)), "step 37: rows 90 and 100 kPa still at or above the row under")
+else:
+    check(False, "the step-36 tune file is present for the step 37 check")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
