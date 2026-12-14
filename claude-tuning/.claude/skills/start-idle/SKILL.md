@@ -36,7 +36,7 @@ Confirm each name and range in `..\projectCfg\mainController.ini` before you cha
 
 ## Cold start (open item 1)
 
-1. Joe waits 30 s after key-on before cranking so the wideband is valid from the start (see `drive-plan`).
+1. The owner waits 30 s after key-on before cranking so the wideband is valid from the start (see `drive-plan`).
 2. Run `starts.py` for battery sag, cranking rpm, crank time and PW, and `wb2.py` for wideband validity.
 3. Split the start into phases (crank, the first 2 s after firing, 2-15 s, then warm-up) and judge each against
    its own setting. A long crank points to cranking fuel (`crankPctTable`). Lean or rich in the first ~15 s
@@ -62,6 +62,6 @@ Confirm each name and range in `..\projectCfg\mainController.ini` before you cha
   AFR shifted 3 samples. `veweighted.py` does exactly this. Change only cells whose spread is tight (IQR < 0.08).
   Check that the change adds no new dip in VE against MAP along each rpm column.
 - A/C: measure the dip and the steady valve duty with the compressor on and off. The adder is in steps of 0.392%.
-- The 306 Hz idle-valve hum is the PWM frequency. Joe chose to keep it.
+- The 306 Hz idle-valve hum is the PWM frequency. The owner chose to keep it.
 
 All changes go through `tune-change`.

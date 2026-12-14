@@ -111,7 +111,7 @@ set_array('asePctTable', pct); set_array('aseCntTable', cnt)
 #     and the A/C dip measured 40-65 rpm with it.
 set_scalar('ac_idleup_delay', '500.0')
 
-# 11. Cold-start afterstart enrichment length (0/25/50/75 F only): Joe set these in TunerStudio on 11-28 at 21:26.
+# 11. Cold-start afterstart enrichment length (0/25/50/75 F only): The owner set these in TunerStudio on 11-28 at 21:26.
 #     Evidence: the 21:13 start (69 F, old counts, ASE 6.9 s) ran 16.5 AFR (1.13 x target) within 1.5 s of ASE
 #     ending; the 21:43 start (84 F, new counts, ASE 9.7 s) stayed at 1.02 x target there. One start each.
 cnt = get_array('aseCntTable')
@@ -173,23 +173,23 @@ set_array('veTable1', ve)
 # 16. Accel-enrichment trigger (12-01 16:07 log + 11-29 drive): time-based AE only fires above tpsThresh = 15 %/s, so a
 #     gentle roll-on gets nothing. Measured 0.2 s later at 900-2600 rpm, warm, mixture / target by TPSdot: 2-6 %/s 1.10 lean
 #     (n=248), 6-12 1.08 (n=57), 12-20 1.06 (n=41), 20-40 1.03, above 40 on target. AE active on only 15-49 % of the
-#     moments below 20 %/s. Joe: "below 2100 rpm it felt like timing or fuel ratio was off". Lowered to 3 %/s; at idle the
+#     moments below 20 %/s. The owner: "below 2100 rpm it felt like timing or fuel ratio was off". Lowered to 3 %/s; at idle the
 #     throttle signal exceeds 3 %/s on 0.04 % of 137k closed-throttle samples, so noise won't trigger it. The first
 #     taeBins point (6 %) matches the measured 6-10 % lean.
 set_scalar('tpsThresh', '3.0')
 
 # 17. EXPERIMENT (12-01 16:18 + all 12-01/11-29 logs, tools/camlean.py): at steady throttle the mixture is on target while
 #     the VVT cam is still (median 1.007, n=3,261) and runs 13-14 % lean while it is advancing (n=298, 5-60 deg/s), 17-25 %
-#     lean with rpm held steady in 1750-2750 rpm. Joe: "below 2100 it felt off, above it smooth". The ECU shifts injection
+#     lean with rpm held steady in 1750-2750 rpm. The owner: "below 2100 it felt off, above it smooth". The ECU shifts injection
 #     timing with the actual cam angle ("Cam 1 / Actual", AMP default; the logged timing swings 20-40 deg during a roll-on),
 #     and MS3 owners report erratic fuelling when VVT engages. Switched off so the effect can be tested on its own:
 #     re-run camlean.py on the next logs; moving should fall toward the still value (~1.0). To revert: "Cam 1".
 set_scalar('vvt_opt5_add1', '"Off"')
 
-# 18. Spark advance, 1500 and 2000 rpm columns, 40-60 kPa rows (12-01; Joe lifted the no-timing rule: "check idle to 2k rpm,
+# 18. Spark advance, 1500 and 2000 rpm columns, 40-60 kPa rows (12-01; the owner lifted the no-timing rule: "check idle to 2k rpm,
 #     that's the problem ... proceed with timing"). The table runs 16.5 / 19.5 / 26.0 / 33.7 deg at 1200 / 1500 / 2000 / 2600 rpm
 #     at 50 kPa (the normal light-load cruise at 6,000 ft), so below about 2100 rpm the engine runs 7-14 deg less advance than
-#     above it, where Joe feels the flatness go away. +3.5 deg at 1500 and +4.0 deg at 2000, never above the same row's 2600
+#     above it, where the owner feels the flatness go away. +3.5 deg at 1500 and +4.0 deg at 2000, never above the same row's 2600
 #     rpm value (so no new advance is used that the table doesn't already use at 2600). Idle (900-1200 rpm columns), loads above
 #     60 kPa and everything at 2600 rpm and up are untouched. Light load: knock risk is low; listen for pinging anyway.
 adv = get_array('advanceTable1'); sr = get_array('srpm_table1'); sm = get_array('smap_table1')
@@ -205,7 +205,7 @@ for rpm, add in ((1500.0, 1.8), (2000.0, 2.0)):
     adv[k] = round(min(adv[k] + add, adv[r*16 + sr.index(2600.0)]), 1)
 set_array('advanceTable1', adv)
 
-# 19. Spark advance, 950 and 1200 rpm columns, 45-65 kPa rows (12-01 16:40 log; Joe: "the main problem is still 1,000 to about
+# 19. Spark advance, 950 and 1200 rpm columns, 45-65 kPa rows (12-01 16:40 log; the owner: "the main problem is still 1,000 to about
 #     2,000 rpm, it's getting better"). Engine acceleration in neutral at 5-20 % throttle is weakest right off idle (1000-1249
 #     rpm 230-260 rpm/s against about 1000 rpm/s above 1250), and with TPS above 1 % the table gives only 14-17 deg at
 #     900-1200 rpm (the ECU runs 8-10 deg at closed-throttle idle). +3 deg at 950 and +4 deg at 1200, capped at each row's
@@ -218,7 +218,7 @@ for kpa in (45.0, 50.0, 55.0, 60.0, 65.0):
         adv[k] = round(min(adv[k] + add, top), 1)
 set_array('advanceTable1', adv)
 
-# 21. Spark advance at higher load, low rpm (12-01 16:40-16:51 logs; Joe: "still needs work down low rpm"). Opening the throttle
+# 21. Spark advance at higher load, low rpm (12-01 16:40-16:51 logs; the owner: "still needs work down low rpm"). Opening the throttle
 #     in neutral takes MAP to 76-81 kPa within 0.3 s, so a roll-on runs mostly in the 70-80 kPa rows, which steps 18-19 did not
 #     touch (12-17 deg at 950-1500 rpm). Rows 70 and 75 only (not the 80 kPa row, which is full throttle at 6,000 ft): +1.5 deg at
 #     950, +2.0 at 1200, 1500 and 2000 rpm, each kept at least 0.5 deg below the 65 kPa row's value in the same column so advance
@@ -246,7 +246,7 @@ for rpm in (1200.0, 1400.0):
         if ve[kh] < ve[kl]: ve[kh] = ve[kl]
 set_array('veTable1', ve)
 
-# 23. Idle timing assist, softer (12-01 17:03 log, Joe: shaky at idle and steady 1250-1700): at idle the idle-correction
+# 23. Idle timing assist, softer (12-01 17:03 log, the owner: shaky at idle and steady 1250-1700): at idle the idle-correction
 #     advance swings a median 3.4 deg inside one second (rpm sd 23) while at 1250-1700 it is off and rpm sd is 17. The AMP table
 #     answers a 25-rpm error with 1 deg and 75 rpm with 4 deg, so timing and rpm chase each other. Halve the small/medium steps;
 #     keep the big ones (-400 rpm: +10, +300 rpm: -5) so stall protection and the overshoot pull-down stay.
@@ -269,7 +269,7 @@ for temp in (125.0, 150.0):
     k = ax.index(temp); pct[k] = 38; cnt[k] = 330
 set_array('asePctTable', pct); set_array('aseCntTable', cnt)
 
-# 26. Spark advance, 70-80 kPa rows (12-01: Joe asked to advance timing where possible; knock input disabled, he listens).
+# 26. Spark advance, 70-80 kPa rows (12-01: The owner asked to advance timing where possible; knock input disabled, he listens).
 #     Full throttle at 6,000 ft is about 80 kPa, where the AMP table is 28.8 deg at 2600 rpm rising to 32.6 at 6000 against
 #     33.7-34.7 at 50 kPa. Altitude gives less back pressure and residual, so a little more is reasonable; keep it small and
 #     below the row above. +1.0 / +1.5 / +2.0 deg at 70 / 75 / 80 kPa from 2600 rpm up (+1.0 at 80 kPa, 1200-2000 rpm).
@@ -283,7 +283,7 @@ for kpa, add in ((70.0, 1.0), (75.0, 1.5), (80.0, 2.0)):
         adv[k] = round(min(adv[k] + a_, adv[rup*16 + j] - (0.3 if kpa == 70.0 else 0.5)), 1)
 set_array('advanceTable1', adv)
 
-# 27. VE, loaded cells, from the first road drive (12-02 11:25, CLT 53 -> 187 F, MAT 52-55 F, baro 80 kPa; Joe: "bad power across the board").
+# 27. VE, loaded cells, from the first road drive (12-02 11:25, CLT 53 -> 187 F, MAT 52-55 F, baro 80 kPa; the owner: "bad power across the board").
 #     Measured AFR / target x EGO/100 on the step-26 table, per cell with bilinear weights (tools/vedrive.py; accel enrichment, fast
 #     throttle, TPS < 3 and MAP < 45 excluded): 70 kPa 1.03-1.11, 80 kPa 1.05 (1400 rpm), 1.08 (2000), 1.06 (2600), 1.07 (3100), 1.10 (3700),
 #     1.115 (4300), 1.175 (4900), 1.21 (5400). Full-throttle AFR 13.4-14.8 against 12.8-12.9. Warm (CLT 175-200) 1.074 vs 1.116 cold at
@@ -373,7 +373,7 @@ for rpm in fr:
         if ve[kh] < ve[kl]: ve[kh] = ve[kl]
 set_array('veTable1', ve)
 
-# 32. Idle valve position at throttle release, partial undo of step 22 (12-13 16:14 drive log; Joe: "idle stayed high when the clutch is in
+# 32. Idle valve position at throttle release, partial undo of step 22 (12-13 16:14 drive log; the owner: "idle stayed high when the clutch is in
 #     at idle, then normalizes"). Rolling below about 40 mph with the throttle shut and the clutch in, the ECU is not in the idle state
 #     until VSS < 4.9 mph (step 13), so the valve is held at its release position, 43 % at CLT 185 F, and rpm hangs at 1450-1650 (8 idle-state
 #     onsets, 1439-1639 rpm at onset, then 2.5-3.5 s to fall to 1000-1050); steady warm idle needs only 34-36 % now that the engine runs
@@ -384,7 +384,7 @@ set_array('veTable1', ve)
 set_scalar('pwmidle_dp_adder', '10.192')
 set_scalar('pwmidle_dp_adder_steps', '26.0')    # same byte as the percent (step 24): 26 x 0.392 = 10.192
 
-# 33. Undo step 30 at the four idle cells (30 and 35 kPa x 900 and 1200 rpm). Joe 12-13 16:36: "still stumbling start" and the 16:36
+# 33. Undo step 30 at the four idle cells (30 and 35 kPa x 900 and 1200 rpm). The owner 12-13 16:36: "still stumbling start" and the 16:36
 #     log (two hot starts, CLT 190 and 186 F, both fired within 0.6 s) shows where: after the flare the MAP dips to 27 kPa then settles at
 #     33 and the mixture swings from 0.66-0.74 of target (rich, first 2 s) to 1.13 lean at 4-7 s after the fire (AFR 16.5), idle rpm
 #     sagging 1391 -> 1009. Same 4-7 s lean hump in the 16:14 hot start on the step-30 tune (1.12); the 15:52 hot start on the 12-02h tune
@@ -397,7 +397,7 @@ for kpa, rpm in ((30.0, 900.0), (30.0, 1200.0), (35.0, 900.0), (35.0, 1200.0)):
     k = fm.index(kpa)*16 + fr.index(rpm); ve[k] = round(ve[k] / 0.92, 1)
 set_array('veTable1', ve)
 
-# 34. Start flare and the roll-to-stop idle hang (Joe 12-13 16:44: "start was still a bit off and idle after stop is still high").
+# 34. Start flare and the roll-to-stop idle hang (The owner 12-13 16:44: "start was still a bit off and idle after stop is still high").
 #     16:44 log, step-33 tune, three hot starts (CLT 185-190 F): rpm peaks 1423 / 1572 / 1805, 1420-1528 rpm at 2 s, 1177-1257 at 4 s, then
 #     1075-1080 at 8 s and about 990-1000 at 12 s; the 12-02h hot start (15:52) peaked 1373. The idle valve is at 49-50 % at the fire and
 #     falls to 36-37 % over 8 s while steady warm idle needs 33-34 %, and the MAP falls to 25-27 kPa in the flare, which is also where the
@@ -413,7 +413,7 @@ set_array('pwmidle_crank_dutyorsteps_steps', [160.0, 140.0, 112.0, 97.0])
 set_scalar('pwmidle_dp_adder', '7.84')
 set_scalar('pwmidle_dp_adder_steps', '20.0')
 
-# 35. Fuel right after the fire, 700 rpm column only (Joe 12-13 17:20: "cranking from started is still not as confident as the stock ecu").
+# 35. Fuel right after the fire, 700 rpm column only (The owner 12-13 17:20: "cranking from started is still not as confident as the stock ecu").
 #     Eight hot starts in the 12-13 logs (15:52, 16:36 x2, 16:44 x3, 17:20 x2; CLT 172-190 F). The engine fires 0.53-0.73 s into cranking, then
 #     the ECU leaves cranking (dwell 9.3 -> 4.6 ms) and rpm sits at 480-560 for about 0.3 s before it builds. The wideband (AFR/target, EGO
 #     100 = not acting yet) reads 0.79 of target in the first 1 s (which the 27-29 % ASE alone explains: 1/1.27) and 0.66 at 1.0-1.8 s when
@@ -427,7 +427,7 @@ for kpa in (60.0, 70.0, 80.0):
     k = fm.index(kpa)*16 + fr.index(700.0); ve[k] = round(ve[k] * 0.85, 1)
 set_array('veTable1', ve)
 
-# 36. crankingRPM 300 -> 400 (AMP's own base value; the 11-28 source had 300). Joe 12-13: "treat the start issue as a bug". Every start in
+# 36. crankingRPM 300 -> 400 (AMP's own base value; the 11-28 source had 300). The owner 12-13: "treat the start issue as a bug". Every start in
 #     all logs 11-22..12-13 (150 cranks): the ECU leaves cranking mode at the first sample over crankingRPM, i.e. on the first fire. After the
 #     coil fix the only two starts that died (16:14, CLT 186 and 185 F, 40.8 s and 48.3 s) left cranking at 388 and 376 rpm, a single weak
 #     fire that did not hold: the ECU dropped to ASE (PW 10.1 -> 8.8 ms, dwell 9.3 -> 4.5 ms, spark 10 -> 12), rpm fell to 257-263 and the engine
@@ -437,7 +437,7 @@ set_array('veTable1', ve)
 #     Idle (950) is far above 400, so nothing changes once running; a start that was fine rises through 400 about 0.05 s later.
 set_scalar('crankingRPM', '400.0')
 
-# 37. Rich cells in the start path (Joe 12-14: "we are working on startup, fix it"; 12-14 10:45 log, tune 14a). Both hot starts run
+# 37. Rich cells in the start path (The owner 12-14: "we are working on startup, fix it"; 12-14 10:45 log, tune 14a). Both hot starts run
 #     AFR 9.3-10.1 against 14.2-14.7 target (0.65-0.70, about 13 % richer than the 28 % ASE explains) from 1.3 to 1.9 s after the fire,
 #     while rpm passes 855-1678 and MAP 72-35 kPa; the flare then peaks at 1759 / 1774 rpm. The cells it crosses are 45-80 kPa x 1200 and
 #     1400 rpm. Measured directly in warm steady and neutral-blip data (EGO divided out, 12-13 and 12-14 logs, CLT 165+, t>120 s, wideband
@@ -457,7 +457,7 @@ for rpm in (1200.0, 1400.0):
         if ve[kh] < ve[kl]: ve[kh] = ve[kl]
 set_array('veTable1', ve)
 
-# 38. Hot cranking valve position lowered 5 points more (Joe 12-14 11:02: "closer, but not there yet. Also the IACV seems to be making a high pitch
+# 38. Hot cranking valve position lowered 5 points more (The owner 12-14 11:02: "closer, but not there yet. Also the IACV seems to be making a high pitch
 #     sound after startup for a few seconds"). 11:02 log (tune 14b, CLT 157 F): the valve starts at 50 % and takes 14 s to come down to 26 % while
 #     rpm sits 640 above target at 2.6 s (1590 vs 1169 target) and 420 above at 4.7 s; duty is above 40 % for the first 6.7 s, above 33 % for 8.7 s.
 #     That is the window of the sound. 10:45 log: same, hot flares 1759 and 1774 rpm at CLT 160 and 172 F, over the 1600 gate. Steady warm idle
@@ -468,7 +468,7 @@ set_array('veTable1', ve)
 set_array('pwmidle_crank_dutyorsteps_duty', [62.72, 54.88, 38.808, 32.928])
 set_array('pwmidle_crank_dutyorsteps_steps', [160.0, 140.0, 99.0, 84.0])
 
-# 39. VE cells from Joe's TunerStudio VE Analyze run (12-14 11:25 drive, tune file saved 11:37:56 with the autotune applied live; only veTable1
+# 39. VE cells from the owner's TunerStudio VE Analyze run (12-14 11:25 drive, tune file saved 11:37:56 with the autotune applied live; only veTable1
 #     differs from 14c, 68 cells). Taken: the 30-70 kPa rows (42 cells, 0.2-15 % lower, mostly idle/cruise 30-35 kPa x 900-3100 rpm), which agree with
 #     my own steady-state finding (25-40 kPa x 2000-3100 and 45-80 kPa x 1200-1400 running 8-25 % rich) and with the 11:25 log's EGO at 97-100 %.
 #     Left out: the 15 and 25 kPa rows (closed-throttle coast, wideband unreliable there), the 80 kPa row (full throttle here; 3100 rpm went 76.3 -> 72.4

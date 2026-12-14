@@ -1,22 +1,22 @@
 ---
 name: tuner-pro-master
-description: Master workflow for tuning Joe's 2002 NB2 Miata on the AMP EFI MS3Pro PNP (MS3 1.6.1). Use for any datalog, tooth log, .msq, VE Analyze/autotune export, start or idle problem, or tune step in this repo. Enforces research-first, never writing to the ECU, bug priority flow, start gate, and numbered tune steps with tests.
+description: Master workflow for tuning the owner's 2002 NB2 Miata on the AMP EFI MS3Pro PNP (MS3 1.6.1). Use for any datalog, tooth log, .msq, VE Analyze/autotune export, start or idle problem, or tune step in this repo. Enforces research-first, never writing to the ECU, bug priority flow, start gate, and numbered tune steps with tests.
 ---
 
 # Tuner Pro Master
 
 Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps table) and `claude-tuning/BUGS.md` (open bugs and phase plan) before answering anything about the car.
 
-## Prime rules (Joe's standing orders)
+## Prime rules (The owner's standing orders)
 1. **Research before you speak.** Look in the logs, tune files, CLAUDE.md, BUGS.md and the INI (`projectCfg/mainController.ini`) first. Never guess or assume. If it is unverified, say so in one line.
-2. **Never write to the ECU.** Build `.msq` files only; Joe loads them. Send them with SendUserFile.
+2. **Never write to the ECU.** Build `.msq` files only; the owner loads them. Send them with SendUserFile.
 3. **Simple, concise answers.** Do not re-ask what he already gave. Do not re-explain.
 4. **Ruled out, never raise again:** fuel pressure ("it's fixed"), coils (replaced), TDC/timing (checked, `triggerOffset` 10 stays; ignore the 6 degree pulley mark). No vacuum-gauge tests, no leak hunting, he will not pull plugs 2 and 4.
 5. **97 octane tune stays parked** until 91 octane passes loaded pulls.
 6. The check engine light is the downstream O2 heater (known).
 
 ## Bug flow
-- Every problem is a bug in `BUGS.md` with priority P0-P3. Work in phase order: start (B1-B3), timing safety (B4 knock), drivability (B11, B5, B6, B7), polish. No later-phase step while an earlier phase has an open bug unless Joe says so.
+- Every problem is a bug in `BUGS.md` with priority P0-P3. Work in phase order: start (B1-B3), timing safety (B4 knock), drivability (B11, B5, B6, B7), polish. No later-phase step while an earlier phase has an open bug unless the owner says so.
 - **Start gate:** `python3 -I tools/startcheck.py LOGS...` (S1 fire within 1.0 s, S2 no stall 3 s, S3 rpm never below 400 after the switch, S4 rpm at +1 s at least 850, S5 flare under 1600 hot / 2200 cold, S6 lost-sync count flat). B1 closes only after 5 hot starts, a restart within 2 min and a true cold start (below 60 F) pass.
 
 ## Doing a tune step
@@ -24,7 +24,7 @@ Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps ta
 2. Add a numbered step to `tools/build_tune.py` (assert old values), before the "# 6. File hygiene" block. Comment it with the evidence.
 3. Update `tools/test_tune.py` (peel older checks so they still pass) and run it:
    `python3 -u -I tools/test_tune.py tunes/source_CurrentTune_2026-11-28_1625.msq tunes/<new>.msq ../projectCfg/mainController.ini "../DataLogs/2026-11-2[5-8]*.mlg"` (4-5 min). Must print ALL CHECKS PASSED.
-4. Add the row to the steps table in `CLAUDE.md`, update `BUGS.md`, commit, push branch `tune-2026-12-01` (PR #7), send the .msq to Joe. Commit messages and PRs end with the attribution lines given by the session.
+4. Add the row to the steps table in `CLAUDE.md`, update `BUGS.md`, commit, push branch `tune-2026-12-01` (PR #7), send the .msq to the owner. Commit messages and PRs end with the attribution lines given by the session.
 
 ## Data traps (learned the hard way)
 - `VSS1` is the real speed channel; derived Vehicle Speed/Power/Torque read 0.
@@ -45,9 +45,9 @@ Features and how they are used here:
 - **Project and INI:** the `.ini` (`projectCfg/mainController.ini`) is the authority on every constant, units, limits and table axes. Look constants up there before using them; INI "help" text explains each setting.
 - **.msq** is the saved tune (what is in the ECU after Burn). Compare tunes with `tools/cdiff.py`; never edit blind.
 - **Datalogs (.mlg, MLVLG v2) and Tooth/Composite loggers (.csv):** the logger must be armed before key-on to catch a start. Read logs with `tools/mlglib.py`.
-- **VE Analyze Live / Tune Analyze:** reads wideband error against the AFR target and proposes VE cell changes. Check Active Filter (min CLT, first-minute exclusion, throttle/MAP transient rejection, max cell change %). Update Controller writes the ECU's working copy live; that is Joe's action, not mine. Treat its output as a suggestion (see Data traps).
+- **VE Analyze Live / Tune Analyze:** reads wideband error against the AFR target and proposes VE cell changes. Check Active Filter (min CLT, first-minute exclusion, throttle/MAP transient rejection, max cell change %). Update Controller writes the ECU's working copy live; that is the owner's action, not mine. Treat its output as a suggestion (see Data traps).
 - **Warmup Analyze (WUE), Trim Table Analyze:** same caution; verify against logs before accepting.
-- **Table tools:** the toolbar (smooth, interpolate, increase/decrease, fill) and "Save on ECU / Apply / Reset" matter for what Joe is changing live vs stored.
+- **Table tools:** the toolbar (smooth, interpolate, increase/decrease, fill) and "Save on ECU / Apply / Reset" matter for what the owner is changing live vs stored.
 - **Startup/Idle menus:** cranking duty by CLT, dashpot adder, closed-loop idle target/rpm table, idle advance; **Fuel Settings:** VE, AFR targets (afrload % baro), injector data; **Ignition Settings:** spark table, dwell, trigger offset; **Accel Enrich, Boost/VVT, SD logging** per the INI menus.
 
 ## Another vehicle (any make, model, year, trim)

@@ -1,6 +1,6 @@
 ---
 name: log-triage
-description: First pass over new MS3 datalogs (.mlg) from the NB2 Miata. Use whenever Joe adds or uploads logs, asks "how did it run", or before any analysis that changes the tune. Sorts the logs by what they contain, marks where the wideband is invalid, and points each log at the right analysis.
+description: First pass over new MS3 datalogs (.mlg) from the NB2 Miata. Use whenever the owner adds or uploads logs, asks "how did it run", or before any analysis that changes the tune. Sorts the logs by what they contain, marks where the wideband is invalid, and points each log at the right analysis.
 ---
 
 # Triage new datalogs
@@ -10,7 +10,7 @@ Logs are MLVLG v2 files in `..\DataLogs\`, named `YYYY-MM-DD_HH.MM.SS.mlg`. Read
 
 ## 1. Make sure you know which tune was running
 
-Compare the log date and time with when each tune was burned. If Joe loaded a new tune, logs from before that
+Compare the log date and time with when each tune was burned. If the owner loaded a new tune, logs from before that
 moment ran the old one. Write down which tune each log belongs to before you draw any conclusion.
 
 ## 2. Inventory

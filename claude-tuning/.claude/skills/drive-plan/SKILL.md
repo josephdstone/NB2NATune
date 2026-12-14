@@ -1,11 +1,11 @@
 ---
 name: drive-plan
-description: Write the step-by-step test-drive and logging plan Joe follows in the car to collect data for the NB2 Miata tune - cold start, hot restart, cruise VE, full-throttle pulls, accel enrichment, battery and starter tests. Use when Joe asks what to do next, what to log, or how to test a change.
+description: Write the step-by-step test-drive and logging plan the owner follows in the car to collect data for the NB2 Miata tune - cold start, hot restart, cruise VE, full-throttle pulls, accel enrichment, battery and starter tests. Use when the owner asks what to do next, what to log, or how to test a change.
 ---
 
 # Test-drive and logging plans
 
-Write plans as short numbered steps Joe can follow from a phone in the car. Every plan starts with:
+Write plans as short numbered steps the owner can follow from a phone in the car. Every plan starts with:
 
 - Load the right tune, burn it, and turn the key off and on. Note the time the tune was loaded.
 - Start TunerStudio logging **before** key-on when the start matters.
@@ -46,4 +46,4 @@ note the time, don't pump the throttle, wait 30 s, then crank once more the same
    means a resistance to find (a cable, a clamp or a ground strap). Then repeat a normal start log to compare
    cranking rpm and ECU voltage with the 11-28 tests (185-200 rpm, 10.2-10.9 V at the ECU at 50-70% charge).
 
-Ask Joe to name logs or note the times of each test so they can be matched to the plan.
+Ask the owner to name logs or note the times of each test so they can be matched to the plan.

@@ -1,4 +1,4 @@
-"""Restart from AMP's base tune (11-29, Joe: "Start over from base tune").
+"""Restart from AMP's base tune (11-29, the owner: "Start over from base tune").
 Applies only engine-specific calibrations to tunes/AMP_base_MSPNPPro_MM0105_1.6.1.msq; everything else is AMP's.
 Usage: py -3 tools\\build_base.py tunes\\AMP_base_MSPNPPro_MM0105_1.6.1.msq tunes\\Restart_AMPbase_2026-11-29.msq
 Byte-preserving outside the edited values (ISO-8859-1, line endings kept)."""

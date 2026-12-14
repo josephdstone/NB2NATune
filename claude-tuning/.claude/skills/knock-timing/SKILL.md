@@ -44,7 +44,7 @@ the gate and offer the next step towards it instead.
 - Never raise idle, cruise or cold timing for power. Leave `cold_adv_table`, idle advance and `crank_timing` alone
   unless a start or idle problem is proven to be timing.
 - Altitude gives this engine extra knock margin compared with sea level (lower cylinder pressure). That margin
-  disappears if the car is driven at lower altitude. Any added timing must be safe at the lowest altitude Joe
+  disappears if the car is driven at lower altitude. Any added timing must be safe at the lowest altitude the owner
   drives, or be tied to load in % baro and checked there.
 
 All changes go through `tune-change`. Keep the table that was knock-free before the step as the revert file.
