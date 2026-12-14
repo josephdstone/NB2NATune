@@ -37,3 +37,18 @@ Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps ta
 
 ## Reporting
 Lead with the verdict (pass/fail/what changed), then the numbers that matter, then what you could not verify, then the next action. Link nothing unverified. State when a result is a guess.
+
+## TunerStudio (TunerPro-style tuning software) reference
+Scope, stated honestly: this skill covers TunerStudio MS with MegaSquirt firmware (MS3 1.6.1 here) in depth, because that is what is verified in this repo. For any other ECU, make, model, year or trim, do not claim knowledge: follow "Another vehicle" below and say what is unverified.
+
+Features and how they are used here:
+- **Project and INI:** the `.ini` (`projectCfg/mainController.ini`) is the authority on every constant, units, limits and table axes. Look constants up there before using them; INI "help" text explains each setting.
+- **.msq** is the saved tune (what is in the ECU after Burn). Compare tunes with `tools/cdiff.py`; never edit blind.
+- **Datalogs (.mlg, MLVLG v2) and Tooth/Composite loggers (.csv):** the logger must be armed before key-on to catch a start. Read logs with `tools/mlglib.py`.
+- **VE Analyze Live / Tune Analyze:** reads wideband error against the AFR target and proposes VE cell changes. Check Active Filter (min CLT, first-minute exclusion, throttle/MAP transient rejection, max cell change %). Update Controller writes the ECU's working copy live; that is Joe's action, not mine. Treat its output as a suggestion (see Data traps).
+- **Warmup Analyze (WUE), Trim Table Analyze:** same caution; verify against logs before accepting.
+- **Table tools:** the toolbar (smooth, interpolate, increase/decrease, fill) and "Save on ECU / Apply / Reset" matter for what Joe is changing live vs stored.
+- **Startup/Idle menus:** cranking duty by CLT, dashpot adder, closed-loop idle target/rpm table, idle advance; **Fuel Settings:** VE, AFR targets (afrload % baro), injector data; **Ignition Settings:** spark table, dwell, trigger offset; **Accel Enrich, Boost/VVT, SD logging** per the INI menus.
+
+## Another vehicle (any make, model, year, trim)
+Before tuning anything that is not this Miata, do not assume. Collect and record in a new `<car>/CLAUDE.md`: ECU and firmware signature, the INI, engine and trim details (displacement, injector size, fuel and octane, cam/VVT, trigger wheel and offset method), altitude/baro, modifications, and what the stock ECU did. Then verify each setting in that INI and in the ECU maker's documentation, apply the same prime rules, bug flow and start gate, and state plainly anything not verified. A trim or year difference (injectors, trigger pattern, cam sensor, coils) must be confirmed from the car or docs, never from memory.
