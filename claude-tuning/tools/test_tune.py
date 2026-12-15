@@ -604,6 +604,8 @@ check(cn['altcrank'][1].strip() in ('"Alternate events"', '"Every event"') and c
 check(float(cn['crankingRPM'][1]) == 400.0, "crankingRPM still 400 (step 36)")
 # step 44: hot/warm cranking fuel x 0.80 (altitude), cold bins unchanged
 _cpn = [float(v) for v in cn['crankPctTable'][1].split()]; _cpo = [float(v) for v in co['crankPctTable'][1].split()]
+_cpn49 = _cpn[:]
+if _cpn[:4] == [309.0, 289.0, 260.0, 224.0]: _cpn = [386.0, 361.0, 325.0, 280.0] + _cpn[4:]   # step 49 peeled for the step 44/48 checks
 _cpn48 = _cpn[:]
 if _cpn[5:] == [145.0, 128.0, 111.0, 97.0, 90.0]: _cpn = _cpn[:5] + [161.0, 142.0, 123.0, 108.0, 100.0]   # step 48 peeled for the step 44 checks
 check(_cpn[:4] == _cpo[:4] == [386.0, 361.0, 325.0, 280.0], "step 44: crankPctTable 0-75 F unchanged: %s" % _cpn[:4])
@@ -652,6 +654,23 @@ for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', 
 if _e48:
     print("   step 48: hot cranks on 15a-15c (CLT, logged PW, predicted PW on this tune): %s" % _p48)
     check(len(_e48) >= 6 and abs(S.median(_e48) - 1) <= 0.05, "step 48: the cranking PW model holds on the step-44 tunes too (logged/predicted median %.3f, n=%d)" % (S.median(_e48), len(_e48)))
+# step 49: cold cranking fuel x 0.80 (0-75 F), the altitude correction of step 44 on the cold bins
+check(_cpn49[:4] == [float(round(x * 0.80)) for x in (386.0, 361.0, 325.0, 280.0)] and _cpn49[4:] == _cpn48[4:], "step 49: crankPctTable 0-75 F x 0.80 = %s, 100-225 F unchanged" % _cpn49[:4])
+check(all(_cpn49[i] > _cpn49[i+1] for i in range(9)), "step 49: cranking fuel still falls with coolant temperature: %s" % _cpn49)
+check(abs(_cpn49[4] / _cpn49[3] - 235.0 / 280.0) < 0.01, "step 49: 75 -> 100 F step back to AMP's shape (%.3f vs %.3f)" % (_cpn49[4] / _cpn49[3], 235.0 / 280.0))
+_c49 = []
+for _p in ('2026-12-14_10.45.18.mlg', '2026-12-14_20.57.06.mlg'):   # the two cold starts with a valid wideband (37 F, 55 F)
+    _fp = os.path.join(os.path.dirname(INI), '..', 'DataLogs', _p)
+    if not os.path.exists(_fp): continue
+    _L = mlglib.load(_fp); _r, _pw, _cl, _tt, _af, _tg = [mlglib.col(_L, k) for k in ('RPM', 'PW', 'CLT', 'Time', 'AFR', 'AFR 1 Target')]
+    for _i in range(1, len(_r)):
+        if _r[_i-1] < 50 <= _r[_i] and _cl[_i] < 60:
+            _j = next(k for k in range(_i, len(_r)) if _pw[k] > 0.5); _f = next(k for k in range(_i, len(_r)) if _r[k] >= 300)
+            _w = [_af[k + 3] / _tg[k + 3] for k in range(_f, len(_r) - 3) if 0.3 <= _tt[k] - _tt[_f] < 2.0]
+            _old = 0.5 * 1.17 * _ip(_cl[_i], _tb, _cpn48) / 100.0 * 10.1 + 1.27; _new = 0.5 * 1.17 * _ip(_cl[_i], _tb, _cpn49) / 100.0 * 10.1 + 1.27
+            _c49.append((round(_cl[_i]), round(_tt[_f] - _tt[_j], 2), round(S.median(_w), 2), round(_pw[_j], 1), round(_old, 1), round(_new, 1)))
+print("   step 49: cold starts (CLT, injection->fire s, AFR/target 0.3-2 s, logged crank PW, model old, model new): %s" % _c49)
+check(len(_c49) >= 2 and all(c[2] < 0.86 and c[1] >= 0.5 for c in _c49) and all(abs(c[3] / c[4] - 1) < 0.05 for c in _c49), "step 49: evidence: cold starts below 60 F ran rich after the fire (< 0.86 of target) and fired >= 0.5 s after the first injection; PW model holds cold")
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}
