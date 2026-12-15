@@ -32,8 +32,15 @@ Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps ta
 - **VE Analyze / autotune output is a suggestion, not truth.** Always diff the exported .msq against the current tune and replay a log against both. Check "Active Filter" is not blank. Reject anything that moves the 80 kPa row (full throttle at 6,000 ft, baro about 81 kPa) without pull evidence; take only cells supported by steady-state data. Rejected export: 12-14 later CurrentTune (15-31 % lean cuts unsupported by the log).
 - Knock is not monitored (`knk_option` Disabled): knock channels are not evidence. Treat added timing as unsafe until knock is covered (B4).
 - Idle valve is about 55 rpm per valve %. Cranking duty bins by CLT, steps = duty / 0.392. Idle state starts only below 4.9 mph (`engine_state_flags_use_vss`).
-- Tooth/composite CSV: columns PriLevel, SecLevel, Trigger, Sync, ToothTime, Time (ms). Arm the logger before key-on and save right after the start. Sync drops: judge by lost-sync count in the datalog first.
+- Tooth/composite CSV: columns PriLevel, SecLevel, Trigger, Sync, ToothTime, Time (ms). Arm the logger right after key-on, before cranking, and save after it idles. Sync drops: judge by lost-sync count in the datalog first.
 - Tune rows: `veTable1` 16x16, rows kPa 15..200, columns rpm 700..7500; `afrTable1` rows are % of baro.
+
+## Shared rules (agreed by tuner-pro-master and miata-nb2-master, 12-15)
+1. Start logging: key on, start the datalog and arm the tooth logger (the ECU must be powered to arm it), wait 30 s for the wideband, crank with no throttle, save after it idles.
+2. `vvt_startdelay` (10 s) counts from key-on, not from the start. From the 12-14 logs: starts cranked 4-7 s after key-on show cam duty 32-44 %; starts after 18+ s show 79-94 % within 2 s of the fire. So after the 30 s wait the cam is driven in the start flare, and on cold starts (2000 rpm fast idle = the 1600-2000 rpm cam ramp) it overshoots 25-30 deg at +2.5-3 s (B15). Judge a stumble by when it happens: the first second is fuel/spark (B2, steps 44-49), 2-4 s is the cam (B15).
+3. Cold fire: report seconds and crank events after the first injection. Slow cranking (under about 150 rpm; 37 F on 12-14: 140-151 rpm at 10.0 V) is battery/starter (B6): never add cranking fuel to cover it, and don't change the battery state in the middle of an A/B test.
+4. Ruled out for both: fuel pressure (gauge 12-13, pass), coils (replaced), TDC/trigger offset, vacuum tests, leak hunting, pulling plugs 2 and 4. Older notes in CLAUDE.md that say otherwise are superseded.
+5. Build a step only when both views agree: the tune evidence (logs, replay, tests) and the engine view (no mechanical risk, no hardware fault being masked).
 
 ## Reporting
 Lead with the verdict (pass/fail/what changed), then the numbers that matter, then what you could not verify, then the next action. Link nothing unverified. State when a result is a guess.
@@ -44,7 +51,7 @@ Scope, stated honestly: this skill covers TunerStudio MS with MegaSquirt firmwar
 Features and how they are used here:
 - **Project and INI:** the `.ini` (`projectCfg/mainController.ini`) is the authority on every constant, units, limits and table axes. Look constants up there before using them; INI "help" text explains each setting.
 - **.msq** is the saved tune (what is in the ECU after Burn). Compare tunes with `tools/cdiff.py`; never edit blind.
-- **Datalogs (.mlg, MLVLG v2) and Tooth/Composite loggers (.csv):** the logger must be armed before key-on to catch a start. Read logs with `tools/mlglib.py`.
+- **Datalogs (.mlg, MLVLG v2) and Tooth/Composite loggers (.csv):** the logger must be armed after key-on and before cranking to catch a start. Read logs with `tools/mlglib.py`.
 - **VE Analyze Live / Tune Analyze:** reads wideband error against the AFR target and proposes VE cell changes. Check Active Filter (min CLT, first-minute exclusion, throttle/MAP transient rejection, max cell change %). Update Controller writes the ECU's working copy live; that is the owner's action, not mine. Treat its output as a suggestion (see Data traps).
 - **Warmup Analyze (WUE), Trim Table Analyze:** same caution; verify against logs before accepting.
 - **Table tools:** the toolbar (smooth, interpolate, increase/decrease, fill) and "Save on ECU / Apply / Reset" matter for what the owner is changing live vs stored.

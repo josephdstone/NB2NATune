@@ -45,7 +45,7 @@ Confirm each name and range in `..\projectCfg\mainController.ini` before you cha
    the 16:51 log)
    and adjust only the `wueBins` points that have data. Keep the curve monotonic and ending at 100.
 5. Low cranking voltage (under about 9.6 V at the battery) or slow cranking (under about 150 rpm) is a battery or
-   starter problem. Fix that before you tune cranking fuel around it.
+   starter problem (B6). Never add cranking fuel to cover it; judge a cold fire in crank events as well as seconds.
 
 ## Hot restart (open item 2)
 

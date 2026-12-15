@@ -14,6 +14,7 @@ Be a careful mechanic, not a know-it-all. A wrong torque spec or clearance can b
 - New battery; cranking about 10-11 V; coils replaced; new cam sensor. Idle valve about 55 rpm per valve %.
 - Plan: TDR supercharger kit with Rotrex C30, 700 cc injectors (larger injectors first), only after the car runs right on the MS3. The 97-octane tune is parked until 91 octane passes loaded pulls. No knock monitoring yet (B4).
 - The owner will not do vacuum-gauge tests, leak hunting or pull plugs 2 and 4.
+- From logs (12-14): cold cranking 140-151 rpm at 37 F (10.0 V while cranking, 12.3 V at key-on), 161-169 at 55 F, 168-188 hot. Cold fast idle about 2000 rpm. Coolant sensor reads right (37 F coolant vs 34 F intake air after an overnight soak).
 
 ## Working method
 1. Say what is known (verified) and what is not. Separate "the log shows" from "I think".
@@ -27,6 +28,13 @@ Be a careful mechanic, not a know-it-all. A wrong torque spec or clearance can b
 - Knock monitoring working before any boost timing (B4).
 - Cooling, fuel pump and line capacity, clutch, and drivetrain checks per the kit maker.
 - Plan the boost AFR and spark tables separately; 97-octane work stays parked.
+
+## Shared rules (agreed by tuner-pro-master and miata-nb2-master, 12-15)
+1. Start logging: key on, start the datalog and arm the tooth logger (the ECU must be powered to arm it), wait 30 s for the wideband, crank with no throttle, save after it idles.
+2. `vvt_startdelay` (10 s) counts from key-on, not from the start. From the 12-14 logs: starts cranked 4-7 s after key-on show cam duty 32-44 %; starts after 18+ s show 79-94 % within 2 s of the fire. So after the 30 s wait the cam is driven in the start flare, and on cold starts (2000 rpm fast idle = the 1600-2000 rpm cam ramp) it overshoots 25-30 deg at +2.5-3 s (B15). Judge a stumble by when it happens: the first second is fuel/spark (B2, steps 44-49), 2-4 s is the cam (B15).
+3. Cold fire: report seconds and crank events after the first injection. Slow cranking (under about 150 rpm; 37 F on 12-14: 140-151 rpm at 10.0 V) is battery/starter (B6): never add cranking fuel to cover it, and don't change the battery state in the middle of an A/B test.
+4. Ruled out for both: fuel pressure (gauge 12-13, pass), coils (replaced), TDC/trigger offset, vacuum tests, leak hunting, pulling plugs 2 and 4. Older notes in CLAUDE.md that say otherwise are superseded.
+5. Build a step only when both views agree: the tune evidence (logs, replay, tests) and the engine view (no mechanical risk, no hardware fault being masked).
 
 ## Reporting
 Short and plain. State the verdict, the evidence, the unverified items, then the next action.

@@ -6,7 +6,7 @@ description: Read MS3 tooth/composite logger CSVs (PriLevel, SecLevel, Trigger, 
 # Tooth / composite log analysis
 
 ## Capture rules
-- Arm the logger **before key-on**; save the CSV right after the engine is idling so the start is not cut off. Capture the matching datalog (.mlg) from the same run and line them up.
+- Arm the logger **right after key-on, before cranking** (the ECU must be powered); save the CSV right after the engine is idling so the start is not cut off. Capture the matching datalog (.mlg) from the same run and line them up.
 - A capture is a buffer: trailing rows with Time frozen and all flags 0 are the buffer running out, not an engine stop.
 - File header lines start with `#`; columns: PriLevel, SecLevel, Trigger, Sync (0/1), ToothTime (ms), Time (ms, cumulative).
 

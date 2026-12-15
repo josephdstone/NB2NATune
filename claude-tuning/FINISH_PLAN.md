@@ -16,7 +16,7 @@ Current best tune: `NB2_tune_2026-12-14d_steps14-39.msq`. Candidates built from 
 ## To do, in order
 1. **Load 14e** (timing for 91). Untick Update Controller in VE Analyze and Warmup Analyze, or set filters (min CLT 160 F, skip first 60 s, reject transients, 3-5 % max change) and review with `autotune_diff.py` before accepting anything.
 2. **Idle hang test (14f).** Do 3 roll-to-stops with the clutch in, and 2 hot starts. Pass: idle within 100 rpm of target within 3 s of stopping, never under 850; start gate still passes (watch S2/S3). Fail or worse: revert the option to "Use MAT".
-3. **Cold start** below 60 F with the logger armed before key-on (datalog plus tooth log): closes B1, shows B3 and the real cold ASE.
+3. **Cold start** below 60 F with the logger armed after key-on, before cranking (datalog plus tooth log): closes B1, shows B3 and the real cold ASE.
 4. **B3 cranking:** voltage-drop test on battery positive and ground cranking paths with a meter, then re-log a crank. Exit >= 200 rpm and >= 10.5 V.
 5. **B4 knock monitoring:** find out if the AMP MM0105 wires the stock knock sensor, else det cans. Until live: timing stays at the AMP base at full throttle; no timing added; 97 octane parked.
 6. **B2 start plateau (about 0.3 s after the first fire):** one hot-start tooth capture aligned with its datalog; optional once starts feel right.

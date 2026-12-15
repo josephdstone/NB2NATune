@@ -20,7 +20,7 @@ The owner syncs the TunerStudio project folder to Google Drive. Check there for 
 - `projectCfg/mainController.ini` (id 1Rj4DhKV7F0uoN1srwYmXHnbE6CRK-vwH): same as `..\projectCfg\mainController.ini` on 12-15.
 - Each session: list DataLogs for anything newer than the repo's `..\DataLogs`, download it, copy it into `..\DataLogs\`, and `cdiff.py` Drive's CurrentTune.msq against the last tune sent. Drive access is read-only; logs that stop early can be header-only (0 rows), skip those.
 
-**Read `reports\reevaluation_2026-11-29.md` first.** Before any start: fuel pressure, sync, leaks, then the restart tune.
+**Read `reports\reevaluation_2026-11-29.md` first.** Before any start: fuel pressure, sync, leaks, then the restart tune. (Superseded 12-13/12-14: fuel pressure checked with a gauge and ruled out by the owner, no leak hunting; see the shared rules in `.claude/skills/tuner-pro-master`.)
 
 ## Restart from AMP's base tune (11-29)
 
@@ -259,7 +259,7 @@ afterwards 0.97-0.99.
 
 00. **Lean under load and stall on return to idle (11-29 drive, above).** MAP hose checked (connected); MAP reads
    82 kPa engine-off as before. Steps 12 (VE +10 %) and 13 (VSS for idle state) built. Next: load them, gentle drive,
-   second VE pass. Vacuum leaks and fuel pressure are still unchecked.
+   second VE pass. Vacuum leaks and fuel pressure are still unchecked. (Superseded: fuel pressure checked 12-13, pass; the owner: do not raise again; no leak hunting.)
 0. **Lost sync as the engine catches (7 events since 11-22, codes 31/32).** Look up the codes in the AMP 1.6.1
    manual, log a crank with the composite/tooth logger, and check the cam and crank sensor connectors and wiring
    routing, especially while the ECU is being relocated. Fix this before any further start tuning.
@@ -450,17 +450,22 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - Two starts, MAT 37 F, stationary: both fire 0.60 s, lost sync 0. Start gate: 106 F PASS; 174 F FAIL S5 only (flare 1696, earlier hot flares 1490-1774).
 - vs the nine 12-14 hot starts on 14a-14d (CLT 144-186): time from the switch to 700 rpm 0.40 s (was 0.46-0.73, median 0.53); rpm fall after the first climb 15 (was 14-123, median 57); rpm at +0.5 s 999 (was 533-872). Warm 106 F: 700 rpm at 0.20 s, 1451 at +0.5 s (85 F start on 14d: 0.40 s, 1054). Best of every logged start, one sample each.
 - AFR 0.4-0.9 s after the fire still 10.2 hot / 11.0 warm (was 9.4-10.1): leaner but still rich; rpm climbs through it, so not the felt stumble.
-- The composite capture has no start: it opens with the engine running at 1713 rpm (armed just after the crank), so the per-event misfire count could not be checked. Next: 2 more hot starts, tooth logger armed before key-on.
+- The composite capture has no start: it opens with the engine running at 1713 rpm (armed just after the crank), so the per-event misfire count could not be checked. Next: 2 more hot starts, tooth logger armed after key-on, before cranking.
 
 ### 12-14 20:57.06 log (from Drive 12-15; tune not identified: crank fuel at 55-68 F is the same in 14d and 15a)
 - Two starts, stationary: CLT 55 F fired at 1.13 s (start gate FAIL S1; crank 169 rpm, 10.5 V min, crank PW 20.2 ms), rpm 2071 at +1 s; CLT 68 F fired at 0.73 s, PASS. First start below 60 F logged since 11-29 (B1). Two other Drive logs that evening (21.13.42, 21.24.12) are header-only.
+
+### 12-15 15e review: tuner and mechanic skills agree
+- 15e = 15d + step 49 only (4 cold cranking values). File, INI limits and 157 tests pass; the cranking model holds on 25 cold cranks (median 1.014). No mechanical risk: cranking spark is fixed 10 deg with no load, so less fuel can only lengthen the crank; it also washes less oil off the bores.
+- Agreed test: cold start on 15e with the usual 30 s wait (same as the 37/55 F baselines, so the AFR comparison is fair); report fire in seconds and crank events; the owner notes whether the stumble is at the catch (fuel, step 49) or 2-3 s later (cam, B15).
+- Not changed in 15e and agreed to wait for that start: the VVT start delay/cam ramp at cold fast idle (B15), the battery state (B6), the steeper 100 -> 125 F cranking slope from step 48.
 
 ### 12-14 21:14.36 log + composite 21:14:40 (tune 15a, "two starts"; crank PW 9.36 ms at 161 F, 9.08 at 165 F)
 - startcheck: both FAIL S5 only (flares 1656, 1683); fire 0.60 / 0.73 s; lost sync 0.
 - Start A: 700 rpm 0.27 s after the switch, 1100 rpm at +0.5 s, dip 20, AFR 9.7. Start B: 0.47 s, 915, dip 36, AFR 9.9.
 - Tooth log, rpm change per 180 deg event after the first fire: A +195, -22, +119, +71, +17, +98, +6, +87, +20, +61, +39, +63 (1 miss, 3 weak); B +212, -4, +107, -18, -33, +29, +75, +82, +13, +84, +69, +64 (3 misses, 2 weak). Was 4-6 misses before step 44.
 - Event 1 after the fire misses on every logged start, before and after step 44. Spark at that moment is not in the composite log, so the cause is unproven; parked.
-- Mixture is still rich there, and the same cells measure 12-23 % rich in steady warm running: step 45 (tune 15b). Next: 3 hot starts on 15b, tooth logger armed before key-on.
+- Mixture is still rich there, and the same cells measure 12-23 % rich in steady warm running: step 45 (tune 15b). Next: 3 hot starts on 15b, tooth logger armed after key-on, before cranking.
 
 ### 12-14 21:24.53 log + composite 21:24:58 (tune 15b loaded: VE1 matches 15b to 0.05; the owner: still a stumble, AFR a bit lean at idle)
 - 4 hot starts (CLT 150-178 F), fire 0.47-0.67 s, lost sync 0; startcheck: 3 FAIL S5 only (flares 1636/1696/1672), 1 PASS.
