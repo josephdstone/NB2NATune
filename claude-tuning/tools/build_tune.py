@@ -600,6 +600,23 @@ _cp = get_array('crankPctTable')
 assert _cp == [386.0, 361.0, 325.0, 280.0, 235.0, 201.0, 177.0, 154.0, 135.0, 125.0], _cp
 set_array('crankPctTable', _cp[:4] + [188.0, 161.0, 142.0, 123.0, 108.0, 100.0])
 
+# 45. B2 start, second part: VE 900 and 1200 rpm columns at 50-80 kPa (8 cells), the cells a hot start crosses 0.1-0.6 s after the fire
+#     (rpm 450-1100, MAP 80 -> 60). 15a starts 12-14 21:00 / 21:14 (tooth log 21:14:40): misses in the first 12 events 1 and 3 (was 4-6), but AFR
+#     0.4-0.9 s after the fire still 9.7-10.2. Logged VE1 x (AFR / target x total correction), CLT > 140 F, 8 logs 12-14 (tunes 14a-15a), weighted per
+#     cell: the engine needs VE about 58-62 everywhere in 50-80 kPa x 900-1400 rpm, the same in the first 1.5 s after a fire and > 5 s after it, so it is
+#     not cranking-fuel carry-over. Table: 900 col 69.7/71.0/75.1/80.1 (a bump from step 28's bad-coil data: AMP 57.1/63.5/65.8/68.5; 700 col 62.6-65.4),
+#     1200 col 62.1/67.1/72.1/73.4. Needed/table 0.77-0.88 (50 kPa 1200: 0.94). Each cell x max(0.90, needed/table): the 10 % cap, so still a little rich.
+#     700 column (step 35) and 80 kPa 700 (factor 1.02) untouched; 1400 column (roll-ons, B11) left for later. Fuel still rises with MAP in every column (VE x MAP).
+#     Roll-ons from idle cross these cells too: they run rich now (tip-in minimum AFR median 10.6 on 12-14 14:54), so they stay rich, less so.
+#     Revert: the old values below.
+_ve = get_array('veTable1')
+_c45 = {(6, 1): (69.7, 0.90), (6, 2): (62.1, 0.94), (7, 1): (71.0, 0.90), (7, 2): (67.1, 0.90),
+        (8, 1): (75.1, 0.90), (8, 2): (72.1, 0.90), (9, 1): (80.1, 0.90), (9, 2): (73.4, 0.90)}
+for (_r, _c), (_old, _f) in _c45.items():
+    assert abs(_ve[_r * 16 + _c] - _old) < 0.05, (_r, _c, _ve[_r * 16 + _c])
+    _ve[_r * 16 + _c] = round(_old * _f, 1)
+set_array('veTable1', _ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

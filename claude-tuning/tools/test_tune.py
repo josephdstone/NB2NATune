@@ -474,7 +474,10 @@ if os.path.exists(_pd):
 else:
     check(False, "the 12-02 11:25 drive log is present for the step 27 check")
 # step 28: idle-region VE (rows 45-80 kPa, 700-1200 rpm) from the 12-01 17:03 -> 12-02 16:34 logs, replayed
-vn39 = arr(cn, 'veTable1'); vn33 = vn39[:]
+vn39 = arr(cn, 'veTable1')
+for (_r, _c), _o in {(6, 1): 69.7, (6, 2): 62.1, (7, 1): 71.0, (7, 2): 67.1, (8, 1): 75.1, (8, 2): 72.1, (9, 1): 80.1, (9, 2): 73.4}.items():
+    vn39[_r * 16 + _c] = _o   # step 45 peeled: the older VE checks see the pre-step-45 cells (step 45 is checked on its own below)
+vn33 = vn39[:]
 _p38 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-14c_steps14-38.msq')
 _v38 = arr(consts(_p38)[1], 'veTable1') if os.path.exists(_p38) else None
 _s39 = [fm.index(k_)*16 + fr.index(r_) for k_ in (30.0, 35.0, 40.0, 45.0, 50.0, 60.0, 70.0) for r_ in fr]
@@ -631,6 +634,13 @@ for _p in LOGS:
         else: _i += 1
 print("   step 44: cranking-PW model on %d logged cranks: logged/predicted median %.3f, range %.3f-%.3f" % (len(_err), S.median(_err) if _err else 0, min(_err) if _err else 0, max(_err) if _err else 0))
 check(len(_err) >= 5 and abs(S.median(_err) - 1) <= 0.05, "step 44: cranking pulse model (0.5 x taper x crankPct x reqFuel + dead time) matches the logged cranking PW within 5 %% (median %.3f, n=%d)" % (S.median(_err) if _err else 0, len(_err)))
+# step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
+_v45 = [float(v) for v in cn['veTable1'][1].split()]
+_exp45 = {(6, 1): 62.7, (6, 2): 58.4, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}
+check(all(abs(_v45[r * 16 + c] - v) < 0.05 for (r, c), v in _exp45.items()), "step 45: 8 cells at 50-80 kPa x 900/1200 rpm = %s" % [_v45[r * 16 + c] for (r, c) in sorted(_exp45)])
+_mp45 = [float(v) for v in cn['fmap_table1'][1].split()]
+check(all(_v45[r * 16 + c] * _mp45[r] < _v45[(r + 1) * 16 + c] * _mp45[r + 1] for c in (0, 1, 2, 3) for r in range(4, 11)), "step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa")
+check(_v45[9 * 16 + 0] == 65.4 and _v45[8 * 16 + 0] == 65.1 and _v45[7 * 16 + 0] == 62.6, "step 45: 700 rpm column (step 35) untouched")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

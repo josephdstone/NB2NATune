@@ -115,6 +115,7 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 42 | `altcrank` | "Alternate events" -> "Every event" (PARKED 12-15: only with env NB2_ALTCRANK=1) | Start test A (B2), tune `14g`. Not in the default build. `crankingRPM` stays 400 (step 36; lowering it caused the B1 deaths) |
 | 43 | `feature7_batchcrank` | On -> Off (PARKED 12-15: only with env NB2_BATCH_OFF=1; 14h = NB2_ALTCRANK=1 NB2_BATCH_OFF=1, built before step 44) | Start test B (B2): sequential injection from the first crank. Next test only if step 44 does not remove the misses. Revert: On |
 | 44 | `crankPctTable` 100-225 F | 235/201/177/154/135/125 -> 188/161/142/123/108/100 % (x 0.80); 0-75 F unchanged | B2. Tooth logs: the stumble is 4-6 missing fires in the first 12 events after the fire (rotating cylinders), AFR 9.3-10.4 then (rich); clean 68 F start read 11.5-12. Logged cranking PW = 0.5 x taper x crankPct x reqFuel + ~1.3 ms (49 cranks, within 2 %), no baro term, so AMP's sea-level table is 25 % rich at baro 80. Expect hot crank PW ~8.2 ms (was ~10). Tune `15a` (steps 14-41 + 44). Revert: old values |
+| 45 | `veTable1` 50/60/70/80 kPa x 900 and 1200 rpm (8 cells) | each x 0.90 (the 10 % cap): 69.7/62.1/71.0/67.1/75.1/72.1/80.1/73.4 -> 62.7/58.4/63.9/60.4/67.6/64.9/72.1/66.1 | B2. 8 logs from 12-14 (CLT > 140 F, VE1 x AFR/target x total cor, wideband shifted 3 samples): the needed VE is 58-62 across these cells, in the start window (<= 1.5 s) and in steady running (> 5 s) alike; current 62-80 (12-23 % rich). 21:14 starts on 15a still read AFR 9.7-9.9 at 0.4-0.9 s with 1 and 3 misses. The 700 rpm column (step 35) and the 1400 column untouched. VE x MAP still rises with MAP. Tune `15b`. Revert: old values |
 
 ## Measured state after the changes (11-28 evening)
 
@@ -439,3 +440,10 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - vs the nine 12-14 hot starts on 14a-14d (CLT 144-186): time from the switch to 700 rpm 0.40 s (was 0.46-0.73, median 0.53); rpm fall after the first climb 15 (was 14-123, median 57); rpm at +0.5 s 999 (was 533-872). Warm 106 F: 700 rpm at 0.20 s, 1451 at +0.5 s (85 F start on 14d: 0.40 s, 1054). Best of every logged start, one sample each.
 - AFR 0.4-0.9 s after the fire still 10.2 hot / 11.0 warm (was 9.4-10.1): leaner but still rich; rpm climbs through it, so not the felt stumble.
 - The composite capture has no start: it opens with the engine running at 1713 rpm (armed just after the crank), so the per-event misfire count could not be checked. Next: 2 more hot starts, tooth logger armed before key-on.
+
+### 12-14 21:14.36 log + composite 21:14:40 (tune 15a, "two starts"; crank PW 9.36 ms at 161 F, 9.08 at 165 F)
+- startcheck: both FAIL S5 only (flares 1656, 1683); fire 0.60 / 0.73 s; lost sync 0.
+- Start A: 700 rpm 0.27 s after the switch, 1100 rpm at +0.5 s, dip 20, AFR 9.7. Start B: 0.47 s, 915, dip 36, AFR 9.9.
+- Tooth log, rpm change per 180 deg event after the first fire: A +195, -22, +119, +71, +17, +98, +6, +87, +20, +61, +39, +63 (1 miss, 3 weak); B +212, -4, +107, -18, -33, +29, +75, +82, +13, +84, +69, +64 (3 misses, 2 weak). Was 4-6 misses before step 44.
+- Event 1 after the fire misses on every logged start, before and after step 44. Spark at that moment is not in the composite log, so the cause is unproven; parked.
+- Mixture is still rich there, and the same cells measure 12-23 % rich in steady warm running: step 45 (tune 15b). Next: 3 hot starts on 15b, tooth logger armed before key-on.
