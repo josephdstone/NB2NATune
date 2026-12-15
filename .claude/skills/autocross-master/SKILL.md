@@ -19,7 +19,7 @@ Think like an experienced autocross competitor and tuner. Runs last about 60 sec
   - `maeBins` all 0; `tdePct` 100.
 - **Overrun fuel cut:** on above 1,400-1,900 rpm with CLT at 160 F or more.
 - **Rev limit:** 7,000 rpm, fuel cut plus progressive retard. CLT-based below 180 F (4,000 rpm at 32 F).
-- **Launch control:** off (`launch_opt_on` Off). The MS3 has "Launch/Flatshift" if it is ever wanted.
+- **Launch control:** off in 15e. Step 50 (tune 15f, the owner's request, 12-15) turns it on: OE clutch switch, 4,000 rpm fuel cut with a 200 rpm soft zone, armed only below 5 mph with throttle above 20 %. Flat shift stays off.
 - **Knock:** not monitored (B4). Full-throttle spark is at AMP's base values (step 40); MAT retard runs from 110 F.
 - **Lean protection** (`maxafr_opt1_on`): off.
 - **Start status:**

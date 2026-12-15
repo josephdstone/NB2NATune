@@ -675,6 +675,34 @@ _cp = get_array('crankPctTable')
 assert _cp == [386.0, 361.0, 325.0, 280.0, 188.0, 145.0, 128.0, 111.0, 97.0, 90.0], _cp
 set_array('crankPctTable', [float(round(x * 0.80)) for x in _cp[:4]] + _cp[4:])
 
+# 50. Launch control (the owner 12-15: "implement into the current tune, launch control with valid values"). Owner request, P3 feature;
+#     no start, idle or fuelling setting is touched, and it can only act with the clutch pressed, throttle above 20 % and VSS1 under 5 mph.
+#     Input: `launch_opt_pins` stays "Digital Switched In 1": AMP's MM0105 install guide lists Digital In 1 = "Clutch Signal", OE clutch
+#     switch connected internally (jumper J6). Logged proof the clutch reaches the ECU: in the 12-14 14:54 drive a port bit (porteh bit 2)
+#     drops 176 times, for about 1 s at every gear change (rpm/VSS ratio 211 -> 124 -> 85 -> 64 -> 52 across it), low on 66 % of standstill
+#     samples and 5 % of on-throttle driving; it never moves in the stationary logs. Polarity (low = pressed) still to confirm on the car:
+#     key on, the "Launch in" indicator must light with the pedal down and go out with it up.
+#     Values: "Launch" only (no flat shift: full-throttle clutchless-lift shifts load the stock gearbox and clutch).
+#     Hard limit 4000 rpm, soft zone 200 rpm with spark retarded to 3 deg (AMP's values): a starting point for an NA 1.8 at baro 80
+#     (about 80 % of sea-level torque); adjust in 250 rpm steps from launch logs (bog: up; wheelspin: down). At or below the CLT rev limit
+#     from 32 F up (4000-7000 rpm), so it never raises a limit. Limiter method fuel cut, like the main limiter (step 4): spark cut would send
+#     unburned fuel into the refitted catalyst. Launch fuel add (+1.5 ms on both banks, AMP default) off: extra fuel while held on the limiter
+#     only washes bores and fouls plugs (#1/#4 sooted on 12-13). Timed retard after launch off: an NA car at altitude needs no traction
+#     retard, and it would cut power and heat the exhaust. VSS1 lock-out 25 -> 5 mph (22 x 0.1 m/s = 4.92 mph): launch arms only at a
+#     standstill, so clutch-in throttle blips while rolling (rev-matched downshifts under 25 mph) never meet the limiter.
+#     Debounce 0.001 -> 0.010 s, the firmware default in the INI help, against switch bounce as the clutch is released.
+#     Not changed: TPS arm 20 %, the rpm-arm rule, flat-shift values (feature off). Revert: launch_opt_on "Off" (the rest is inert then).
+assert get_array('launch_hrd_lim') == [5000.0] and get_array('launch_maxvss') == [25.05328] and get_array('launch_debounce') == [0.001]
+for _n, _old in (('launch_opt_on', '"Off"'), ('launchlimopt', '"Spark Cut"'), ('launch_opt_bank', '"Both"'), ('launch_opt_retard', '"On"'), ('launch_opt_pins', '"Digital Switched In 1"')):
+    _m = re.search(r'<constant[^>]*\bname="%s"[^>]*>([^<]*)</constant>' % _n, t); assert _m and _m.group(1) == _old, (_n, _m and _m.group(1))
+set_scalar('launch_opt_on', '"Launch"')
+set_scalar('launchlimopt', '"Fuel Cut"')
+set_scalar('launch_opt_bank', '"Off"')
+set_scalar('launch_opt_retard', '"Off"')
+set_scalar('launch_hrd_lim', '4000.0')
+set_scalar('launch_maxvss', '4.92118')
+set_scalar('launch_debounce', '0.010')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

@@ -48,6 +48,11 @@ Start feel against the stock ECU stays the owner's call; the gate only catches w
 | B13 | P3 | Open | ASE at 100 F: 270 cycles between 500 (75 F) and 330 (125 F); percent dips 35 -> 38 -> 28 across 100-175 F | audit 12-14; starts at 88-121 F measured 0.93-1.00 of target at 0-7 s, 1.04-1.08 lean at 7-10 s | Raise the 100 F count toward 330 only with evidence of lean at 100 F | 7-10 s within +-5 % |
 | B9 | P3 | Parked | 97-octane tune, supercharger prep (700 cc injectors, leak-down) | -- | After B1-B4 closed | -- |
 
+## Owner-requested features
+| ID | Status | Feature | Verify | Done when |
+|---|---|---|---|---|
+| F1 | Built (step 50, tune 15f, 12-15) | Launch control on the OE clutch switch (Digital Switched In 1): 4000 rpm fuel-cut limit, 200 rpm soft zone at 3 deg, armed only at a standstill (< 4.92 mph) with throttle > 20 % | Key on: "Launch in" lights only with the clutch down. One logged launch: rpm held 3800-4000 with the clutch in, normal after release | Indicator follows the pedal; logged launch holds the limit; no limiter activity in normal driving logs |
+
 ## Closed
 - B10 (P1) timing mark 6 deg: The owner did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.
 - Rough start, weak running, A/C near-stall on the stock ECU: both ignition coils replaced 12-13 (The owner).
