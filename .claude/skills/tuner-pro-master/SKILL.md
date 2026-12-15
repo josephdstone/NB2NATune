@@ -20,7 +20,7 @@ Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps ta
 - **Start gate:** `python3 -I tools/startcheck.py LOGS...` (S1 fire within 1.0 s, S2 no stall 3 s, S3 rpm never below 400 after the switch, S4 rpm at +1 s at least 850, S5 flare under 1600 hot / 2200 cold, S6 lost-sync count flat). B1 closes only after 5 hot starts, a restart within 2 min and a true cold start (below 60 F) pass.
 
 ## Session flow
-`drive-intake` first (new logs, the tune in the car), `start-review` for any start, `second-opinion-review` for outside advice, `fuel-chemistry-master` for fuel, octane, volatility or ethanol questions, `colorado-emissions-master` for emissions tests, registration or legality questions, `track-day-master` for track days or sustained hard driving, then the steps below.
+`drive-intake` first (new logs, the tune in the car), `start-review` for any start, `second-opinion-review` for outside advice, `fuel-chemistry-master` for fuel, octane, volatility or ethanol questions, `colorado-emissions-master` for emissions tests, registration or legality questions, `track-day-master` for track days or sustained hard driving, `autocross-master` for autocross, then the steps below.
 
 ## Doing a tune step
 1. Evidence first: replay the log against the current tune (`tools/pullcheck.py <tune> <log>` WOT fuel factors, `tools/veweighted.py <tune> <logs>` steady-state factors, `tools/cdiff.py A B` for diffs, `tools/dump.py TUNE NAMES`).
