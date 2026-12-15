@@ -647,6 +647,19 @@ for (_r, _c), (_old, _new) in _c47.items():
     _ve[_r * 16 + _c] = _new
 set_array('veTable1', _ve)
 
+# 48. B2, the misses that remain after step 46: hot cranking fuel a further 10 % (125-225 F bins; 100 F unchanged).
+#     12-14 21:43 (15c, the owner: "still a stumble"): event 1 after the fire now fires (+10/+15 rpm), but start 2 still misses events 3-4
+#     (-32, -31) and AFR 0.3-1.0 s after the fire is 10.1-11.3 on 15c, 10.6-11.3 on 15b, 10.2-10.3 on 15a, vs 9.3-10.4 before step 44
+#     (target about 14; the clean 68 F start read 11.5-12). Step 44's 20 % cut is the only change that moved both the misses (4-6 -> 2-3)
+#     and that AFR. Misses rotate across cylinders (not hardware) and come while the mixture is rich. ASE cannot give it: step 25 needs it
+#     for the 4-7 s window, which still reads 1.055-1.089 lean on 15c. Cranking PW model (49 cranks, within 2 %; holds on the 15a-15c
+#     logs too, see the test): at 150 F 9.7 -> 8.8 ms, at 175 F 8.6 -> 7.9 ms. 100 F kept: the one 106 F start on 15a was the cleanest
+#     logged (700 rpm 0.20 s after the switch). The INI help says near 100 % hot at sea level; at baro 80 that is 80 %, so 90 % at 225 F
+#     is still above it. Risk: slower hot fire (S1, fire within 1.0 s; now 0.47-0.73 s). Revert: 161/142/123/108/100 at 125-225 F.
+_cp = get_array('crankPctTable')
+assert _cp == [386.0, 361.0, 325.0, 280.0, 188.0, 161.0, 142.0, 123.0, 108.0, 100.0], _cp
+set_array('crankPctTable', _cp[:5] + [145.0, 128.0, 111.0, 97.0, 90.0])
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

@@ -604,6 +604,8 @@ check(cn['altcrank'][1].strip() in ('"Alternate events"', '"Every event"') and c
 check(float(cn['crankingRPM'][1]) == 400.0, "crankingRPM still 400 (step 36)")
 # step 44: hot/warm cranking fuel x 0.80 (altitude), cold bins unchanged
 _cpn = [float(v) for v in cn['crankPctTable'][1].split()]; _cpo = [float(v) for v in co['crankPctTable'][1].split()]
+_cpn48 = _cpn[:]
+if _cpn[5:] == [145.0, 128.0, 111.0, 97.0, 90.0]: _cpn = _cpn[:5] + [161.0, 142.0, 123.0, 108.0, 100.0]   # step 48 peeled for the step 44 checks
 check(_cpn[:4] == _cpo[:4] == [386.0, 361.0, 325.0, 280.0], "step 44: crankPctTable 0-75 F unchanged: %s" % _cpn[:4])
 check(all(abs(_cpn[i] - round(_cpo[i] * 0.80)) <= 0.5 for i in range(4, 10)), "step 44: 100-225 F = 0.80 x old: %s -> %s" % (_cpo[4:], _cpn[4:]))
 check(all(_cpn[i] > _cpn[i+1] for i in range(9)) and _cpn[-1] >= 100.0, "step 44: cranking fuel still falls with coolant temperature and stays >= 100 %% hot (%s)" % _cpn)
@@ -635,6 +637,21 @@ for _p in LOGS:
         else: _i += 1
 print("   step 44: cranking-PW model on %d logged cranks: logged/predicted median %.3f, range %.3f-%.3f" % (len(_err), S.median(_err) if _err else 0, min(_err) if _err else 0, max(_err) if _err else 0))
 check(len(_err) >= 5 and abs(S.median(_err) - 1) <= 0.05, "step 44: cranking pulse model (0.5 x taper x crankPct x reqFuel + dead time) matches the logged cranking PW within 5 %% (median %.3f, n=%d)" % (S.median(_err) if _err else 0, len(_err)))
+# step 48: hot cranking fuel a further 10 % (125-225 F), 0-100 F unchanged
+check(_cpn48[:5] == [386.0, 361.0, 325.0, 280.0, 188.0] and _cpn48[5:] == [round(x * 0.90) for x in (161.0, 142.0, 123.0, 108.0, 100.0)], "step 48: crankPctTable 125-225 F x 0.90 = %s, 0-100 F unchanged" % _cpn48[5:])
+check(all(_cpn48[i] > _cpn48[i+1] for i in range(9)) and _cpn48[-1] >= 80.0, "step 48: cranking fuel still falls with coolant temperature and stays >= 80 %% (sea-level 100 %% x baro 0.8) hot: %s" % _cpn48)
+_e48 = []; _p48 = []
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_2*.mlg'))):   # tunes 15a-15c: crankPct = the step-44 table
+    _L = mlglib.load(_p); _e, _pw, _cl, _tt = [mlglib.col(_L, k) for k in ('Engine', 'PW', 'CLT', 'Time')]
+    for _i in range(1, len(_e)):
+        if int(_e[_i]) & 2 and not int(_e[_i-1]) & 2:
+            _v = [k for k in range(_i, min(len(_e), _i + 40)) if int(_e[k]) & 2 and _pw[k] > 0.5 and _tt[k] - _tt[_i] > 0.2]
+            if _v and _cl[_i] > 140:
+                _k = _v[0]; _e48.append(_pw[_k] / (0.5 * 1.17 * _ip(_cl[_i], _tb, _cpn) / 100.0 * 10.1 + 1.27))
+                _p48.append((round(_cl[_i]), round(_pw[_k], 2), round(0.5 * 1.17 * _ip(_cl[_i], _tb, _cpn48) / 100.0 * 10.1 + 1.27 + (_pw[_k] - (0.5 * 1.17 * _ip(_cl[_i], _tb, _cpn) / 100.0 * 10.1 + 1.27)), 2)))
+if _e48:
+    print("   step 48: hot cranks on 15a-15c (CLT, logged PW, predicted PW on this tune): %s" % _p48)
+    check(len(_e48) >= 6 and abs(S.median(_e48) - 1) <= 0.05, "step 48: the cranking PW model holds on the step-44 tunes too (logged/predicted median %.3f, n=%d)" % (S.median(_e48), len(_e48)))
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}

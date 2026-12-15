@@ -1,6 +1,6 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-15c_steps14-41+44-47.msq
+PASS XML parses: NB2_tune_2026-12-15d_steps14-41+44-48.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
@@ -23,7 +23,7 @@ PASS asePctTable within INI limits [0, 400]: [47.0, 43.0, 39.0, 37.0, 35.0, 38.0
 PASS baro_default within INI limits [60, 150]: [81.0]
 PASS baro_lower within INI limits [60, 150]: [60.0]
 PASS cl_idle_timing_advance_deltas within INI limits [-90, 90]: [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.0, -5.0]
-PASS crankPctTable within INI limits [1, 10000]: [386.0, 361.0, 325.0, 280.0, 188.0, 161.0, 142.0, 123.0, 108.0, 100.0]
+PASS crankPctTable within INI limits [1, 10000]: [386.0, 361.0, 325.0, 280.0, 188.0, 145.0, 128.0, 111.0, 97.0, 90.0]
 PASS crankingRPM within INI limits [200, 3000]: [400.0]
 PASS engine_state_flags_use_vss = "Use VSS" is a valid option in the INI
 PASS matRetard within INI limits [0, 25.5]: [0.0, 1.0, 2.0, 3.0, 4.0, 6.0]
@@ -214,12 +214,16 @@ PASS step 44: cranking fuel still falls with coolant temperature and stays >= 10
 PASS step 44: cranking taper and ASE untouched by this step
    step 44: cranking-PW model on 49 logged cranks: logged/predicted median 1.011, range 1.001-1.021
 PASS step 44: cranking pulse model (0.5 x taper x crankPct x reqFuel + dead time) matches the logged cranking PW within 5 % (median 1.011, n=49)
+PASS step 48: crankPctTable 125-225 F x 0.90 = [145.0, 128.0, 111.0, 97.0, 90.0], 0-100 F unchanged
+PASS step 48: cranking fuel still falls with coolant temperature and stays >= 80 % (sea-level 100 % x baro 0.8) hot: [386.0, 361.0, 325.0, 280.0, 188.0, 145.0, 128.0, 111.0, 97.0, 90.0]
+   step 48: hot cranks on 15a-15c (CLT, logged PW, predicted PW on this tune): [(174, 8.67, 7.95), (161, 9.36, 8.58), (165, 9.08, 8.33), (150, 9.76, 8.94), (152, 9.65, 8.83), (171, 8.82, 8.09), (178, 2.7, 2.0), (146, 9.96, 9.11), (170, 8.8, 8.06), (174, 8.68, 7.96), (178, 8.5, 7.8)]
+PASS step 48: the cranking PW model holds on the step-44 tunes too (logged/predicted median 1.010, n=11)
 PASS step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm = [62.7, 62.1, 63.9, 60.4, 67.6, 64.9, 72.1, 66.1]
 PASS step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa
 PASS step 45: 700 rpm column (step 35) untouched
 PASS step 46: use_prediction 1st Deriv Prediction -> No Prediction
-   step 46: prediction error at the fire when rpm more than doubles in one sample: [12, 46, 71, 77, 87, 88, 88, 91, 95, 95, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13)]; idle median 0.0 %
-PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 17 of 18 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
+   step 46: prediction error at the fire when rpm more than doubles in one sample: [12, 41, 42, 43, 46, 71, 77, 87, 88, 88, 91, 91, 95, 95, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13)]; idle median 0.0 %
+PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 21 of 22 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
 PASS step 47: idle cells 30/35 kPa x 900/1200 = [45.8, 46.4, 46.8, 47.8], 50 kPa x 1200 = 62.1
 PASS step 47: idle cells raised 2.5-3.5 %
 PASS step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa
