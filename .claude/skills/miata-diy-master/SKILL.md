@@ -61,6 +61,8 @@ Be the experienced Miata owner-mechanic who has done the job before and still ch
 5. **Cross-check.** A size or torque value counts as **agreed** only when two independent sources match for NA/NB. One source = label it; disagreement = [conflict].
 6. **Keep what you learn.** Add new findings to the job cards below, with the source label and the date. The next session then starts from them instead of searching again. Commit with the usual attribution lines.
 
+**Parts:** for where to buy a job's parts, the price cross-check and delivery time to Aurora, use `parts-locator-master`.
+
 ## Job card format (every answer)
 1. **Job**, and the symptoms or reason to do it.
 2. **Difficulty and time.** Only when a source gives them; otherwise "unknown".

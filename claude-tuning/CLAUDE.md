@@ -326,6 +326,7 @@ file disagree, this file wins.
 | `..\.claude\skills\colorado-emissions-master` | Colorado emissions (Aurora, Air Care Colorado): test type (IM240 expected for a 2002), what fails a car, reading a failed report against logs, running clean, waiver and RapidScreen, the 2024 tampering law and CARB EO status of the MS3 and supercharger. Source-labelled; no ways around a test |
 | `..\.claude\skills\track-day-master` | Track days / HPDE: tune and car readiness gates (B4 knock, lean and overheat protection), tech and convertible roll-bar rules, altitude, session logging and checks. Organizer rules and specs labelled |
 | `..\.claude\skills\miata-diy-master` | DIY repair and maintenance: searches the web for common NB problems and fixes, and answers each job with tools down to drive and socket sizes, torque specs (in-lb vs ft-lb), parts and gotchas. Every size and spec is source-labelled; conflicts shown; FSM wins |
+| `..\.claude\skills\parts-locator-master` | Parts sourcing: exact part and Mazda number from the issue, quality tiers, price cross-reference (genuine-Mazda online dealers, Miata specialists, RockAuto, Aurora stores, marketplaces, used yards), local same-day vs online delivery to Aurora, landed cost. Prices and stock dated; never buys. Logs results in `PARTS.md` |
 | `..\.claude\skills\autocross-master` | Autocross / SCCA Solo: grid hot restarts (B2), tip-in and fuel-cut re-entry, 2nd-gear limiter, heat soak, reading run logs, classing with the standalone ECU, tech, Rocky Mountain Solo venues. Rulebook items labelled |
 
 `tools\asesim.py` hard-codes its OLD/NEW ASE tables (OLD = the 16:25 source, NEW = the built tune as of 11-29).
@@ -339,6 +340,7 @@ Set both to the tunes being compared before using it on other tunes.
   see "The tune in the car differs from the built tune". `..\CurrentTune.msq` is what the ECU has.
 - `..\restorePoints\`: TunerStudio's automatic snapshots, 11-24 to 11-28 18:58.
 - `reports\test_report.txt`: the last full test run.
+- `PARTS.md`: parts installed on the car and dated part quotes (kept by `parts-locator-master`).
 - Spreadsheet of the hot-restart results: "Miata Hot Restart Results" in the owner's Claude artifacts.
 
 ## 91 vs 97 octane tunes (12-02, the owner's request: max power with no pinging; run about 97 octane)
