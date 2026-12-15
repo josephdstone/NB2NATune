@@ -10,6 +10,8 @@ tune (`knk_option` = "Disabled"). Add timing only after full-throttle fuel is ri
 with det cans or a confirmed knock sensor. If someone asks for timing before those conditions are met, explain
 the gate and offer the next step towards it instead.
 
+Hardware facts, caveats and upgrade paths for the ignition system (knock input wiring, bandpass, dwell, coils, trigger, VVT and belt) are in `engine-timing-master` (`../.claude/skills/engine-timing-master`). This skill stays the gate.
+
 ## Gate checklist (all must be true)
 
 1. Full-throttle AFR is confirmed at target (12.6-13.0) across the rpm range in at least two pulls.
