@@ -321,6 +321,7 @@ file disagree, this file wins.
 | `tooth-log-analysis`, `bug-flow`, `autotune-review`, `supercharger-prep`, `portable-logger` | Tooth logs; the bug list; vetting autotune output; boost prep; laptop-free logging |
 | `..\.claude\skills\tuner-pro-master`, `miata-nb2-master` | Master tuner and mechanic views; they share one set of start rules |
 | `..\.claude\skills\fuel-chemistry-master` | Fuel and combustion chemistry: E10/E85 and stoich, lambda vs AFR, octane and altitude, volatility and season, cold-start film, hot-soak restarts, misfire effect on the wideband. Uses the same shared rules |
+| `..\.claude\skills\colorado-emissions-master` | Colorado emissions (Aurora, Air Care Colorado): test type (IM240 expected for a 2002), what fails a car, reading a failed report against logs, running clean, waiver and RapidScreen, the 2024 tampering law and CARB EO status of the MS3 and supercharger. Source-labelled; no ways around a test |
 
 `tools\asesim.py` hard-codes its OLD/NEW ASE tables (OLD = the 16:25 source, NEW = the built tune as of 11-29).
 Set both to the tunes being compared before using it on other tunes.
