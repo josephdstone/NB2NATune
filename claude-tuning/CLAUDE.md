@@ -320,6 +320,7 @@ file disagree, this file wins.
 | `second-opinion-review` | Check advice from other AIs, forums or tuners (and their .msq files) against the evidence before acting |
 | `tooth-log-analysis`, `bug-flow`, `autotune-review`, `supercharger-prep`, `portable-logger` | Tooth logs; the bug list; vetting autotune output; boost prep; laptop-free logging |
 | `..\.claude\skills\tuner-pro-master`, `miata-nb2-master` | Master tuner and mechanic views; they share one set of start rules |
+| `..\.claude\skills\fuel-chemistry-master` | Fuel and combustion chemistry: E10/E85 and stoich, lambda vs AFR, octane and altitude, volatility and season, cold-start film, hot-soak restarts, misfire effect on the wideband. Uses the same shared rules |
 
 `tools\asesim.py` hard-codes its OLD/NEW ASE tables (OLD = the 16:25 source, NEW = the built tune as of 11-29).
 Set both to the tunes being compared before using it on other tunes.
