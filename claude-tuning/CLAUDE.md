@@ -529,3 +529,11 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - Step 53 worked: no stall at 500-650 rpm on either start. First injection -> catch 0.20 s (1.1-1.3 events; was 0.40-0.51 s, 2.4-3.1 events on 15i). Fire 0.60/0.47 s, AFR 0.3-1 s 11.1-11.2 (was 9.4-9.7), rpm at +1 s 1592/1661.
 - Gate: 150 F PASS; 172 F fails S5 only (flare 1669). The flare equals the ECU's own after-start closed-loop idle target (~1636), so it is left alone.
 - Left: 3-7 s lean hump while ASE fades (lambda up to 1.04-1.13). Step 54 (tune 15k) lengthens hot ASE x 1.25. Cam kick 34-42 deg still present (B15), not the cause.
+
+### 12-15 16:34:47 log on 15k (3 warm starts 71-87 F, 3 hot restarts 171-175 F)
+- The car's CurrentTune.msq = 15k (cdiff empty, written 16:44). Tooth log 16:34:51 covers the 71 F start only.
+- Hot restarts (46-48 s apart): fire 0.53-0.73 s, catch 0.13-0.33 s after the first injection (0.9-2.1 events), no stall, rpm rises without a dip, AFR 0.3-1 s 11.0-11.1. Gate: S5 fails on all 3 (flare 1684-1752 > 1600), everything else passes.
+- Step 54 worked: worst lambda 2-8 s 1.055-1.062 (AFR 15.3-15.5), was 1.116-1.137 (AFR 16.3-16.6) on 15j. Per second 2-5 s 0.99-1.02. ASE now ends at 8.9-9.3 s.
+- Left: 1.03-1.06 at 5.5-7.5 s while ASE is still on (WU 105-110) and rpm falls 1300 -> 1100 at MAP 32-36 kPa; 0.97-0.99 at 8-8.5 s. Not the ASE end, so no further ASE step. Within 6 % of target.
+- Warm starts 71/79/87 F all pass: fire 0.45-0.71 s, flare 1855-2005, AFR 0.3-1 s 10.7-12.0 (0.72-0.82 of target). 79 F was cranked 2 s after key-on (VVT held, no cam kick, catch 3.0 events). Tooth log 71 F: event deltas +195, -11, +131, +78, +117, +90, +67, +91, +82, +69, +59, +69: 1 miss (event 1), 0 weak.
+- Cam kick 35-43 deg at +0.8-1.7 s still on every start where the delay had expired (B15), not tied to a stumble.
