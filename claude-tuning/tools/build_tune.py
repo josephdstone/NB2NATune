@@ -571,18 +571,34 @@ set_array('matRetard', [0.0, 1.0, 2.0, 3.0, 4.0, 6.0])
 #     restart with less valve air; check startcheck S2/S3 on every start. Revert: set the option back to "Use MAT".
 set_scalar('pwmidle_cl_opts_initval_clt', '"Use CLT"')
 
-# 42. Cranking fuel on every tach event instead of every other event (`altcrank`; AMP default "Alternate events"). START TEST A (the owner 12-14).
-#     Alternate events fires all four injectors together every 360 deg with double the pulse width; "Every event" fires every 180 deg with the normal width,
-#     the ECU halves the pulse itself (INI help text), so total cranking fuel is the same and `crankPctTable` is NOT changed. Affects cranking only, so it
-#     cannot by itself change the 0.3 s plateau after the switch to run; it is a safe, small test. Revert: "Alternate events".
-set_scalar('altcrank', '"Every event"')
-
-# 43. OPTIONAL (env NB2_BATCH_OFF=1): no batch-fire during cranking, so injection is sequential from the first crank. START TEST B.
-#     Targets the injection handover at the switch to run, where the 0.2-0.4 s rpm plateau starts (every logged start 12-14, no sync loss).
-#     Risk: slower/harder start before cam sync is found (up to one engine cycle), worst when cold. Revert: batchcrank "On".
+# 42. PARKED START TEST A (env NB2_ALTCRANK=1; tune 14g was built with it): cranking fuel on every tach event (`altcrank` "Every event").
+#     The ECU is expected to halve each cranking pulse (manual: alternate events = "twice the pulsewidth"), so total cranking fuel stays the same.
+#     Not proven on this car. Parked 12-15 in favour of step 44, which acts on the same first second with a known amount.
 import os
+if os.environ.get('NB2_ALTCRANK') == '1':
+    set_scalar('altcrank', '"Every event"')
+
+# 43. PARKED START TEST B (env NB2_BATCH_OFF=1; tune 14h was built with 42 and 43): no batch fire during cranking (sequential from the first crank).
+#     Risk: slower/harder start before cam sync. Parked 12-15 in favour of step 44.
 if os.environ.get('NB2_BATCH_OFF') == '1':
     set_scalar('feature7_batchcrank', '"Off"')
+
+# 44. B2 start stumble: hot/warm cranking fuel x 0.80 (crankPctTable 100-225 F; 0-75 F unchanged). The owner 12-15: "finish the start issue".
+#     Tooth logs (12-13 16:36, 12-14 11:11 two starts): per 180 deg firing event the stumble is 4-6 MISSING fires in the first 12 events after the
+#     first fire (e.g. +220, +1, +114, -12, +75, -32, -18, +80, +66 ... rpm per event), on different cylinders each start (follows the order after the
+#     fire, not a cylinder or coil pair), then every event fires. The 68 F start (12-13 15:22) missed one and then fired every event.
+#     Mixture in that window: AFR 9.3-10.4 on warm/hot starts vs 11.5-12 on the clean 68 F start, so the misses are rich (too much fuel to burn at
+#     450-600 rpm). The events right after the fire burn fuel delivered during cranking.
+#     Cranking PW in 41 logged cranks (CLT 37-190 F) = 0.5 x taper (about 1.17) x crankPctTable x reqFuel + about 1.3 ms dead time
+#     (ratio 0.63-0.69 to crankPct x reqFuel). No barometer term: AMP's table is a sea-level table, and at 6,000 ft (baro 80 kPa)
+#     the same pulse is 1/0.80 = 25 % richer against the air the engine takes in. x 0.80 is that altitude correction; the hot end becomes 100 %,
+#     the manual's "near 100 % when hot". Cold bins stay until a true cold start is logged (B1).
+#     Expected on the car: hot cranking PW at 185 F about 8.2 ms (was 9.9-10.2); fire still within 1.0 s; missing fires in the first 12 events <= 1;
+#     AFR 0.3-1.0 s after the fire 11 or leaner. Does not touch ASE, so the 4-7 s lean fix of steps 9/25 stays.
+#     Risk: slower hot fire (S1). Revert: crankPctTable 100-225 F back to 235/201/177/154/135/125.
+_cp = get_array('crankPctTable')
+assert _cp == [386.0, 361.0, 325.0, 280.0, 235.0, 201.0, 177.0, 154.0, 135.0, 125.0], _cp
+set_array('crankPctTable', _cp[:4] + [188.0, 161.0, 142.0, 123.0, 108.0, 100.0])
 
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"

@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'altcrank'] + (['feature7_batchcrank'] if cn['feature7_batchcrank'][1].strip() != co['feature7_batchcrank'][1].strip() else []))
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable'] + [k for k in ('altcrank', 'feature7_batchcrank') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -595,10 +595,42 @@ check(_mt == sorted(_mt) and _mr == sorted(_mr) and _mr[0] == 0.0 and _mr[-1] <=
 # step 41: idle initial-value table by coolant
 check(cn['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use CLT"' and co['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use MAT"', "step 41: pwmidle_cl_opts_initval_clt %s -> %s" % (co['pwmidle_cl_opts_initval_clt'][1].strip(), cn['pwmidle_cl_opts_initval_clt'][1].strip()))
 check(cn['pwmidle_cl_initialvalues_duties'][1] == co['pwmidle_cl_initialvalues_duties'][1], "step 41: the initial-value table itself is unchanged")
-# step 42/43: cranking injection options
-check(cn['altcrank'][1].strip() == '"Every event"' and co['altcrank'][1].strip() == '"Alternate events"', "step 42: altcrank %s -> %s" % (co['altcrank'][1].strip(), cn['altcrank'][1].strip()))
-check([float(v) for v in cn['crankPctTable'][1].split()] == [386.0,361.0,325.0,280.0,235.0,201.0,177.0,154.0,135.0,125.0] and float(cn['crankingRPM'][1]) == 400.0, "step 42: crankPctTable unchanged and crankingRPM still 400 (step 36)")
-check(cn['feature7_batchcrank'][1].strip() in ('"On"', '"Off"'), "step 43: feature7_batchcrank = %s (Off only in the B variant)" % cn['feature7_batchcrank'][1].strip())
+# step 42/43: parked cranking-mode tests (only in the 14g/14h variants)
+check(cn['altcrank'][1].strip() in ('"Alternate events"', '"Every event"') and cn['feature7_batchcrank'][1].strip() in ('"On"', '"Off"'), "steps 42/43 (parked): altcrank %s, batch fire during crank %s" % (cn['altcrank'][1].strip(), cn['feature7_batchcrank'][1].strip()))
+check(float(cn['crankingRPM'][1]) == 400.0, "crankingRPM still 400 (step 36)")
+# step 44: hot/warm cranking fuel x 0.80 (altitude), cold bins unchanged
+_cpn = [float(v) for v in cn['crankPctTable'][1].split()]; _cpo = [float(v) for v in co['crankPctTable'][1].split()]
+check(_cpn[:4] == _cpo[:4] == [386.0, 361.0, 325.0, 280.0], "step 44: crankPctTable 0-75 F unchanged: %s" % _cpn[:4])
+check(all(abs(_cpn[i] - round(_cpo[i] * 0.80)) <= 0.5 for i in range(4, 10)), "step 44: 100-225 F = 0.80 x old: %s -> %s" % (_cpo[4:], _cpn[4:]))
+check(all(_cpn[i] > _cpn[i+1] for i in range(9)) and _cpn[-1] >= 100.0, "step 44: cranking fuel still falls with coolant temperature and stays >= 100 %% hot (%s)" % _cpn)
+check(cn['cranktaper_pct'][1] == co['cranktaper_pct'][1] and [float(v) for v in cn['asePctTable'][1].split()] == [47.0, 43.0, 39.0, 37.0, 35.0, 38.0, 38.0, 28.0, 29.0, 31.0], "step 44: cranking taper and ASE untouched by this step")
+# replay: the cranking-PW model behind step 44 reproduces the logged cranking pulse on the test logs
+_tb = [float(v) for v in cn['temp_table_p5'][1].split()]
+def _ip(x, xs, ys):
+    if x <= xs[0]: return ys[0]
+    if x >= xs[-1]: return ys[-1]
+    for i in range(len(xs) - 1):
+        if xs[i] <= x <= xs[i+1]: return ys[i] + (ys[i+1] - ys[i]) * (x - xs[i]) / (xs[i+1] - xs[i])
+_err = []; _hot = []
+for _p in LOGS:
+    try: _L = mlglib.load(_p)
+    except Exception: continue
+    if not all(k in _L['names'] for k in ('Engine', 'PW', 'CLT', 'Time')): continue
+    _e, _pw, _cl, _tt = mlglib.col(_L, 'Engine'), mlglib.col(_L, 'PW'), mlglib.col(_L, 'CLT'), mlglib.col(_L, 'Time')
+    _n = len(_e); _i = 0
+    while _i < _n:
+        if int(_e[_i]) & 2 and (_i == 0 or not int(_e[_i-1]) & 2):
+            _j = _i
+            while _j < _n and int(_e[_j]) & 2: _j += 1
+            _v = [k for k in range(_i, _j) if _pw[k] > 0.5]
+            if _v:
+                _k = _v[0]; _pred = 0.5 * 1.17 * _ip(_cl[_i], _tb, _cpo) / 100.0 * 10.1 + 1.27
+                if _tt[_k] - _tt[_i] > 0.2: _err.append(_pw[_k] / _pred)
+                if _cl[_i] > 140: _hot.append(_ip(_cl[_i], _tb, _cpn) / _ip(_cl[_i], _tb, _cpo))
+            _i = _j
+        else: _i += 1
+print("   step 44: cranking-PW model on %d logged cranks: logged/predicted median %.3f, range %.3f-%.3f" % (len(_err), S.median(_err) if _err else 0, min(_err) if _err else 0, max(_err) if _err else 0))
+check(len(_err) >= 5 and abs(S.median(_err) - 1) <= 0.05, "step 44: cranking pulse model (0.5 x taper x crankPct x reqFuel + dead time) matches the logged cranking PW within 5 %% (median %.3f, n=%d)" % (S.median(_err) if _err else 0, len(_err)))
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
