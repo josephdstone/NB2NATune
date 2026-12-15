@@ -1,6 +1,6 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-15h_steps14-41+44-49+51.msq
+PASS XML parses: NB2_tune_2026-12-15i_steps14-41+44-49+51-52.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
@@ -34,7 +34,7 @@ PASS pwmidle_crank_dutyorsteps_steps within INI limits [0, 512]: [160.0, 140.0, 
 PASS pwmidle_dp_adder within INI limits [0, 20]: [7.84]
 PASS pwmidle_dp_adder_steps within INI limits [0, 51]: [20.0]
 PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
-PASS tpsThresh within INI limits [0, 3276]: [3.0]
+PASS tpsThresh within INI limits [0, 3276]: [10.0]
 PASS use_prediction = "No Prediction" is a valid option in the INI
 PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
 PASS vvt_opt5_add1 = "Off" is a valid option in the INI
@@ -64,6 +64,8 @@ PASS step 51: 80-100 %% rows from 2000 rpm up and every cell from 2500 rpm up un
    step 51: 26 starts 12-14/12-15: max cam target in the first 2.5 s 12.4-17.8 -> 0.0-3.1 deg; logged swing past target (+0.8-4 s) with a target > 5 deg in the first 1 s: [16, 19, 26, 28, 29, 30, 30, 31, 32, 32, 33, 33, 38, 39, 41, 41, 42, 42, 42, 42, 42]; target held 0 (start delay): [-1, -1, -1, 2]; target only after +1 s (oil pressure up): [-2]
 PASS step 51: replay: every logged start's cam target in the first 2.5 s falls from 12+ deg to 3.5 deg or less
 PASS step 51: evidence: every start with a target above 5 deg in the first 1 s swung 15+ deg past it; starts with the target held 0 or raised after +1 s did not (under 10 deg)
+   step 51 result on 15h (4 starts 12-15 12:27, CLT 70-110 F): max cam target in the first 2.5 s 0.0 deg; cam still kicks [20, 21, 33, 42] deg past it at +0.8-4 s, [12, 15, 15, 32] deg after +1.2 s (duty spike while the cam reading settles, controller running; open in B15)
+PASS step 51 result: the car ran 15h's table - cam target 0 through the first 2.5 s of every start on 12-15 12:27
    step 51: 12-14 14:54 drive, throttle open and moving: 535 of 9871 samples change (5.4 %), median -5.4 deg
 PASS step 51: driving cost: at most 6 %% of throttle-open moving samples get a different cam target, median change 6 deg or less (all near 2000 rpm)
 PASS VE: only the four idle cells (step 7), the 60-100 kPa x 1400-4300 rpm cells (step 12) and the 1200 rpm cells (step 20) changed
@@ -102,6 +104,11 @@ PASS step 15 moves the loaded blips toward target without overshooting rich (pre
 PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just above steady idle need (38.0%)
    step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.05 % of 103863 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
+PASS step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)
+   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.1 %/s, 2 of 203091 samples >= 10
+PASS step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot
+   step 52: 12-14 14:54 drive, roll-ons 3-10 %/s that lose AE: mixture/target with AE 0.934 (n=171), without 0.942 (n=54)
+PASS step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean
    step 17: steady-throttle mixture/target, cam still 1.007 (n=3436), cam advancing 1.099 (n=398); injector timing follows the cam: "Cam 1" -> "Off"
 PASS step 17: the lean error exists only while the cam moves (>8 points), and injector timing no longer follows the cam
 PASS steps 18-21: only the 1500/2000 rpm columns (40-65 kPa), the 950/1200 columns (45-65 kPa) and the 950-2000 columns at 70-75 kPa changed (30 cells)
@@ -234,8 +241,8 @@ PASS step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm =
 PASS step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa
 PASS step 45: 700 rpm column (step 35) untouched
 PASS step 46: use_prediction 1st Deriv Prediction -> No Prediction
-   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 41, 42, 43, 46, 71, 77, 87, 88, 88, 91, 91, 95, 95, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20)]; idle median 0.0 %
-PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 22 of 24 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
+   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 41, 42, 42, 43, 45, 46, 47, 71, 77, 87, 88, 88, 91, 91, 95, 95, 99, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20)]; idle median 0.0 %
+PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 26 of 28 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
 PASS step 47: idle cells 30/35 kPa x 900/1200 = [45.8, 46.4, 46.8, 47.8], 50 kPa x 1200 = 62.1
 PASS step 47: idle cells raised 2.5-3.5 %
 PASS step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa

@@ -155,8 +155,9 @@ check(all(vv[i] == vo[i] for i in range(len(vv)) if i % 8 != 0 and (i // 8, i % 
 # step 51: B15, cam target 0 in the cells the start passes through
 check(all(vv[r*8 + c] == 0.0 for (r, c) in STEP51) and all(vv[r*8] == 0.0 for r in range(8)), "step 51: 1600 rpm column all 0; 2000 rpm column 50/60/70 %% rows 0 (were 15.7/17.8/19.5)")
 check(all(vv[r*8 + c] == vo[r*8 + c] for r in (5, 6, 7) for c in range(1, 8)) and all(vv[r*8 + c] == vo[r*8 + c] for r in range(8) for c in range(2, 8)), "step 51: 80-100 %% rows from 2000 rpm up and every cell from 2500 rpm up unchanged (full throttle and cruise above 2500 rpm)")
-_s51 = []; _ev51 = []
+_s51 = []; _ev51 = []; _post51 = []
 for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-1[45]_*.mlg'))):
+    _on15h = os.path.basename(_p) >= '2026-12-15_12.27'   # logs on 15h itself (step 51 in the car): the result, not the evidence
     _L = mlglib.load(_p)
     if not _L['rows'] or 'VVT target 1' not in _L['names']: continue
     _c = lambda q: mlglib.col(_L, q)
@@ -167,7 +168,8 @@ for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', 
             _w = [k for k in range(_i, len(_T)) if _T[k] - _T[_i] <= 2.5]; _w4 = [k for k in range(_i, len(_T)) if 0.8 <= _T[k] - _T[_i] <= 4.0]
             if _w4:
                 _o = max(lookup(Vn, vr, vl, _R[k], 100.0 * _M[k] / _B[k]) for k in _w); _n = max(lookup(Vn51, vr, vl, _R[k], 100.0 * _M[k] / _B[k]) for k in _w)
-                _s51.append((_o, _n)); _ev51.append((max(_VT[k] for k in _w if _T[k] - _T[_i] <= 1.0), max(_VT[k] for k in _w), max(_VA[k] - _VT[k] for k in _w4)))
+                if _on15h: _post51.append((max(_VT[k] for k in _w), max(_VA[k] - _VT[k] for k in _w4 if _T[k] - _T[_i] >= 1.2), max(_VA[k] - _VT[k] for k in _w4)))
+                else: _s51.append((_o, _n)); _ev51.append((max(_VT[k] for k in _w if _T[k] - _T[_i] <= 1.0), max(_VT[k] for k in _w), max(_VA[k] - _VT[k] for k in _w4)))
             _i = _w[-1]
         _i += 1
 if _s51:
@@ -175,6 +177,9 @@ if _s51:
     print("   step 51: %d starts 12-14/12-15: max cam target in the first 2.5 s %.1f-%.1f -> %.1f-%.1f deg; logged swing past target (+0.8-4 s) with a target > 5 deg in the first 1 s: %s; target held 0 (start delay): %s; target only after +1 s (oil pressure up): %s" % (len(_s51), min(o for o, n in _s51), max(o for o, n in _s51), min(n for o, n in _s51), max(n for o, n in _s51), sorted(round(b) for a, b in _drv), sorted(round(b) for a, b in _held), sorted(round(b) for a, b in _late)))
     check(max(n for o, n in _s51) <= 3.5 and min(o for o, n in _s51) >= 12.0, "step 51: replay: every logged start's cam target in the first 2.5 s falls from 12+ deg to 3.5 deg or less")
     check(len(_drv) >= 15 and min(b for a, b in _drv) >= 15.0 and all(b < 10.0 for a, b in _held + _late), "step 51: evidence: every start with a target above 5 deg in the first 1 s swung 15+ deg past it; starts with the target held 0 or raised after +1 s did not (under 10 deg)")
+if _post51:
+    print("   step 51 result on 15h (%d starts 12-15 12:27, CLT 70-110 F): max cam target in the first 2.5 s %.1f deg; cam still kicks %s deg past it at +0.8-4 s, %s deg after +1.2 s (duty spike while the cam reading settles, controller running; open in B15)" % (len(_post51), max(a for a, b, m in _post51), sorted(round(m) for a, b, m in _post51), sorted(round(b) for a, b, m in _post51)))
+    check(max(a for a, b, m in _post51) <= 0.5, "step 51 result: the car ran 15h's table - cam target 0 through the first 2.5 s of every start on 12-15 12:27")
 _dp51 = os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_14.54.05.mlg')
 if os.path.exists(_dp51):
     _L = mlglib.load(_dp51); _c = lambda q: mlglib.col(_L, q)
@@ -354,13 +359,49 @@ for _p in LOGS + [os.path.join(_d, _nm) for _nm in ('2026-11-29_12.11.55.mlg', '
     _c = lambda q: mlglib.col(_L, q); _r, _tp, _td = _c("RPM"), _c("TPS"), _c("TPSdot")
     for _i in range(10, len(_r)):
         if _r[_i] > 600 and all(_tp[_k] < 1.0 for _k in range(_i - 8, _i + 1)): _b['idle'].append(_td[_i])
-_old, _new = float(co['tpsThresh'][1]), float(cn['tpsThresh'][1])
+_old, _new = float(co['tpsThresh'][1]), 3.0   # step 16's value; step 52 raised it again (checked below)
 if _b['low'] and _b['idle']:
     _fz = sum(1 for x in _b['idle'] if x >= _new) / len(_b['idle'])
     print("   step 16: %d moments with TPSdot %.0f-%.0f %%/s were %.1f %% lean (AE trigger was %.0f); trigger %.0f would fire on %.2f %% of %d idle samples" % (len(_b['low']), _new, _old, 100 * (S.median(_b['low']) - 1), _old, _new, 100 * _fz, len(_b['idle'])))
     check(len(_b['low']) > 100 and S.median(_b['low']) > 1.04 and _fz < 0.001 and 1.0 <= _new < _old, "step 16: trigger lowered %.0f -> %.0f %%/s; the gentle roll-ons it now covers run >4 %% lean and it fires on <0.1 %% of closed-throttle idle samples" % (_old, _new))
 else:
     check(False, "the 11-29 12:11 and 12-01 16:07 logs are present for the step 16 check")
+# step 52: B16, accel enrichment fired with the throttle shut (TPS flicker at the 3 %/s trigger); raise the trigger to 10 %/s
+check(float(cn['tpsThresh'][1]) == 10.0 and cn['tpsProportion'][1].split() == co['tpsProportion'][1].split() and cn['mapThresh'][1].split() == co['mapThresh'][1].split()
+      and arr(cn, 'taeBins') == [6.0, 17.0, 32.0, 40.0] and all(cn[k][1].split() == co[k][1].split() for k in ('taeRates', 'taeColdA', 'taeColdM', 'taeTime')),
+      "step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)")
+_ae = {'15': [0, 0.0], '3': [0, 0.0]}; _nz = []
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '*.mlg'))):
+    _bn = os.path.basename(_p); _g = '15' if _bn <= '2026-11-29_99' else ('3' if _bn >= '2026-12-14' else None)
+    try: _L = mlglib.load(_p)
+    except Exception: continue
+    if not _L['rows'] or 'TPSADC' not in _L['names'] or 'Fuel: Accel enrich' not in _L['names']: continue
+    _c = lambda q: mlglib.col(_L, q); _T, _R, _TP, _TA, _TD, _AE = (_c(q) for q in ('Time', 'RPM', 'TPS', 'TPSADC', 'TPSdot', 'Fuel: Accel enrich'))
+    for _k in range(3, len(_T) - 3):
+        if _R[_k] > 600 and _TP[_k] < 1.0 and _TP[_k-1] < 1.0:
+            if _g and 0 < _T[_k] - _T[_k-1] < 0.5:
+                _ae[_g][1] += _T[_k] - _T[_k-1]
+                if _AE[_k] > 100.5 and _AE[_k-1] <= 100.5: _ae[_g][0] += 1
+            _w = [_TA[j] for j in range(_k - 3, _k + 4)]
+            if max(_w) <= 105 and max(_w) - min(_w) <= 1: _nz.append(abs(_TD[_k]))
+_nz.sort()
+if _nz and _ae['15'][1] > 600 and _ae['3'][1] > 600:
+    _r15, _r3 = 60 * _ae['15'][0] / _ae['15'][1], 60 * _ae['3'][0] / _ae['3'][1]; _p9999 = _nz[int(0.9999 * len(_nz))]
+    print("   step 52: closed-throttle AE blips: trigger 15 %%/s (to 11-29) %d in %.0f s (%.2f/min); trigger 3 %%/s (12-14/12-15) %d in %.0f s (%.2f/min); steady-idle |TPSdot| 99.99 %% %.1f %%/s, %d of %d samples >= 10" % (_ae['15'][0], _ae['15'][1], _r15, _ae['3'][0], _ae['3'][1], _r3, _p9999, sum(1 for x in _nz if x >= 10), len(_nz)))
+    check(_ae['15'][0] == 0 and _r3 >= 2.0 and _p9999 * 2 <= 10.0 and sum(1 for x in _nz if x >= 10) <= 0.0001 * len(_nz),
+          "step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot")
+else:
+    check(False, "the pre-12-01 and 12-14/12-15 logs are present for the step 52 check")
+_dp52 = os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_14.54.05.mlg')
+if os.path.exists(_dp52):
+    _L = mlglib.load(_dp52); _c = lambda q: mlglib.col(_L, q)
+    _R, _TP, _TD, _AE, _A, _AT, _V, _CL = (_c(q) for q in ('RPM', 'TPS', 'TPSdot', 'Fuel: Accel enrich', 'AFR', 'AFR 1 Target', 'VSS1', 'CLT'))
+    _wa, _wo = [], []
+    for _k in range(3, len(_R) - 4):
+        if _V[_k] > 3 and _TP[_k] > 2 and 900 < _R[_k] < 2600 and _CL[_k] > 150 and 3 <= _TD[_k] < 10 and 9 < _A[_k+3] < 19 and _AT[_k+3]:
+            (_wa if _AE[_k] > 100.5 else _wo).append(_A[_k+3] / _AT[_k+3])
+    print("   step 52: 12-14 14:54 drive, roll-ons 3-10 %%/s that lose AE: mixture/target with AE %.3f (n=%d), without %.3f (n=%d)" % (S.median(_wa), len(_wa), S.median(_wo), len(_wo)))
+    check(len(_wa) > 50 and len(_wo) > 20 and S.median(_wo) < 1.0 and S.median(_wa) < 1.0, "step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean")
 # step 17: the finding behind the injector-timing experiment, from all 11-29 and 12-01 logs
 import camlean
 _cl = camlean.samples([os.path.join(os.path.dirname(LOGS[0]), 'DataLogs-none')] if not LOGS else [f for f in sorted(glob.glob(os.path.join(os.path.dirname(LOGS[0]), '2026-1[12]-*.mlg'))) if os.path.basename(f) <= '2026-12-01_16.57.47.mlg'])

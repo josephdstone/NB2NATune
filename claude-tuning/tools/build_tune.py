@@ -731,6 +731,19 @@ for (r, cc), old in STEP51.items():
     vt51[r*nv51 + cc] = 0.0
 set_array('vvt_timing1', vt51)
 
+# 52. B16 brief rich blips at idle (the owner 12-15 on 15h: "There are periods of brief rich blips 'Accel Enr: increases past
+#     100 percent'"). Accel enrichment fires with the throttle shut: 21 times in 144 s of closed-throttle running on 12-15 12:27
+#     (8.7 per minute; 12:13 cold start 8.5/min), TPS 0.2 % flat, the TPS input flickering one count (ADC 102/103). Each blip
+#     adds 1.2-1.6 ms (the taeColdA cold adder) to a ~4 ms pulse for 0.1-0.2 s: AFR 13.3 -> 11.6. Step 16 lowered tpsThresh
+#     15 -> 3 %/s; its noise check used the logged TPSdot (14 Hz), but the ECU computes TPSdot faster than the log samples it.
+#     Before step 16 (all logs to 12-01 16:18, thousands of seconds of closed throttle) there were 0 idle blips; since, 0.5-8.7
+#     per minute. Logged |TPSdot| at steady closed throttle (TPS ADC within 1 count): 99.99 % of 203k samples under 4.1 %/s,
+#     blips seen at logged 1-4 %/s. 10 %/s is 2.4x that. Cost: the lean roll-ons step 16 fixed are gone - on the 12-14 14:54
+#     drive, moving at 3-10 %/s the mixture is 0.934 of target with AE and 0.942 without (rich either way), so nothing lost.
+#     Not changed: taeBins, taeColdA, taeTime, tpsProportion (TPS only), mapThresh (MAP AE off).
+assert float(re.search(r'<constant[^>]*\bname="tpsThresh"[^>]*>([^<]*)<', t).group(1)) == 3.0   # step 16's value
+set_scalar('tpsThresh', '10.0')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
