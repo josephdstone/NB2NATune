@@ -496,3 +496,11 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - 4 hot starts (CLT 146-178 F): fire 0.53-0.73 s, lost sync 0, startcheck 2 PASS, 2 FAIL S5 only (flares 1693/1678). t700 0.27-0.47 s, rpm at +0.5 s 919-1182, at +1 s 1466-1675.
 - Tooth log: start 1 +202, +10, +136, +24, +52, +41, +15, +90, +33, +68, +54, +64 (no misses); start 2 +211, +15, +130, -32, -31, +35, +48, +55, +18, +76, +60, +58 (2 misses). Event 1 positive on both: the first time on any tooth-logged start.
 - AFR 0.3-1.0 s 10.1/10.8/11.3 (15b 10.6-11.3): still rich. Idle 10-30 s 14.7-15.0 before EGO, EGO +1.6-2.8 % after (15b: 15.2-15.6, +3.6-4.2 %). 4-7 s after hot starts 1.055-1.089 lean (ASE fading), rpm above target, no sag.
+
+### 12-15 12:13:47 cold start on 15g (= 15e: step 49 cold cranking x 0.80; launch off) + composite 12:13:51
+- CLT 42 F, MAT 50 F, 32 s after key-on, crank 140-142 rpm, 9.8-10.0 V. startcheck: FAIL S1 only (2.00 s); flare 1979, lost sync 0, no stall.
+- The 2.00 s is the sync: no injection until 0.94 s into cranking (every earlier cold start 0.40 s). From the first injection: first rpm rise 0.40 s later (37 F on 12-14: 0.47 s), run mode (~440 rpm) at 1.07 s (12-14: 1.06 s). So step 49 did not slow the cold fire. startreview's "catch 1.00 vs 0.67 s" is its 300 rpm threshold: the 12-14 start touched 319 before its miss, this one peaked at 271.
+- Catch: one miss on the 2nd event after the fire (271 -> 220 rpm; 12-14: 319 -> 244), then every event fires with no plateau (12-14 had 342/336 and 599/632). Composite: no sync drops in 22 s. startreview did not find the start in the csv (no +120 rpm jump in one event); read by hand.
+- AFR/target 0.3-1 s 0.90, 1-2 s 0.82, 2-5 s 0.97, 5-10 s 0.91 (12-14 37 F: 0.83/0.77/0.86/0.85). Still rich, on the safe side.
+- Cam: +16 deg over target at +1.5 s (12-14: +32 at +2.5 s); rpm 1966 at +1 s sags to 1634 at +2.5 s while the cam is over target, then holds ~1690 (B15).
+- Why the sync took 0.94 s is not known (one sample; engine stop position relative to the cam teeth is the likely reason, unproven). Watch it on the next starts.
