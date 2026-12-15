@@ -706,6 +706,31 @@ if os.environ.get('NB2_LAUNCH') == '1':
     set_scalar('launch_maxvss', '4.92118')
     set_scalar('launch_debounce', '0.010')
 
+# 51. B15 start stumble about 2 s after the fire (the owner 12-15 on the 42 F cold start, tune 15g: "Stumble about 2 s in").
+#     Cam target 0 in the cells every start passes through: 1600 rpm column 90/100 % rows (11.5/13.0 -> 0) and 2000 rpm column
+#     50/60/70 % rows (15.7/17.8/19.5 -> 0). The ECU does not drive the cam while cranking (duty 0); at the switch to run mode the
+#     target starts at 12.4-13.0 (1600 rpm column, 100 % row: MAP still 75-81 kPa) and only slews down, so the controller winds up
+#     (duty 36-94 %) while the cam cannot move yet (no oil pressure; cold oil slower). Cold starts then flare through 1800-2000 rpm
+#     at 55-70 % baro and get 15-18 deg more from the 2000 rpm column. When the oil pressure arrives the cam swings past its target:
+#     all 21 starts logged 12-14/12-15 with a target above 5 deg in the first 1 s swung 16-42 deg past it at +0.7-2.1 s; the 4 with the
+#     target held 0 by `vvt_startdelay` did not, nor did 12-14 20:57 (delay ended at +2.1 s, oil pressure up: target 6, swing -2). 12-15 12:13 (42 F): target 15.4 at +1.0 s
+#     (1966 rpm, 54 %), cam -3 deg at 73 % duty, then 21.8 deg at +1.66 s against a 6.1 target; rpm 1977 -> 1634 at +2.5 s, 110 below
+#     the idle target, MAP 36 -> 41 kPa, recovered as the cam came back to 0: the felt stumble. Replay (bilinear model of the table,
+#     median error 0.04 deg where the target is not slewing): max target in the first 2.5 s of the 26 logged starts 12.4-17.8 -> 0-3.1.
+#     Driving cost (12-14 14:54, 39 min): 5.4 % of throttle-open moving samples (2.4 % of all moving) change, median -5.4 deg, ~2000 rpm, 71 %;
+#     the 80-100 % rows from 2000 rpm up (full throttle) and everything from 2500 rpm up are unchanged. Engine view: the cam rests at 0
+#     with no oil pressure, so 0 is its parked position; less overlap below 2000 rpm also lowers low-rpm knock tendency. The cam follows
+#     its target within 1-3 deg while driving, so no OCV fault is hidden. Not changed: PID gains, `vvt_startdelay`, `vvt_slew`.
+#     Risk: VE cells at 2000-2500 rpm, 40-57 kPa were fitted with the cam at 15-20 deg; EGO corrects at cruise, check veweighted on the
+#     next drive. Revert: the five values above.
+vt51 = get_array('vvt_timing1'); nv51 = len(get_array('vvt_timing_rpm')); vl51 = get_array('vvt_timing_load')
+assert get_array('vvt_timing_rpm')[:2] == [1600.0, 2000.0] and vl51 == [20.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0]
+STEP51 = {(6, 0): 11.5, (7, 0): 13.0, (2, 1): 15.7, (3, 1): 17.8, (4, 1): 19.5}   # (load row, rpm column): old value
+for (r, cc), old in STEP51.items():
+    assert vt51[r*nv51 + cc] == old, ((r, cc), vt51[r*nv51 + cc])
+    vt51[r*nv51 + cc] = 0.0
+set_array('vvt_timing1', vt51)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

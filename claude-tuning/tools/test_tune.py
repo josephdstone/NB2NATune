@@ -97,6 +97,9 @@ def lookup(tab, xb, yb, x, y):
     a = tab[r0*n+c0]*(1-fx) + tab[r0*n+c1]*fx; b = tab[r1*n+c0]*(1-fx) + tab[r1*n+c1]*fx
     return a*(1-fy) + b*fy
 A_old, A_new = arr(co, 'afrTable1'), arr(cn, 'afrTable1'); Vn = arr(cn, 'vvt_timing1'); ar, am = arr(co, 'arpm_table1'), arr(co, 'amap_table1')
+STEP51 = {(6, 0): 11.5, (7, 0): 13.0, (2, 1): 15.7, (3, 1): 17.8, (4, 1): 19.5}   # step 51 cells (load row, rpm column) and their values before it
+Vn51 = list(Vn)                                                                   # the table as built (step 51 included), for the step 51 checks
+for (_r, _c), _o in STEP51.items(): Vn[_r*8 + _c] = _o                             # peel step 51 so the step 3 checks below test step 3 only
 V = arr(co, 'vvt_timing1'); vr, vl = arr(co, 'vvt_timing_rpm'), arr(co, 'vvt_timing_load')
 err_afr, err_vvt = [], []; wot = []; idle = []; poststart = []; idle_vvt = []; idle_vvt_high = []; cruise_vvt = []; n_s = 0
 for p in LOGS:
@@ -148,7 +151,39 @@ if idle_vvt_high:
     print("   closed throttle <1600 rpm with MAP >= 58 kPa (start flare / blips): n=%d, VVT target change %+.1f to %+.1f deg" % (len(dd), min(dd), max(dd)))
 check(max(idle_vvt) <= 0.5, "steady idle (MAP < 58 kPa) with the barometer as logged that day: VVT target changes by at most 0.5 deg (max %.2f, n=%d)" % (max(idle_vvt), len(idle_vvt)))
 vv = [float(x) for x in cn['vvt_timing1'][1].split()]; vo = [float(x) for x in co['vvt_timing1'][1].split()]
-check(all(vv[i] == vo[i] for i in range(len(vv)) if i % 8 != 0), "VVT table unchanged outside the 1600 rpm column")
+check(all(vv[i] == vo[i] for i in range(len(vv)) if i % 8 != 0 and (i // 8, i % 8) not in STEP51), "VVT table unchanged outside the 1600 rpm column and the step 51 cells")
+# step 51: B15, cam target 0 in the cells the start passes through
+check(all(vv[r*8 + c] == 0.0 for (r, c) in STEP51) and all(vv[r*8] == 0.0 for r in range(8)), "step 51: 1600 rpm column all 0; 2000 rpm column 50/60/70 %% rows 0 (were 15.7/17.8/19.5)")
+check(all(vv[r*8 + c] == vo[r*8 + c] for r in (5, 6, 7) for c in range(1, 8)) and all(vv[r*8 + c] == vo[r*8 + c] for r in range(8) for c in range(2, 8)), "step 51: 80-100 %% rows from 2000 rpm up and every cell from 2500 rpm up unchanged (full throttle and cruise above 2500 rpm)")
+_s51 = []; _ev51 = []
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-1[45]_*.mlg'))):
+    _L = mlglib.load(_p)
+    if not _L['rows'] or 'VVT target 1' not in _L['names']: continue
+    _c = lambda q: mlglib.col(_L, q)
+    _T, _R, _M, _B, _VA, _VT = _c('Time'), _c('RPM'), _c('MAP'), _c('Barometer'), _c('VVT angle 1'), _c('VVT target 1')
+    _i = 1
+    while _i < len(_T):
+        if _R[_i] >= 400 and _R[_i-1] < 400 and any(0 < _R[k] < 300 for k in range(max(0, _i-40), _i)):
+            _w = [k for k in range(_i, len(_T)) if _T[k] - _T[_i] <= 2.5]; _w4 = [k for k in range(_i, len(_T)) if 0.8 <= _T[k] - _T[_i] <= 4.0]
+            if _w4:
+                _o = max(lookup(Vn, vr, vl, _R[k], 100.0 * _M[k] / _B[k]) for k in _w); _n = max(lookup(Vn51, vr, vl, _R[k], 100.0 * _M[k] / _B[k]) for k in _w)
+                _s51.append((_o, _n)); _ev51.append((max(_VT[k] for k in _w if _T[k] - _T[_i] <= 1.0), max(_VT[k] for k in _w), max(_VA[k] - _VT[k] for k in _w4)))
+            _i = _w[-1]
+        _i += 1
+if _s51:
+    _drv = [(a, b) for a, m, b in _ev51 if a > 5.0]; _held = [(m, b) for a, m, b in _ev51 if m <= 0.5]; _late = [(m, b) for a, m, b in _ev51 if a <= 5.0 and m > 0.5]   # driven from the switch / held 0 (start delay) / target came on after +1 s
+    print("   step 51: %d starts 12-14/12-15: max cam target in the first 2.5 s %.1f-%.1f -> %.1f-%.1f deg; logged swing past target (+0.8-4 s) with a target > 5 deg in the first 1 s: %s; target held 0 (start delay): %s; target only after +1 s (oil pressure up): %s" % (len(_s51), min(o for o, n in _s51), max(o for o, n in _s51), min(n for o, n in _s51), max(n for o, n in _s51), sorted(round(b) for a, b in _drv), sorted(round(b) for a, b in _held), sorted(round(b) for a, b in _late)))
+    check(max(n for o, n in _s51) <= 3.5 and min(o for o, n in _s51) >= 12.0, "step 51: replay: every logged start's cam target in the first 2.5 s falls from 12+ deg to 3.5 deg or less")
+    check(len(_drv) >= 15 and min(b for a, b in _drv) >= 15.0 and all(b < 10.0 for a, b in _held + _late), "step 51: evidence: every start with a target above 5 deg in the first 1 s swung 15+ deg past it; starts with the target held 0 or raised after +1 s did not (under 10 deg)")
+_dp51 = os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_14.54.05.mlg')
+if os.path.exists(_dp51):
+    _L = mlglib.load(_dp51); _c = lambda q: mlglib.col(_L, q)
+    _R, _M, _B, _V, _TP = _c('RPM'), _c('MAP'), _c('Barometer'), _c('VSS1'), _c('TPS')
+    _mov = [k for k in range(len(_R)) if _V[k] > 3 and _R[k] > 900 and _TP[k] > 5]
+    _chg = [lookup(Vn51, vr, vl, _R[k], 100.0 * _M[k] / _B[k]) - lookup(Vn, vr, vl, _R[k], 100.0 * _M[k] / _B[k]) for k in _mov]
+    _big = [d for d in _chg if abs(d) > 0.5]
+    print("   step 51: 12-14 14:54 drive, throttle open and moving: %d of %d samples change (%.1f %%), median %.1f deg" % (len(_big), len(_mov), 100.0 * len(_big) / len(_mov), S.median(_big) if _big else 0.0))
+    check(len(_big) <= 0.06 * len(_mov) and abs(S.median(_big)) <= 6.0, "step 51: driving cost: at most 6 %% of throttle-open moving samples get a different cam target, median change 6 deg or less (all near 2000 rpm)")
 # --- T4 fuel changes: only the four idle cells, warm-up curve sane, and replay predicts on-target fuelling
 _p26 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-02e_steps14-26.msq')   # the table before step 27 (what the 12-02 11:25 drive ran)
 ve26 = arr(consts(_p26)[1], 'veTable1') if os.path.exists(_p26) else arr(cn, 'veTable1')
