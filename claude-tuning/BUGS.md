@@ -51,7 +51,7 @@ Start feel against the stock ECU stays the owner's call; the gate only catches w
 ## Owner-requested features
 | ID | Status | Feature | Verify | Done when |
 |---|---|---|---|---|
-| F1 | Built (step 50, tune 15f, 12-15) | Launch control on the OE clutch switch (Digital Switched In 1): 4000 rpm fuel-cut limit, 200 rpm soft zone at 3 deg, armed only at a standstill (< 4.92 mph) with throttle > 20 % | Key on: "Launch in" lights only with the clutch down. One logged launch: rpm held 3800-4000 with the clutch in, normal after release | Indicator follows the pedal; logged launch holds the limit; no limiter activity in normal driving logs |
+| F1 | Parked 12-15 (the owner: remove for now; tune 15g has it Off; rebuild with NB2_LAUNCH=1) - was built as step 50, tune 15f | Launch control on the OE clutch switch (Digital Switched In 1): 4000 rpm fuel-cut limit, 200 rpm soft zone at 3 deg, armed only at a standstill (< 4.92 mph) with throttle > 20 % | Key on: "Launch in" lights only with the clutch down. One logged launch: rpm held 3800-4000 with the clutch in, normal after release | Indicator follows the pedal; logged launch holds the limit; no limiter activity in normal driving logs |
 
 ## Closed
 - B10 (P1) timing mark 6 deg: The owner did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.

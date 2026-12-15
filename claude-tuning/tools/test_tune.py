@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce'] + [k for k in ('altcrank', 'feature7_batchcrank') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -703,44 +703,48 @@ check(all(1.025 <= _v45[r * 16 + c] / o <= 1.035 for (r, c), o in {(2, 1): 44.5,
 check(all(_v45[(r + 1) * 16 + c] * _mp45[r + 1] > _v45[r * 16 + c] * _mp45[r] for c in (1, 2) for r in range(1, 6)), "step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa")
 # step 50: launch control (the owner's request), clutch switch on Digital Switched In 1
 _l50 = {k: cn[k][1].strip() for k in ('launch_opt_on', 'launch_opt_pins', 'launch_opt_vss', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_sft_zone', 'launch_sft_deg', 'launch_tps', 'launch_maxvss', 'launch_debounce', 'launch_opt2_ignorerpm')}
-check(_l50['launch_opt_on'] == '"Launch"' and _l50['launch_opt_pins'] == '"Digital Switched In 1"' and _l50['launch_opt_vss'] == '"Off"', "step 50: launch on, no flat shift; switch input Digital Switched In 1 (AMP MM0105 guide: Digital In 1 = clutch signal); not wheel-speed launch")
-check(_l50['launchlimopt'] == '"Fuel Cut"' and cn['RevLimOption_fuelcut'][1].strip() == '"On"', "step 50: launch limiter cuts fuel, like the main rev limiter (catalyst-safe)")
-check(_l50['launch_opt_bank'] == '"Off"' and _l50['launch_opt_retard'] == '"Off"', "step 50: no launch fuel add (was +1.5 ms both banks), no timed retard after launch")
-_hl = float(_l50['launch_hrd_lim']); _rl = [float(x) for x in cn['RevLimRpm1'][1].split()]
-check(_hl == 4000.0 and float(_l50['launch_sft_zone']) == 200.0 and float(_l50['launch_sft_deg']) == 3.0 and _hl <= min(_rl) and _hl < float(cn['RevLimNormal2'][1]), "step 50: launch hard limit %.0f rpm, soft zone 200 rpm at 3 deg; at or below the CLT rev limit at every coolant temperature (%s)" % (_hl, _rl))
-_vs = float(_l50['launch_maxvss'])
-check(abs(_vs / 0.22369 - 22) < 1e-3 and _vs < 5.0 and float(_l50['launch_tps']) == 20.0 and abs(float(_l50['launch_debounce']) - 0.010) < 1e-9 and _l50['launch_opt2_ignorerpm'] == '"Off"', "step 50: armed only below %.2f mph (22 raw x 0.1 m/s), TPS above 20 %%, debounce 0.010 s, rpm-arm rule kept" % _vs)
-_dp = os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_14.54.05.mlg')
-if os.path.exists(_dp):
-    _L = mlglib.load(_dp); _c = lambda k: mlglib.col(_L, k)
-    _r, _v, _tp, _pe, _tm = _c('RPM'), _c('VSS1'), _c('TPS'), _c('porteh'), _c('Time')
-    _cl = [not ((int(x) >> 2) & 1) for x in _pe]          # porteh bit 2 low = clutch pressed (inferred from the drive)
-    _per = []; _k = 0
-    while _k < len(_cl):
-        if _cl[_k]:
-            _j = _k
-            while _j < len(_cl) and _cl[_j]: _j += 1
-            _per.append((_k, _j)); _k = _j
-        else: _k += 1
-    def _ratio(a, b):
-        xs = sorted(_r[m] / _v[m] for m in range(max(a, 0), min(b, len(_r))) if _v[m] > 5)
-        return xs[len(xs) // 2] if xs else None
-    _sh = [(a, b) for a, b in _per if 0.3 <= _tm[b - 1] - _tm[a] <= 3.0 and _v[a] > 10 and b < len(_v) and _v[b] > 10]
-    _chg = [1 for a, b in _sh if _ratio(a - 40, a - 2) and _ratio(b + 2, b + 40) and abs(_ratio(b + 2, b + 40) / _ratio(a - 40, a - 2) - 1) > 0.10]
-    _st = [_cl[m] for m in range(len(_r)) if _v[m] < 0.5 and _r[m] > 500]; _mv = [_cl[m] for m in range(len(_r)) if _v[m] > 20 and _tp[m] > 10]
-    _hit_new = sum(1 for m in range(len(_r)) if _cl[m] and _tp[m] > 20 and _v[m] < _vs and _r[m] >= _hl - 200)
-    _hit_old = sum(1 for m in range(len(_r)) if _cl[m] and _tp[m] > 20 and _v[m] < 25.05 and _r[m] >= 5000 - 200)
-    print("   step 50: 14:54 drive: clutch-bit low periods %d, short ones while moving %d, of which the gear changed across %d; low share standstill %.2f, on throttle %.3f; samples the launch limiter would have touched: new %d, AMP 25 mph/5000 rpm %d" % (len(_per), len(_sh), len(_chg), sum(_st) / len(_st), sum(_mv) / len(_mv), _hit_new, _hit_old))
-    check(len(_per) >= 100 and len(_chg) >= 0.8 * len(_sh) and sum(_st) / len(_st) > 0.3 and sum(_mv) / len(_mv) < 0.1, "step 50: evidence: the clutch signal reaches the ECU (a port bit drops at %d of %d short moving gaps where the gear ratio changes)" % (len(_chg), len(_sh)))
-    check(_hit_new == 0, "step 50: replay of the logged drive: the launch limiter would never have acted (%d samples)" % _hit_new)
-    _stat = 0
-    for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_2*.mlg'))):
-        _L2 = mlglib.load(_p)
-        if not _L2['rows']: continue
-        _pe2 = mlglib.col(_L2, 'porteh'); _stat += sum(1 for a, b in zip(_pe2, _pe2[1:]) if (int(a) ^ int(b)) & 4)
-    check(_stat == 0, "step 50: the clutch bit never moves in the evening's stationary start logs (%d changes), so no start or idle test is affected" % _stat)
+_l50keys = ('launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'launch_opt_pins', 'launch_opt_vss', 'launch_sft_zone', 'launch_sft_deg', 'launch_tps', 'launch_opt2_ignorerpm')
+if _l50['launch_opt_on'] == '"Off"':   # step 50 parked (15g, the owner 12-15: remove launch control for now)
+    check(all(cn[k][1].split() == co[k][1].split() for k in _l50keys), "step 50 parked: launch control Off and every launch constant as in the source tune (launch_opt_on %s, limit %s rpm)" % (_l50['launch_opt_on'], _l50['launch_hrd_lim']))
 else:
-    print("   step 50: 12-14 14:54 drive log not in DataLogs; evidence is in the build comment")
+    check(_l50['launch_opt_on'] == '"Launch"' and _l50['launch_opt_pins'] == '"Digital Switched In 1"' and _l50['launch_opt_vss'] == '"Off"', "step 50: launch on, no flat shift; switch input Digital Switched In 1 (AMP MM0105 guide: Digital In 1 = clutch signal); not wheel-speed launch")
+    check(_l50['launchlimopt'] == '"Fuel Cut"' and cn['RevLimOption_fuelcut'][1].strip() == '"On"', "step 50: launch limiter cuts fuel, like the main rev limiter (catalyst-safe)")
+    check(_l50['launch_opt_bank'] == '"Off"' and _l50['launch_opt_retard'] == '"Off"', "step 50: no launch fuel add (was +1.5 ms both banks), no timed retard after launch")
+    _hl = float(_l50['launch_hrd_lim']); _rl = [float(x) for x in cn['RevLimRpm1'][1].split()]
+    check(_hl == 4000.0 and float(_l50['launch_sft_zone']) == 200.0 and float(_l50['launch_sft_deg']) == 3.0 and _hl <= min(_rl) and _hl < float(cn['RevLimNormal2'][1]), "step 50: launch hard limit %.0f rpm, soft zone 200 rpm at 3 deg; at or below the CLT rev limit at every coolant temperature (%s)" % (_hl, _rl))
+    _vs = float(_l50['launch_maxvss'])
+    check(abs(_vs / 0.22369 - 22) < 1e-3 and _vs < 5.0 and float(_l50['launch_tps']) == 20.0 and abs(float(_l50['launch_debounce']) - 0.010) < 1e-9 and _l50['launch_opt2_ignorerpm'] == '"Off"', "step 50: armed only below %.2f mph (22 raw x 0.1 m/s), TPS above 20 %%, debounce 0.010 s, rpm-arm rule kept" % _vs)
+    _dp = os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_14.54.05.mlg')
+    if os.path.exists(_dp):
+        _L = mlglib.load(_dp); _c = lambda k: mlglib.col(_L, k)
+        _r, _v, _tp, _pe, _tm = _c('RPM'), _c('VSS1'), _c('TPS'), _c('porteh'), _c('Time')
+        _cl = [not ((int(x) >> 2) & 1) for x in _pe]          # porteh bit 2 low = clutch pressed (inferred from the drive)
+        _per = []; _k = 0
+        while _k < len(_cl):
+            if _cl[_k]:
+                _j = _k
+                while _j < len(_cl) and _cl[_j]: _j += 1
+                _per.append((_k, _j)); _k = _j
+            else: _k += 1
+        def _ratio(a, b):
+            xs = sorted(_r[m] / _v[m] for m in range(max(a, 0), min(b, len(_r))) if _v[m] > 5)
+            return xs[len(xs) // 2] if xs else None
+        _sh = [(a, b) for a, b in _per if 0.3 <= _tm[b - 1] - _tm[a] <= 3.0 and _v[a] > 10 and b < len(_v) and _v[b] > 10]
+        _chg = [1 for a, b in _sh if _ratio(a - 40, a - 2) and _ratio(b + 2, b + 40) and abs(_ratio(b + 2, b + 40) / _ratio(a - 40, a - 2) - 1) > 0.10]
+        _st = [_cl[m] for m in range(len(_r)) if _v[m] < 0.5 and _r[m] > 500]; _mv = [_cl[m] for m in range(len(_r)) if _v[m] > 20 and _tp[m] > 10]
+        _hit_new = sum(1 for m in range(len(_r)) if _cl[m] and _tp[m] > 20 and _v[m] < _vs and _r[m] >= _hl - 200)
+        _hit_old = sum(1 for m in range(len(_r)) if _cl[m] and _tp[m] > 20 and _v[m] < 25.05 and _r[m] >= 5000 - 200)
+        print("   step 50: 14:54 drive: clutch-bit low periods %d, short ones while moving %d, of which the gear changed across %d; low share standstill %.2f, on throttle %.3f; samples the launch limiter would have touched: new %d, AMP 25 mph/5000 rpm %d" % (len(_per), len(_sh), len(_chg), sum(_st) / len(_st), sum(_mv) / len(_mv), _hit_new, _hit_old))
+        check(len(_per) >= 100 and len(_chg) >= 0.8 * len(_sh) and sum(_st) / len(_st) > 0.3 and sum(_mv) / len(_mv) < 0.1, "step 50: evidence: the clutch signal reaches the ECU (a port bit drops at %d of %d short moving gaps where the gear ratio changes)" % (len(_chg), len(_sh)))
+        check(_hit_new == 0, "step 50: replay of the logged drive: the launch limiter would never have acted (%d samples)" % _hit_new)
+        _stat = 0
+        for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-14_2*.mlg'))):
+            _L2 = mlglib.load(_p)
+            if not _L2['rows']: continue
+            _pe2 = mlglib.col(_L2, 'porteh'); _stat += sum(1 for a, b in zip(_pe2, _pe2[1:]) if (int(a) ^ int(b)) & 4)
+        check(_stat == 0, "step 50: the clutch bit never moves in the evening's stationary start logs (%d changes), so no start or idle test is affected" % _stat)
+    else:
+        print("   step 50: 12-14 14:54 drive log not in DataLogs; evidence is in the build comment")
 
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
