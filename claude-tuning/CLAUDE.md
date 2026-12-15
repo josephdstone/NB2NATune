@@ -433,3 +433,9 @@ Start at CLT 85 F passes the start gate (fire 0.80 s, first 479). Lost sync 0 al
 
 ### 12-14 later autotune export (CurrentTune.msq, 121 VE cells differ from 14d): REJECTED
 Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -22.7 % at 2000 and -14.5 % at 2600 (would run WOT about 15 % lean), 25 kPa x 4900 -27.9 %. The 14:54 log replayed against 14d gives steady-state factors 0.95-1.035 (35x2000 0.990, 80x2600 1.000, 80x3100 1.001), so 14d is already right there. Likely cause: VE Analyze reading tip-in/pull-start transients (wideband 9-11 AFR for ~1 s) as rich. Do not build a step from it; tell the owner to reload 14d and tighten or stop the live autotune.
+
+### 12-14 21:00.46 log (tune 15a, step 44 confirmed: cranking PW 12.15 ms at 106 F, 8.67 at 174 F = 0.80 of the old pulse) + composite 20:57:09
+- Two starts, MAT 37 F, stationary: both fire 0.60 s, lost sync 0. Start gate: 106 F PASS; 174 F FAIL S5 only (flare 1696, earlier hot flares 1490-1774).
+- vs the nine 12-14 hot starts on 14a-14d (CLT 144-186): time from the switch to 700 rpm 0.40 s (was 0.46-0.73, median 0.53); rpm fall after the first climb 15 (was 14-123, median 57); rpm at +0.5 s 999 (was 533-872). Warm 106 F: 700 rpm at 0.20 s, 1451 at +0.5 s (85 F start on 14d: 0.40 s, 1054). Best of every logged start, one sample each.
+- AFR 0.4-0.9 s after the fire still 10.2 hot / 11.0 warm (was 9.4-10.1): leaner but still rich; rpm climbs through it, so not the felt stumble.
+- The composite capture has no start: it opens with the engine running at 1713 rpm (armed just after the crank), so the per-event misfire count could not be checked. Next: 2 more hot starts, tooth logger armed before key-on.
