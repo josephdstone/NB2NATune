@@ -325,6 +325,7 @@ file disagree, this file wins.
 | `..\.claude\skills\fuel-chemistry-master` | Fuel and combustion chemistry: E10/E85 and stoich, lambda vs AFR, octane and altitude, volatility and season, cold-start film, hot-soak restarts, misfire effect on the wideband. Uses the same shared rules |
 | `..\.claude\skills\colorado-emissions-master` | Colorado emissions (Aurora, Air Care Colorado): test type (IM240 expected for a 2002), what fails a car, reading a failed report against logs, running clean, waiver and RapidScreen, the 2024 tampering law and CARB EO status of the MS3 and supercharger. Source-labelled; no ways around a test |
 | `..\.claude\skills\track-day-master` | Track days / HPDE: tune and car readiness gates (B4 knock, lean and overheat protection), tech and convertible roll-bar rules, altitude, session logging and checks. Organizer rules and specs labelled |
+| `..\.claude\skills\miata-diy-master` | DIY repair and maintenance: searches the web for common NB problems and fixes, and answers each job with tools down to drive and socket sizes, torque specs (in-lb vs ft-lb), parts and gotchas. Every size and spec is source-labelled; conflicts shown; FSM wins |
 | `..\.claude\skills\autocross-master` | Autocross / SCCA Solo: grid hot restarts (B2), tip-in and fuel-cut re-entry, 2nd-gear limiter, heat soak, reading run logs, classing with the standalone ECU, tech, Rocky Mountain Solo venues. Rulebook items labelled |
 
 `tools\asesim.py` hard-codes its OLD/NEW ASE tables (OLD = the 16:25 source, NEW = the built tune as of 11-29).
