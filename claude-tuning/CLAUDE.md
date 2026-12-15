@@ -13,6 +13,13 @@ TunerStudio project folder. This folder sits inside it, so the project's files a
 .\reports\                         test output
 ```
 
+## Where the car's files are (Google Drive, from 12-15)
+The owner syncs the TunerStudio project folder to Google Drive. Check there for new files; don't ask him to upload them.
+- `TunerStudioProjects/NB 02 Naturally Aspirated/` (folder id 1UHiSccivl0wkfTA4Ih3-uC3fA5wFYhx5): `CurrentTune.msq` = what the ECU has (id 1O5RCScky3Cw3QZKqXJV1sdb8pfTnPTO2).
+- `DataLogs/` (folder id 1CVlRiHRS1vp91mMG2B-gCs-KK4WvXkrc): .mlg datalogs and the composite/tooth-logger .csv files. List with `parentId = '<id>'`, newest first.
+- `projectCfg/mainController.ini` (id 1Rj4DhKV7F0uoN1srwYmXHnbE6CRK-vwH): same as `..\projectCfg\mainController.ini` on 12-15.
+- Each session: list DataLogs for anything newer than the repo's `..\DataLogs`, download it, copy it into `..\DataLogs\`, and `cdiff.py` Drive's CurrentTune.msq against the last tune sent. Drive access is read-only; logs that stop early can be header-only (0 rows), skip those.
+
 **Read `reports\reevaluation_2026-11-29.md` first.** Before any start: fuel pressure, sync, leaks, then the restart tune.
 
 ## Restart from AMP's base tune (11-29)
@@ -443,6 +450,9 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - vs the nine 12-14 hot starts on 14a-14d (CLT 144-186): time from the switch to 700 rpm 0.40 s (was 0.46-0.73, median 0.53); rpm fall after the first climb 15 (was 14-123, median 57); rpm at +0.5 s 999 (was 533-872). Warm 106 F: 700 rpm at 0.20 s, 1451 at +0.5 s (85 F start on 14d: 0.40 s, 1054). Best of every logged start, one sample each.
 - AFR 0.4-0.9 s after the fire still 10.2 hot / 11.0 warm (was 9.4-10.1): leaner but still rich; rpm climbs through it, so not the felt stumble.
 - The composite capture has no start: it opens with the engine running at 1713 rpm (armed just after the crank), so the per-event misfire count could not be checked. Next: 2 more hot starts, tooth logger armed before key-on.
+
+### 12-14 20:57.06 log (from Drive 12-15; tune not identified: crank fuel at 55-68 F is the same in 14d and 15a)
+- Two starts, stationary: CLT 55 F fired at 1.13 s (start gate FAIL S1; crank 169 rpm, 10.5 V min, crank PW 20.2 ms), rpm 2071 at +1 s; CLT 68 F fired at 0.73 s, PASS. First start below 60 F logged since 11-29 (B1). Two other Drive logs that evening (21.13.42, 21.24.12) are header-only.
 
 ### 12-14 21:14.36 log + composite 21:14:40 (tune 15a, "two starts"; crank PW 9.36 ms at 161 F, 9.08 at 165 F)
 - startcheck: both FAIL S5 only (flares 1656, 1683); fire 0.60 / 0.73 s; lost sync 0.
