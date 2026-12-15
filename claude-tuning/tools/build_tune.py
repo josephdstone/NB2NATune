@@ -744,6 +744,19 @@ set_array('vvt_timing1', vt51)
 assert float(re.search(r'<constant[^>]*\bname="tpsThresh"[^>]*>([^<]*)<', t).group(1)) == 3.0   # step 16's value
 set_scalar('tpsThresh', '10.0')
 
+# 53. B2, the last start imperfection (the owner 12-15 on 15i: "Starts were almost perfect ... dial that last imperfection out").
+#     12-15 12:27 + 12:53 (15h/15i, 8 starts): at CLT 110-172 F rpm hangs or dips once at +0.15-0.25 s after the fire (172 F:
+#     438 450 567 545 594 735; 141 F: 447 458 577 553 612) while the mixture is at its richest, min AFR 9.4-9.7 at 115-172 F (110 F:
+#     10.4, no richer than 99 F - not explained by min AFR); at 70-100 F no hang (402 533 626 870 ...), min 10.4-10.8. rpm at +0.5 s falls with CLT: 1580-1640 (70-100 F), 1517 (110),
+#     1410 (115), 1249 (141), 1067 (172). Step 48's 10 % hot cut moved it the right way: 141-178 F starts rpm +0.5 s ~800-1180
+#     (median ~990, 15a-15c) -> 1067-1249, mean AFR 0.3-1 s 10.1-10.6 -> 10.5; fire 0.53-0.73 -> 0.67-0.80 s (S1 limit 1.0).
+#     Ruled out: the cam kick (12-14 hot starts with the controller still off, duty 0, caught no better: rpm +0.5 s 533-961 vs
+#     805-1038 with duty 94 %). Another x 0.90 at 125-225 F; 225 F becomes 81 % = the manual's "near 100 % when hot" x baro 0.80.
+#     100 F kept (99-100 F starts clean). Risk: slower hot fire (S1). Revert: 145/128/111/97/90 at 125-225 F.
+_cp = get_array('crankPctTable')
+assert _cp == [309.0, 289.0, 260.0, 224.0, 188.0, 145.0, 128.0, 111.0, 97.0, 90.0], _cp
+set_array('crankPctTable', _cp[:5] + [131.0, 115.0, 100.0, 87.0, 81.0])
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

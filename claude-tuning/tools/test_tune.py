@@ -682,6 +682,8 @@ check(cn['altcrank'][1].strip() in ('"Alternate events"', '"Every event"') and c
 check(float(cn['crankingRPM'][1]) == 400.0, "crankingRPM still 400 (step 36)")
 # step 44: hot/warm cranking fuel x 0.80 (altitude), cold bins unchanged
 _cpn = [float(v) for v in cn['crankPctTable'][1].split()]; _cpo = [float(v) for v in co['crankPctTable'][1].split()]
+_cpn53 = _cpn[:]
+if _cpn[5:] == [131.0, 115.0, 100.0, 87.0, 81.0]: _cpn = _cpn[:5] + [145.0, 128.0, 111.0, 97.0, 90.0]   # step 53 peeled for the step 44/48/49 checks
 _cpn49 = _cpn[:]
 if _cpn[:4] == [309.0, 289.0, 260.0, 224.0]: _cpn = [386.0, 361.0, 325.0, 280.0] + _cpn[4:]   # step 49 peeled for the step 44/48 checks
 _cpn48 = _cpn[:]
@@ -749,6 +751,31 @@ for _p in ('2026-12-14_10.45.18.mlg', '2026-12-14_20.57.06.mlg'):   # the two co
             _c49.append((round(_cl[_i]), round(_tt[_f] - _tt[_j], 2), round(S.median(_w), 2), round(_pw[_j], 1), round(_old, 1), round(_new, 1)))
 print("   step 49: cold starts (CLT, injection->fire s, AFR/target 0.3-2 s, logged crank PW, model old, model new): %s" % _c49)
 check(len(_c49) >= 2 and all(c[2] < 0.86 and c[1] >= 0.5 for c in _c49) and all(abs(c[3] / c[4] - 1) < 0.05 for c in _c49), "step 49: evidence: cold starts below 60 F ran rich after the fire (< 0.86 of target) and fired >= 0.5 s after the first injection; PW model holds cold")
+# step 53: B2, hot cranking fuel a further 10 % (125-225 F); 0-100 F unchanged
+check(_cpn53[:5] == _cpn49[:5] and all(abs(n - o * 0.90) <= 0.5 for n, o in zip(_cpn53[5:], (145.0, 128.0, 111.0, 97.0, 90.0))), "step 53: crankPctTable 125-225 F x 0.90 = %s, 0-100 F unchanged" % _cpn53[5:])
+check(all(_cpn53[i] > _cpn53[i+1] for i in range(9)) and _cpn53[-1] >= 80.0, "step 53: cranking fuel still falls with coolant temperature and stays >= 80 %% (sea-level 100 %% x baro 0.8) hot: %s" % _cpn53)
+_h53 = []
+for _nm in ('2026-12-15_12.27.53.mlg', '2026-12-15_12.53.07.mlg'):   # 15h/15i: crankPct = the step-48 table
+    _fp = os.path.join(os.path.dirname(INI), '..', 'DataLogs', _nm)
+    if not os.path.exists(_fp): continue
+    _L = mlglib.load(_fp); _r, _af, _cl, _tt, _e, _pw = [mlglib.col(_L, k) for k in ('RPM', 'AFR', 'CLT', 'Time', 'Engine', 'PW')]
+    for _i in range(1, len(_r)):
+        if _r[_i-1] < 400 <= _r[_i] and any(0 < _r[k] < 300 for k in range(max(0, _i - 40), _i)):
+            _w = [k for k in range(_i, len(_r)) if _tt[k] - _tt[_i] <= 0.6]
+            _dip = any(_r[_w[j+1]] < _r[_w[j]] + 20 for j in range(len(_w) - 1) if 500 <= _r[_w[j]] <= 650)   # rpm stalls or drops between two samples at 500-650 (the first logged samples at the fire repeat)
+            _a = [_af[k] for k in range(_i, len(_r)) if 0.3 <= _tt[k] - _tt[_i] <= 1.0 and 7.5 < _af[k] < 17.9]
+            _c0 = _i
+            while _c0 > 0 and _r[_c0 - 1] > 0: _c0 -= 1
+            _fire = _tt[_i] - _tt[next(k for k in range(_c0, _i + 1) if _pw[k] > 0.5)]
+            _h53.append((round(_cl[_i]), _dip, round(min(_a), 1), round(next(_r[k] for k in _w if _tt[k] - _tt[_i] >= 0.5), 0), round(_fire, 2)))
+if _h53:
+    _hh = [x for x in _h53 if x[0] >= 110]; _ww = [x for x in _h53 if x[0] <= 100]
+    print("   step 53: 15h/15i starts (CLT, rpm stall at 500-650, min AFR 0.3-1 s, rpm +0.5 s, first injection -> fire s): %s" % sorted(_h53))
+    check(len(_hh) >= 3 and len(_ww) >= 3 and all(x[1] for x in _hh) and not any(x[1] for x in _ww) and S.median([x[2] for x in _ww]) - S.median([x[2] for x in _hh]) >= 0.5,
+          "step 53: evidence: every 110 F+ start stalls once at 500-650 rpm, no 70-100 F start does; the hot starts' richest AFR is 0.5+ richer (median; 110 F alone matches the warm ones)")
+    check(max(x[4] for x in _hh) <= 0.6, "step 53: room for a slower hot fire: first injection -> fire %.2f s at most on 110 F+ starts (S1 limit 1.0 s from the crank)" % max(x[4] for x in _hh))
+else:
+    check(False, "the 12-15 12:27 and 12:53 logs are present for the step 53 check")
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}
