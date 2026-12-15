@@ -19,6 +19,9 @@ Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps ta
 - Every problem is a bug in `BUGS.md` with priority P0-P3. Work in phase order: start (B1-B3), timing safety (B4 knock), drivability (B11, B5, B6, B7), polish. No later-phase step while an earlier phase has an open bug unless the owner says so.
 - **Start gate:** `python3 -I tools/startcheck.py LOGS...` (S1 fire within 1.0 s, S2 no stall 3 s, S3 rpm never below 400 after the switch, S4 rpm at +1 s at least 850, S5 flare under 1600 hot / 2200 cold, S6 lost-sync count flat). B1 closes only after 5 hot starts, a restart within 2 min and a true cold start (below 60 F) pass.
 
+## Session flow
+`drive-intake` first (new logs, the tune in the car), `start-review` for any start, `second-opinion-review` for outside advice, then the steps below.
+
 ## Doing a tune step
 1. Evidence first: replay the log against the current tune (`tools/pullcheck.py <tune> <log>` WOT fuel factors, `tools/veweighted.py <tune> <logs>` steady-state factors, `tools/cdiff.py A B` for diffs, `tools/dump.py TUNE NAMES`).
 2. Add a numbered step to `tools/build_tune.py` (assert old values), before the "# 6. File hygiene" block. Comment it with the evidence.

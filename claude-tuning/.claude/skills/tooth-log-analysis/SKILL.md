@@ -14,7 +14,7 @@ description: Read MS3 tooth/composite logger CSVs (PriLevel, SecLevel, Trigger, 
 1. **Sync flag drops** (1 -> 0). Judge by the datalog's `Lost sync count` first: if it stays 0 and idle is steady, a drop pattern is not a running fault. 12-14 finding: drops about 1.0 s apart only in the first 37 s after a hot start, one drop in the next 519 s; a warm-up-window effect, B14 (P2).
 2. **First fire** and cranking speed: time of the first tooth, first sync, and the switch from cranking to run.
 3. **Early or irregular teeth**: a tooth arriving far earlier than neighbours (about 11 ms early was seen before each drop) points at signal edges, not fuel.
-4. **Hesitation just after the fire** (the 0.65-0.95 s plateau, B2): use the datalog's rpm and AFR; rpm from raw edges needs the exact edges-per-rev and was unreliable in my first attempt, so do not quote rpm from edge counts until the count per revolution is verified.
+4. **Hesitation just after the fire** (B2): `python3 -I tools/startreview.py --tooth CSV` gives rpm per 180-deg firing event (8 crank teeth per 720 deg, counted from the crank tooth after the single cam tooth; one event = 2 crank teeth, rpm = 30000 / ms) and the misses after the fire. Its event rpm agrees with the datalog (cranking 170-190, idle 950-1000). See `start-review`.
 5. **Lost sync reason codes** in the datalog (`Lost sync reason`): 31 = cam not seen (seen after the 12-13 weak first fire).
 
 ## Reporting

@@ -288,6 +288,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\coldstart.py LOGS...` | Per start: crank and flare, AFR in each ASE phase, warm-up idle fuel factor per CLT band, tip-ins, battery. Its WUE curve must match the tune that ran |
 | `tools\dump.py TUNE name ... @table,xbins,ybins` | Prints settings and tables |
 | `tools\cdiff.py A.msq B.msq` | Every constant that differs between two tunes |
+| `tools\startcheck.py LOGS...` | Start gate S1-S6 for every crank |
+| `tools\startreview.py LOGS... --tooth CSVs...` | Per start: crank, catch (s and events), AFR windows, cam overshoot; per-event misses from tooth logs |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
 
 Rebuild and test (expected result: "ALL CHECKS PASSED", 78 PASS):
@@ -313,6 +315,11 @@ file disagree, this file wins.
 | `wot-power` | Full-throttle pulls: safety gates, VE from `pullcheck.py`, AFR and cam targets, injector duty |
 | `knock-timing` | The gate before any timing change, setting up knock monitoring, and 2° steps |
 | `drive-plan` | Step-by-step in-car test and logging plans for each open item |
+| `drive-intake` | Start of every session: pull new logs and CurrentTune.msq from Google Drive, cdiff against the last tune sent |
+| `start-review` | Every start in new logs: `tools/startreview.py` + start gate, against the B1/B2 criteria and earlier starts |
+| `second-opinion-review` | Check advice from other AIs, forums or tuners (and their .msq files) against the evidence before acting |
+| `tooth-log-analysis`, `bug-flow`, `autotune-review`, `supercharger-prep`, `portable-logger` | Tooth logs; the bug list; vetting autotune output; boost prep; laptop-free logging |
+| `..\.claude\skills\tuner-pro-master`, `miata-nb2-master` | Master tuner and mechanic views; they share one set of start rules |
 
 `tools\asesim.py` hard-codes its OLD/NEW ASE tables (OLD = the 16:25 source, NEW = the built tune as of 11-29).
 Set both to the tunes being compared before using it on other tunes.
@@ -459,6 +466,8 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - 15e = 15d + step 49 only (4 cold cranking values). File, INI limits and 157 tests pass; the cranking model holds on 25 cold cranks (median 1.014). No mechanical risk: cranking spark is fixed 10 deg with no load, so less fuel can only lengthen the crank; it also washes less oil off the bores.
 - Agreed test: cold start on 15e with the usual 30 s wait (same as the 37/55 F baselines, so the AFR comparison is fair); report fire in seconds and crank events; the owner notes whether the stumble is at the catch (fuel, step 49) or 2-3 s later (cam, B15).
 - Not changed in 15e and agreed to wait for that start: the VVT start delay/cam ramp at cold fast idle (B15), the battery state (B6), the steeper 100 -> 125 F cranking slope from step 48.
+
+- 12-15 `startreview.py` on all 12-14 composite files: 20:57:09 does contain two starts (earlier note said none; not matched to a datalog start, cranking 172-185 rpm, 1 miss each, event 1 lost rpm: before step 46). 21:24:58 has a third start (3 misses) and 21:43:21 a third (2 misses), so 15c tooth-logged starts were 0 / 2 / 2 misses.
 
 ### 12-14 21:14.36 log + composite 21:14:40 (tune 15a, "two starts"; crank PW 9.36 ms at 161 F, 9.08 at 165 F)
 - startcheck: both FAIL S5 only (flares 1656, 1683); fire 0.60 / 0.73 s; lost sync 0.
