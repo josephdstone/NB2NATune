@@ -455,3 +455,8 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - Tooth log (starts 1 and 2): event deltas +208, -16, +111, +62, +47, +37, +3, +87, +23 ... and +215, -4, +108, -11, -27, +53, +31 (then a logger glitch): misses 2 and 3, same as 15a. AFR 0.1-0.5 s 9.4-10.5, same as 15a: step 45 did not reach the first second (rpm < 900 there, the 700 column).
 - 'Timing err' found: large at every fast fire (see step 46). Idle 10-30 s 4.8-7.6 % lean before EGO (step 47).
 - Correction: step 45's needed-VE numbers were 3-5 % low (Total cor includes always-on corrections). Use VE1 x AFR/target x Warmup cor x EGO for needed VE.
+
+### 12-14 21:43.17 log + composite 21:43:21 (tune 15c loaded: idle VE1 46.2; Timing err now 17-25 % cranking, -42 to -91 at the fire, 2-8 next, 0 idle)
+- 4 hot starts (CLT 146-178 F): fire 0.53-0.73 s, lost sync 0, startcheck 2 PASS, 2 FAIL S5 only (flares 1693/1678). t700 0.27-0.47 s, rpm at +0.5 s 919-1182, at +1 s 1466-1675.
+- Tooth log: start 1 +202, +10, +136, +24, +52, +41, +15, +90, +33, +68, +54, +64 (no misses); start 2 +211, +15, +130, -32, -31, +35, +48, +55, +18, +76, +60, +58 (2 misses). Event 1 positive on both: the first time on any tooth-logged start.
+- AFR 0.3-1.0 s 10.1/10.8/11.3 (15b 10.6-11.3): still rich. Idle 10-30 s 14.7-15.0 before EGO, EGO +1.6-2.8 % after (15b: 15.2-15.6, +3.6-4.2 %). 4-7 s after hot starts 1.055-1.089 lean (ASE fading), rpm above target, no sag.
