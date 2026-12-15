@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable'] + [k for k in ('altcrank', 'feature7_batchcrank') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction'] + [k for k in ('altcrank', 'feature7_batchcrank') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -475,8 +475,9 @@ else:
     check(False, "the 12-02 11:25 drive log is present for the step 27 check")
 # step 28: idle-region VE (rows 45-80 kPa, 700-1200 rpm) from the 12-01 17:03 -> 12-02 16:34 logs, replayed
 vn39 = arr(cn, 'veTable1')
-for (_r, _c), _o in {(6, 1): 69.7, (6, 2): 62.1, (7, 1): 71.0, (7, 2): 67.1, (8, 1): 75.1, (8, 2): 72.1, (9, 1): 80.1, (9, 2): 73.4}.items():
-    vn39[_r * 16 + _c] = _o   # step 45 peeled: the older VE checks see the pre-step-45 cells (step 45 is checked on its own below)
+for (_r, _c), _o in {(6, 1): 69.7, (6, 2): 62.1, (7, 1): 71.0, (7, 2): 67.1, (8, 1): 75.1, (8, 2): 72.1, (9, 1): 80.1, (9, 2): 73.4,
+                      (2, 1): 44.5, (2, 2): 45.0, (3, 1): 45.4, (3, 2): 46.4}.items():
+    vn39[_r * 16 + _c] = _o   # steps 45 and 47 peeled: the older VE checks see the pre-step-45 cells (step 45 is checked on its own below)
 vn33 = vn39[:]
 _p38 = os.path.join(os.path.dirname(NEW), 'NB2_tune_2026-12-14c_steps14-38.msq')
 _v38 = arr(consts(_p38)[1], 'veTable1') if os.path.exists(_p38) else None
@@ -636,11 +637,32 @@ print("   step 44: cranking-PW model on %d logged cranks: logged/predicted media
 check(len(_err) >= 5 and abs(S.median(_err) - 1) <= 0.05, "step 44: cranking pulse model (0.5 x taper x crankPct x reqFuel + dead time) matches the logged cranking PW within 5 %% (median %.3f, n=%d)" % (S.median(_err) if _err else 0, len(_err)))
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
-_exp45 = {(6, 1): 62.7, (6, 2): 58.4, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}
-check(all(abs(_v45[r * 16 + c] - v) < 0.05 for (r, c), v in _exp45.items()), "step 45: 8 cells at 50-80 kPa x 900/1200 rpm = %s" % [_v45[r * 16 + c] for (r, c) in sorted(_exp45)])
+_exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}
+check(all(abs(_v45[r * 16 + c] - v) < 0.05 for (r, c), v in _exp45.items()), "step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm = %s" % [_v45[r * 16 + c] for (r, c) in sorted(_exp45)])
 _mp45 = [float(v) for v in cn['fmap_table1'][1].split()]
 check(all(_v45[r * 16 + c] * _mp45[r] < _v45[(r + 1) * 16 + c] * _mp45[r + 1] for c in (0, 1, 2, 3) for r in range(4, 11)), "step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa")
 check(_v45[9 * 16 + 0] == 65.4 and _v45[8 * 16 + 0] == 65.1 and _v45[7 * 16 + 0] == 62.6, "step 45: 700 rpm column (step 35) untouched")
+# step 46: spark timing prediction off (B2, event 1 after the fire)
+check(cn['use_prediction'][1].strip() == '"No Prediction"' and co['use_prediction'][1].strip() == '"1st Deriv Prediction"', "step 46: use_prediction 1st Deriv Prediction -> No Prediction")
+_tes = []; _tid = []
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-1[4-9]*.mlg'))):
+    _L = mlglib.load(_p); _c = lambda k: mlglib.col(_L, k)
+    if 'Timing err' not in _L['names']: continue
+    _r, _te, _en = _c('RPM'), _c('Timing err'), _c('Engine')
+    for _i in range(1, len(_r) - 3):
+        if _r[_i - 1] < 400 <= _r[_i] and _r[_i - 1] > 150 and _i >= 3: _tes.append((_r[_i] / min(_r[_i - 3:_i]), max(abs(_te[k]) for k in (_i - 1, _i))))   # (rpm jump at the fire, prediction error at the fire)
+    _tid += [abs(_te[k]) for k in range(len(_r)) if 900 < _r[k] < 1050 and int(_en[k]) & 1]
+if _tes:
+    _big = [e for j, e in _tes if j >= 2.0]; _gen = [(round(j, 2), round(e)) for j, e in _tes if j < 2.0]
+    print("   step 46: prediction error at the fire when rpm more than doubles in one sample: %s %%; gentler fires (jump, error): %s; idle median %.1f %%" % (sorted(round(x) for x in _big), _gen, S.median(_tid)))
+    check(len(_big) >= 10 and len([e for e in _big if e >= 40]) >= 0.85 * len(_big) and S.median(_tid) < 2, "step 46: fires that more than double rpm show a timing prediction error of 40 %% or more in %d of %d (the 14:54 start spread its jump over 3 samples: 12 %%), idle about 0" % (len([e for e in _big if e >= 40]), len(_big)))
+else:
+    print("   step 46: no 12-14+ logs with 'Timing err' in DataLogs; evidence is in the build comment")
+# step 47: idle VE +3 % (30/35 kPa x 900/1200) and 50 kPa x 1200 back to 62.1
+_exp47 = {(2, 1): 45.8, (2, 2): 46.4, (3, 1): 46.8, (3, 2): 47.8, (6, 2): 62.1}
+check(all(abs(_v45[r * 16 + c] - v) < 0.05 for (r, c), v in _exp47.items()), "step 47: idle cells 30/35 kPa x 900/1200 = %s, 50 kPa x 1200 = %.1f" % ([_v45[r * 16 + c] for (r, c) in sorted(_exp47)][:4], _v45[6 * 16 + 2]))
+check(all(1.025 <= _v45[r * 16 + c] / o <= 1.035 for (r, c), o in {(2, 1): 44.5, (2, 2): 45.0, (3, 1): 45.4, (3, 2): 46.4}.items()), "step 47: idle cells raised 2.5-3.5 %")
+check(all(_v45[(r + 1) * 16 + c] * _mp45[r + 1] > _v45[r * 16 + c] * _mp45[r] for c in (1, 2) for r in range(1, 6)), "step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

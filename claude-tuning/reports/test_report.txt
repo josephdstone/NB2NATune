@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-15b_steps14-41+44-45.msq
+PASS XML parses: NB2_tune_2026-12-15c_steps14-41+44-47.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'matRetard', 'matTemps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'matRetard', 'matTemps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
@@ -35,6 +35,7 @@ PASS pwmidle_dp_adder within INI limits [0, 20]: [7.84]
 PASS pwmidle_dp_adder_steps within INI limits [0, 51]: [20.0]
 PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
 PASS tpsThresh within INI limits [0, 3276]: [3.0]
+PASS use_prediction = "No Prediction" is a valid option in the INI
 PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
 PASS vvt_opt5_add1 = "Off" is a valid option in the INI
 PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
@@ -213,9 +214,15 @@ PASS step 44: cranking fuel still falls with coolant temperature and stays >= 10
 PASS step 44: cranking taper and ASE untouched by this step
    step 44: cranking-PW model on 49 logged cranks: logged/predicted median 1.011, range 1.001-1.021
 PASS step 44: cranking pulse model (0.5 x taper x crankPct x reqFuel + dead time) matches the logged cranking PW within 5 % (median 1.011, n=49)
-PASS step 45: 8 cells at 50-80 kPa x 900/1200 rpm = [62.7, 58.4, 63.9, 60.4, 67.6, 64.9, 72.1, 66.1]
+PASS step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm = [62.7, 62.1, 63.9, 60.4, 67.6, 64.9, 72.1, 66.1]
 PASS step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa
 PASS step 45: 700 rpm column (step 35) untouched
+PASS step 46: use_prediction 1st Deriv Prediction -> No Prediction
+   step 46: prediction error at the fire when rpm more than doubles in one sample: [12, 46, 71, 77, 87, 88, 88, 91, 95, 95, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13)]; idle median 0.0 %
+PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 17 of 18 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
+PASS step 47: idle cells 30/35 kPa x 900/1200 = [45.8, 46.4, 46.8, 47.8], 50 kPa x 1200 = 62.1
+PASS step 47: idle cells raised 2.5-3.5 %
+PASS step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

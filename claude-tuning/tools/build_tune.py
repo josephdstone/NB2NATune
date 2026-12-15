@@ -617,6 +617,36 @@ for (_r, _c), (_old, _f) in _c45.items():
     _ve[_r * 16 + _c] = round(_old * _f, 1)
 set_array('veTable1', _ve)
 
+# 46. B2 start, the first event after the fire: spark timing prediction off. `use_prediction` "1st Deriv Prediction" -> "No Prediction".
+#     12-14 logs (10:45 to 21:24, 19 starts, tunes 14a-15b): the logged 'Timing err' ("accuracy of timing prediction", INI timing_err, %)
+#     sits at 33-40 % through cranking, is 71-95 % or at the channel's +-127 % limit in the sample at the fire on 16 starts (46 % on one, 12 % on
+#     the 14:54 start whose jump spread over 3 samples, 13 % on a gentle 336 -> 443 fire), 43-48 % (or 3-7 %) in the next, and 0 at idle (median 0,
+#     n=24,986). At the fire rpm jumps 234 -> 441 in one 180 deg event (+88 %); the next
+#     event is 427-449 (flat). A derivative predictor that carries that +88 % forward expects about 830 rpm, i.e. the actual interval is about
+#     1.9x the predicted one (+90 %, the logged figure), so that spark lands well away from where it was scheduled. Tooth logs: event 1
+#     after the fire loses rpm on every start (21:14 -22/-4, 21:24 -16/-4, 12-14 11:11 and 12-13 16:36 too), before and after the fuel
+#     changes of steps 44/45, so it is not fuel. With no prediction the ECU uses the last interval, which for event 1 is within 3 %.
+#     Normal running: at 3000 rpm and 3000 rpm/s the change per event is about 1 %, so dropping prediction costs about 1 deg at most there.
+#     The manual calls 1st Deriv the normal setting; AMP uses it. EXPERIMENT. Check: Timing err at the fire small, tooth-log event 1 positive.
+#     Revert: "1st Deriv Prediction".
+set_scalar('use_prediction', '"No Prediction"')
+
+# 47. Idle VE (the owner 12-14 21:24: "afr readings a bit lean maybe at idle"), and step 45's 50 kPa x 1200 cell.
+#     21:24 log (15b): 10-30 s after the starts AFR 15.2-15.6 vs 14.5 (EGO off), then EGO adds 3.6-4.2 % and holds 14.5. Needed VE at idle
+#     (30-35 kPa, 900-1050 rpm, CLT > 140, > 8 s after the fire) = VE1 x AFR/target x warm-up cor x EGO, per log: 45.0, 48.3, 47.2, 47.1, 44.9,
+#     45.5, 46.0, 47.9, 47.1 (median 47.1) vs 44.9-45.2 on the step-39 cells (14d on: 2-6 % lean; the step-33 values before were 3-9 % rich).
+#     Step 39 (the owner's VE Analyze) cut 30/35 kPa x 900/1200 3-15 %, the same cells step 30 cut and step 33 put back. +3 %: the middle.
+#     Step 45 correction: its needed-VE figures used 'Fuel: Total cor', which also holds the always-on air-density and fuel-pressure
+#     corrections (0.87 at idle, about 0.95 at 50-80 kPa), so they read 3-5 % low there. Redone with only warm-up x EGO: 60/70/80 kPa x 1200
+#     need 59.7/58.9/59.7 (table 60.4/64.9/66.1: fine or rich, kept); 50 kPa x 1200 needs 62.0 (table 58.4, 6 % lean) -> back to 62.1.
+#     Revert: 30/900 44.5, 30/1200 45.0, 35/900 45.4, 35/1200 46.4, 50/1200 58.4.
+_ve = get_array('veTable1')
+_c47 = {(2, 1): (44.5, 45.8), (2, 2): (45.0, 46.4), (3, 1): (45.4, 46.8), (3, 2): (46.4, 47.8), (6, 2): (58.4, 62.1)}
+for (_r, _c), (_old, _new) in _c47.items():
+    assert abs(_ve[_r * 16 + _c] - _old) < 0.05, (_r, _c, _ve[_r * 16 + _c])
+    _ve[_r * 16 + _c] = _new
+set_array('veTable1', _ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
