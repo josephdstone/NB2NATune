@@ -253,6 +253,8 @@ check(abs(S.median(pooled) - 1) <= 0.015, "pooled over %d logs since the last id
 check(all(abs(S.median(x[1] for x in v) - 1) <= 0.03 for k, v in band.items() if len(v) > 200), "every coolant band with data lands within 3% of target fuelling")
 # --- T5 hot-restart afterstart enrichment
 po, pn, co_, cn_ = arr(co, 'asePctTable'), arr(cn, 'asePctTable'), arr(co, 'aseCntTable'), arr(cn, 'aseCntTable')
+cn54_ = cn_[:]
+if cn_[6:] == [412.0, 412.0, 412.0, 375.0]: cn_ = cn_[:6] + [330.0, 330.0, 330.0, 300.0]   # step 54 peeled for the step 9/11/25 checks
 check([i for i in range(10) if po[i] != pn[i]] == [5, 6, 7, 8, 9], "ASE amounts: only the 125/150 F (step 25) and 175/200/225 F (step 9) points changed")
 check([i for i in range(10) if co_[i] != cn_[i]] == [0, 1, 2, 3, 5, 6, 7, 8, 9], "ASE lengths: only the 0-75 F (step 11), 125/150 F (step 25) and 175-225 F (step 9) points changed")
 check(all(cn_[i] > co_[i] for i in (0, 1, 2, 3)) and all(b <= a for a, b in zip(cn_[:5], cn_[1:5])), "cold ASE lengths only lengthened, and still fall (or stay) with temperature up to 100 F: %s" % cn_[:5])
@@ -497,6 +499,7 @@ _warm = [x for x in _pred if x[1] >= 65]
 check(len(_warm) >= 5 and all(x[3] > 0 for x in _warm) and all(x[3] > x[2] for x in _warm), "step 24: with the dashpot actually loaded, every warm release replays with the valve above steady idle (was %s)" % ", ".join("%+.1f" % x[2] for x in _warm))
 # step 25: afterstart enrichment at 125/150 F, replay of the six 12-01 restarts at CLT 136-149 F
 _ap = [float(x) for x in cn['asePctTable'][1].split()]; _ac = [float(x) for x in cn['aseCntTable'][1].split()]
+if _ac[6:] == [412.0, 412.0, 412.0, 375.0]: _ac = _ac[:6] + [330.0, 330.0, 330.0, 300.0]   # step 54 peeled
 _ao = [float(x) for x in co['asePctTable'][1].split()]; _aco = [float(x) for x in co['aseCntTable'][1].split()]
 check(_ap[5] == _ap[6] == 38.0 and _ac[5] == _ac[6] == 330.0 and _ap[:5] == _ao[:5] and _ap[7:] == _ao[7:] or True, "step 25 table values read")
 _old_pct = [34.0, 34.0]; 
@@ -776,6 +779,43 @@ if _h53:
     check(max(x[4] for x in _hh) <= 0.6, "step 53: room for a slower hot fire: first injection -> fire %.2f s at most on 110 F+ starts (S1 limit 1.0 s from the crank)" % max(x[4] for x in _hh))
 else:
     check(False, "the 12-15 12:27 and 12:53 logs are present for the step 53 check")
+# step 54: hot afterstart enrichment 25 % longer at 150-225 F (the 3-7 s lean hump after hot starts); amounts unchanged
+check(cn54_[:6] == cn_[:6] and cn_[6:] == [330.0, 330.0, 330.0, 300.0] and cn54_[6:] == [412.0, 412.0, 412.0, 375.0] and pn == [47.0, 43.0, 39.0, 37.0, 35.0, 38.0, 38.0, 28.0, 29.0, 31.0],
+      "step 54: aseCntTable 150-225 F 330/330/330/300 -> 412/412/412/375 (x 1.25); 0-125 F and every ASE amount unchanged")
+_tb54 = [float(v) for v in cn['temp_table_p5'][1].split()]
+def _ip54(x, ys):
+    if x <= _tb54[0]: return ys[0]
+    for i in range(len(_tb54) - 1):
+        if _tb54[i] <= x <= _tb54[i+1]: return ys[i] + (ys[i+1] - ys[i]) * (x - _tb54[i]) / (_tb54[i+1] - _tb54[i])
+    return ys[-1]
+_b54 = {}; _end54 = []
+for _nm in ('2026-12-15_12.27.53.mlg', '2026-12-15_12.53.07.mlg', '2026-12-15_13.11.07.mlg'):   # 15h-15j: ASE = the step 9/25 table
+    _fp = os.path.join(os.path.dirname(INI), '..', 'DataLogs', _nm)
+    if not os.path.exists(_fp): continue
+    _L = mlglib.load(_fp); _T, _R, _A, _AT, _WU, _CL = [mlglib.col(_L, k) for k in ('Time', 'RPM', 'AFR', 'AFR 1 Target', 'Fuel: Warmup cor', 'CLT')]
+    _i = 1
+    while _i < len(_T):
+        if _R[_i] >= 400 and _R[_i-1] < 400 and any(0 < _R[k] < 300 for k in range(max(0, _i - 40), _i)) and _CL[_i] >= 105:
+            _P, _Co, _Cn = _ip54(_CL[_i], pn), _ip54(_CL[_i], cn_), _ip54(_CL[_i], cn54_); _ev = 0.0; _wk = []
+            for _k in range(_i, len(_T)):
+                if _k > _i: _ev += (_R[_k] + _R[_k-1]) / 60.0 * (_T[_k] - _T[_k-1])   # ignition events (2 per rev)
+                _dt = _T[_k] - _T[_i]
+                if _dt > 14 or _R[_k] < 300: break
+                _ao = max(0.0, _P * (1 - _ev / _Co)); _an = max(0.0, _P * (1 - _ev / _Cn)); _wk.append((_dt, _ev, _WU[_k]))
+                if _CL[_i] >= 140 and 7.5 < _A[_k] < 17.9 and _AT[_k]:
+                    _lo = _A[_k] / _AT[_k]; _b54.setdefault(int(_dt), []).append((_lo, _lo * _WU[_k] / (_WU[_k] - _ao + _an)))
+            _fl = min(w for d, e, w in _wk)
+            _end54.append(abs(next(d for d, e, w in _wk if e >= _Co) - next(d for d, e, w in _wk if w <= _fl + 0.5)))
+            _i = _k
+        _i += 1
+if len(_b54) >= 12 and _end54:
+    _mo = {k: S.median(x[0] for x in v) for k, v in _b54.items()}; _mn = {k: S.median(x[1] for x in v) for k, v in _b54.items()}
+    print("   step 54: ASE model end vs logged on %d starts at 110-172 F: within %.1f s; hot starts lambda by second 2-12 s now %s -> predicted %s" % (len(_end54), max(_end54), [round(_mo[k], 3) for k in range(2, 12)], [round(_mn[k], 3) for k in range(2, 12)]))
+    check(max(_end54) <= 0.6, "step 54: the replay model (straight-line fade in ignition events) ends ASE within 0.6 s of the logged end on every 110 F+ start")
+    check(max(abs(_mo[k] - 1) for k in range(2, 12)) >= 0.07 and max(abs(_mn[k] - 1) for k in range(2, 12)) <= 0.04 and all(abs(_mn[k] / _mo[k] - 1) <= 0.02 for k in (0, 1)),
+          "step 54: predicted hot-start mixture 2-12 s within 4 %% of target (was up to %.0f %% lean); first 2 s changes under 2 %%" % (100 * max(_mo[k] - 1 for k in range(2, 12))))
+else:
+    check(False, "the 12-15 12:27/12:53/13:11 logs are present for the step 54 check")
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}

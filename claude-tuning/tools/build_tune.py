@@ -757,6 +757,20 @@ _cp = get_array('crankPctTable')
 assert _cp == [309.0, 289.0, 260.0, 224.0, 188.0, 145.0, 128.0, 111.0, 97.0, 90.0], _cp
 set_array('crankPctTable', _cp[:5] + [131.0, 115.0, 100.0, 87.0, 81.0])
 
+# 54. B2/B13 hot starts, the 3-7 s lean hump (the owner 12-15 on 15j: "Done with hot start data ... make adjustments").
+#     15j fixed the catch (150/172 F: engine catches 0.20 s after the first injection, 1.1-1.3 events; was 0.40-0.51 s on 15i), but
+#     3-7 s after a hot start AFR runs 15.3-16.5 against 14.6 while afterstart enrichment fades, rpm sags, then bumps when it recovers.
+#     4 hot starts (141-172 F, 15i/15j), median lambda by second: 2-3 s 1.014, 3-4 1.024, 4-5 1.051, 5-6 1.082, 6-7 1.055, 7-8 1.021,
+#     then 0.99-1.03. Fuel needed for lambda 1 (logged warm-up cor x lambda) follows ASE's own straight-line fade, just longer.
+#     Steps 9/25 fixed this same pattern; steps 44/48/53 then cut the cranking fuel whose puddle had been covering the rest.
+#     ASE % unchanged (2-3 s is on target). Count x 1.25 at 150-225 F (best of x1.0-1.4 in the replay: worst error 2-12 s 8.2 % ->
+#     3.6 %; 3-7 s worst 1.082 -> 1.036, 7-12 s worst 0.971). The replay model (linear fade in ignition events) ends ASE within
+#     0.2-0.4 s of the logged end on all 6 starts at 110-172 F. 125 F and colder unchanged (110-115 F starts 0.95-0.99, fine).
+#     200/225 F: no start logged that hot on 15h-15j; scaled with 175 F as step 9 set them together. Revert: 330/330/330/300.
+_ac = get_array('aseCntTable')
+assert _ac == [520.0, 520.0, 520.0, 500.0, 270.0, 330.0, 330.0, 330.0, 330.0, 300.0], _ac
+set_array('aseCntTable', _ac[:6] + [412.0, 412.0, 412.0, 375.0])
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
