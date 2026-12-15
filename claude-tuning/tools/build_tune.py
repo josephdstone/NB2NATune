@@ -665,10 +665,12 @@ set_array('crankPctTable', _cp[:5] + [145.0, 128.0, 111.0, 97.0, 90.0])
 #     the cranking pulse has no barometer term (step 44 model), so at baro 80 they are 25 % richer than AMP meant, as the hot bins were.
 #     Cold starts on 12-14 (wideband valid): 37 F (10:45) and 55 F (20:57) read AFR 11.1-12.5, 0.76-0.83 of target, for 2 s after the
 #     fire (hot starts read 0.66-0.79 before step 44); time from the first injection to the fire 0.67 / 0.60 s, vs 0.20-0.40 s on every
-#     hot start and 0.27-0.33 s at 68-85 F. On the hot side the 20 % cut did not slow the fire (0.20-0.40 s before and after).
+#     complete hot-start record on 12-14 and 0.27-0.33 s at 68-85 F. On the hot side the 20 % cut did not slow the fire (median 0.27 s
+#     before step 44, 0.20 s after). Cranking PW model checked on 25 logged cold cranks (37-98 F, 11-22 to 12-14): median 1.014.
+#     At cold the engine stays in cranking mode through the first fires (37 F: 319, 244, 342 rpm), so the cut also feeds those fires.
 #     Also removes the kink step 44 left at 75 -> 100 F (280 -> 188, -33 %); now 224 -> 188 (-16 %), AMP's own shape.
 #     Cranking PW model: 37 F 21.9 -> 17.5 ms, 55 F 20.2 -> 16.2 ms. Step 48's extra 10 % is NOT applied (no cold evidence for it).
-#     Risk: slower cold fire (S1, now 1.07-1.47 s below 60 F). Revert: 386/361/325/280 at 0-75 F.
+#     Risk: slower cold fire (startcheck S1 now 1.47 s at 37 F, 1.13 s at 55 F: both already FAIL the 1.0 s gate). Revert: 386/361/325/280 at 0-75 F.
 _cp = get_array('crankPctTable')
 assert _cp == [386.0, 361.0, 325.0, 280.0, 188.0, 145.0, 128.0, 111.0, 97.0, 90.0], _cp
 set_array('crankPctTable', [float(round(x * 0.80)) for x in _cp[:4]] + _cp[4:])
