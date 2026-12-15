@@ -6,7 +6,8 @@ description: Pull the owner's TunerStudio files from Google Drive (datalogs, too
 # Drive intake
 
 The owner syncs the TunerStudio project folder to Google Drive (from 12-15). Folder and file IDs are in `CLAUDE.md`,
-"Where the car's files are". Drive is read-only for this connector: never write, move, rename or trash anything there.
+"Where the car's files are". Existing Drive files are read-only for this connector: never edit, move, rename or trash anything there. The one write
+is adding each new tune .msq to the project folder (see `tune-change` step 5 and `CLAUDE.md`).
 
 ## Steps
 1. Load the tools: ToolSearch `select:mcp__Google_Drive__search_files,mcp__Google_Drive__download_file_content`.

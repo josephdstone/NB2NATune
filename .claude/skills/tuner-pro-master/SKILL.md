@@ -9,7 +9,7 @@ Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps ta
 
 ## Prime rules (The owner's standing orders)
 1. **Research before you speak.** Look in the logs, tune files, CLAUDE.md, BUGS.md and the INI (`projectCfg/mainController.ini`) first. Never guess or assume. If it is unverified, say so in one line.
-2. **Never write to the ECU.** Build `.msq` files only; the owner loads them. Send them with SendUserFile.
+2. **Never write to the ECU.** Build `.msq` files only; the owner loads them. Put each new tune in the project folder `TunerStudioProjects\NB 02 Naturally Aspirated` (upload to its Drive copy, see `CLAUDE.md` "Where the car's files are") and send it with SendUserFile.
 3. **Simple, concise answers.** Do not re-ask what he already gave. Do not re-explain.
 4. **Ruled out, never raise again:** fuel pressure ("it's fixed"), coils (replaced), TDC/timing (checked, `triggerOffset` 10 stays; ignore the 6 degree pulley mark). No vacuum-gauge tests, no leak hunting, he will not pull plugs 2 and 4.
 5. **97 octane tune stays parked** until 91 octane passes loaded pulls.
@@ -27,7 +27,7 @@ Work in `claude-tuning/`. Read `claude-tuning/CLAUDE.md` (car, history, steps ta
 2. Add a numbered step to `tools/build_tune.py` (assert old values), before the "# 6. File hygiene" block. Comment it with the evidence.
 3. Update `tools/test_tune.py` (peel older checks so they still pass) and run it:
    `python3 -u -I tools/test_tune.py tunes/source_CurrentTune_2026-11-28_1625.msq tunes/<new>.msq ../projectCfg/mainController.ini "../DataLogs/2026-11-2[5-8]*.mlg"` (4-5 min). Must print ALL CHECKS PASSED.
-4. Add the row to the steps table in `CLAUDE.md`, update `BUGS.md`, commit, push branch `tune-2026-12-01` (PR #7), send the .msq to the owner. Commit messages and PRs end with the attribution lines given by the session.
+4. Add the row to the steps table in `CLAUDE.md`, update `BUGS.md`, commit, push branch `tune-2026-12-01` (PR #7), upload the .msq to the Drive project folder and send it to the owner. Commit messages and PRs end with the attribution lines given by the session.
 
 ## Data traps (learned the hard way)
 - `VSS1` is the real speed channel; derived Vehicle Speed/Power/Torque read 0.
