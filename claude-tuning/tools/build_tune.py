@@ -771,6 +771,18 @@ _ac = get_array('aseCntTable')
 assert _ac == [520.0, 520.0, 520.0, 500.0, 270.0, 330.0, 330.0, 330.0, 330.0, 300.0], _ac
 set_array('aseCntTable', _ac[:6] + [412.0, 412.0, 412.0, 375.0])
 
+# 55. crankingRPM 400 -> 490 (EXPERIMENT; the owner chose it 12-15 after "very slight hickup", "right at the catch").
+#     Every tooth log since the coils were fixed (13 starts, 12-14 11:11 to 12-15 16:34): the first firing after the catch (event 1) gains
+#     -27..+15 rpm while the catch gains +195..+220 and event 2 +101..+136; all 30+ tooth-logged starts since 12-01 show it, through every
+#     fuel change (steps 44, 53; AFR 9.3-12 at the time), so it is not fuel. Event 1 is where the ECU leaves cranking (the catch reads 411-457
+#     rpm, over 400): spark 10 -> 12 deg, dwell 9.1-9.6 -> 4.5-4.8 ms, and the logged Timing err is -19..-25 % on 5 of 6 15k starts
+#     (2-7 % one sample earlier, 11 % or less after). With 490 the catch and event 1 stay on cranking spark and dwell: event 1 runs at
+#     400-463 rpm in the tooth logs (ECU log 401-466), event 2 at 526-594 (ECU log 517-640), so the ECU leaves cranking one event later,
+#     when the rpm rise per event is smaller. Cost: one more event on cranking fuel (batch, 2 pulses a cycle) - richer early mixture,
+#     most on warm/cold starts. Mechanism not proven: the tooth log decides (event 1 should gain 50+ rpm). Revert: 400.
+assert float(re.search(r'<constant[^>]*\bname="crankingRPM"[^>]*>([^<]*)<', t).group(1)) == 400.0   # step 36's value
+set_scalar('crankingRPM', '490.0')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

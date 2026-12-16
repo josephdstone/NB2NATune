@@ -645,7 +645,8 @@ if os.path.exists(_p34):
 else:
     check(False, "the step-34 tune file is present for the step 35 check")
 # step 36: crankingRPM 300 -> 400 (AMP base value)
-check(float(cn['crankingRPM'][1]) == 400.0 and float(co['crankingRPM'][1]) == 300.0, "step 36: crankingRPM %s -> %s" % (co['crankingRPM'][1], cn['crankingRPM'][1]))
+_crk = float(cn['crankingRPM'][1]); _crk36 = 400.0 if _crk == 490.0 else _crk   # step 55 peeled
+check(_crk36 == 400.0 and float(co['crankingRPM'][1]) == 300.0, "step 36: crankingRPM %s -> %.0f" % (co['crankingRPM'][1], _crk36))
 # step 37: 45-80 kPa x 1200 and 1400 rpm x 0.90 from the step-36 tune, nothing else
 if _v36:
     _d37 = [i for i in range(256) if abs(vn33[i] - _v36[i]) > 1e-9]
@@ -682,7 +683,7 @@ check(cn['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use CLT"' and co['pwmidl
 check(cn['pwmidle_cl_initialvalues_duties'][1] == co['pwmidle_cl_initialvalues_duties'][1], "step 41: the initial-value table itself is unchanged")
 # step 42/43: parked cranking-mode tests (only in the 14g/14h variants)
 check(cn['altcrank'][1].strip() in ('"Alternate events"', '"Every event"') and cn['feature7_batchcrank'][1].strip() in ('"On"', '"Off"'), "steps 42/43 (parked): altcrank %s, batch fire during crank %s" % (cn['altcrank'][1].strip(), cn['feature7_batchcrank'][1].strip()))
-check(float(cn['crankingRPM'][1]) == 400.0, "crankingRPM still 400 (step 36)")
+check(_crk36 == 400.0, "crankingRPM 400 from step 36 (before step 55)")
 # step 44: hot/warm cranking fuel x 0.80 (altitude), cold bins unchanged
 _cpn = [float(v) for v in cn['crankPctTable'][1].split()]; _cpo = [float(v) for v in co['crankPctTable'][1].split()]
 _cpn53 = _cpn[:]
@@ -816,6 +817,42 @@ if len(_b54) >= 12 and _end54:
           "step 54: predicted hot-start mixture 2-12 s within 4 %% of target (was up to %.0f %% lean); first 2 s changes under 2 %%" % (100 * max(_mo[k] - 1 for k in range(2, 12))))
 else:
     check(False, "the 12-15 12:27/12:53/13:11 logs are present for the step 54 check")
+# step 55: crankingRPM 400 -> 490 (EXPERIMENT): the catch and the first firing after it stay on cranking spark and dwell
+check(_crk == 490.0, "step 55: crankingRPM 400 -> %.0f" % _crk)
+import startreview as SR
+_t55 = []
+for _f in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', 'composite', '*.csv'))):
+    if os.path.basename(_f) < '2026-12-14': continue   # coils fixed 12-13
+    for _cap in SR.segments(SR.tooth_rows(_f)):
+        _ev = SR.events(_cap); _k = 1
+        while _k < len(_ev) - 3:
+            if _ev[_k-1][1] < 320 and (_k < 2 or _ev[_k-2][1] < 320) and _ev[_k][1] - _ev[_k-1][1] > 120:
+                _r = [_ev[_k-1][1]] + [_ev[_k+m][1] for m in range(4)]   # cranking, catch, event 1, event 2, event 3
+                _t55.append((os.path.basename(_f)[:16], _r)); _k += 40
+            else: _k += 1
+_d55 = [(_r[1]-_r[0], _r[2]-_r[1], _r[3]-_r[2]) for _n, _r in _t55]
+print("   step 55: %d tooth-logged starts since 12-14; rpm at catch/event 1/event 2: %s" % (len(_t55), [tuple(round(x) for x in _r[1:4]) for _n, _r in _t55]))
+print("   step 55: rpm gain catch/event 1/event 2: %s" % [tuple(round(x) for x in d) for d in _d55])
+check(len(_t55) >= 12 and all(d[1] <= 20 and d[0] >= 150 and d[2] >= 80 for d in _d55),
+      "step 55: evidence: event 1 after the catch gains 20 rpm or less on every tooth-logged start since 12-14, the catch 150+ and event 2 80+")
+check(all(_r[1] < 470 and _r[2] < 470 and _r[3] > 510 for _n, _r in _t55),
+      "step 55: 490 is 20+ rpm clear of both: catch and event 1 under 470 rpm (stay on cranking), event 2 over 510 (leaves cranking)")
+_L = mlglib.load(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-15_16.34.47.mlg'))
+_T, _R, _E = [mlglib.col(_L, k) for k in ('Time', 'RPM', 'Timing err')]
+_s55 = []; _i = 1
+while _i < len(_T) - 8:
+    if _R[_i] >= 400 and _R[_i-1] < 400 and any(0 < _R[k] < 300 for k in range(max(0, _i - 40), _i)):
+        _s55.append((_R[_i+1], _E[_i], _E[_i+1], max(abs(_E[k]) for k in range(_i + 2, _i + 7)))); _i += 50
+    else: _i += 1
+print("   step 55: 15k starts (ECU rpm at the sample after the catch, Timing err at the catch / next / max of the next 5): %s" % [(round(a), round(b), round(c), round(d)) for a, b, c, d in _s55])
+check(len(_s55) == 6 and all(a < 490 for a, b, c, d in _s55) and sum(1 for a, b, c, d in _s55 if c <= -19) >= 5 and all(abs(b) <= 7 and d <= 11 for a, b, c, d in _s55),
+      "step 55: evidence: on 15k the ECU reads under 490 rpm one sample after the catch and logs Timing err -19 % or worse there on 5+ of 6 starts (7 % or less at the catch, 11 % or less after)")
+_low = 0
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-1[45]_*.mlg'))):
+    _L = mlglib.load(_p); _T, _R = mlglib.col(_L, 'Time'), mlglib.col(_L, 'RPM')
+    for k in range(len(_T)):
+        if 300 < _R[k] < 490 and not any(_R[j] < 300 for j in range(max(0, k - 300), min(len(_T), k + 300)) if abs(_T[j] - _T[k]) <= 1.5): _low += 1
+check(_low == 0, "step 55: no running sample at 300-490 rpm away from a crank or a shutdown in the 12-14/12-15 logs (%d), so running is never thrown back to cranking" % _low)
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}
