@@ -302,6 +302,8 @@ Run them from this folder with `py -3` (Windows) or `python3`. Arguments with wi
 | `tools\startcheck.py LOGS...` | Start gate S1-S6 for every crank |
 | `tools\startreview.py LOGS... --tooth CSVs...` | Per start: crank, catch (s and events), AFR windows, cam overshoot; per-event misses from tooth logs |
 | `tools\mlglib.py` | MLVLG v2 log reader used by the others |
+| `tools\build_camsweep.py SRC PLUS MINUS`, `tools\test_camsweep.py` | Full-throttle cam sweep test files: the 90/100 % baro cam rows +3 / -3 deg (2000-6000 rpm), nothing else |
+| `tools\camsweep.py BASE.msq LOGS...` | Per full-throttle pull: cam offset vs BASE (from the logged target), knock retard; per 500-rpm band and offset: airflow (wideband/target x EGO) and rpm/s by gear; best offset per band |
 
 Rebuild and test (expected result: "ALL CHECKS PASSED", 78 PASS):
 
@@ -565,3 +567,11 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - Knock (step 57 listen-only): sensor live; floor rises with rpm and full throttle matches fuel-cut coasting at the same rpm, so no knock seen. Per-cylinder: cyl 2/3 louder than 1/4 in every condition. The only readings above a curve set just over this drive's noise are the first 0.6 s after the two hot restarts (700-1480 rpm, 26-51).
 - Cruise: AFR 13.4 vs 14.6 target, EGO median 93.9 and at its 92.5 limit for 334 s; veweighted 0.84-0.88 at 40-70 kPa x 2000-3700 rpm (B11). Idle cells 30/35 kPa x 1200 1.027 lean. Roll-ons 1200-2600 rpm median 0.92 (rich, same cells); re-entry from fuel cut at about 2400 rpm reads 1.16-1.24 lean for about 1 s (AE fired).
 - Idle warm: 950-990 rpm, sd 15-19, AFR/target 1.000. Roll to stop: valve 32.1 %, about 1000 rpm by +4 s, minimum 955-982 (B5 improved). No A/C test seen (B7).
+
+### 12-16 full-throttle cam (VVT) evaluation (the owner: "evaluate vvt settings, ensure all power is extracted as possible")
+- Cam control is right: in the 12-16 pulls the cam follows its target within -0.5/+0.9 deg at 3000-5000 rpm (+0.7 at 5500, -1.1 at 6000 where the target is 0 and the cam sits on its stop), duty 34-40 %. PID 50/10/25, slew 1.0, 383 Hz are AMP's. Injector timing no longer follows the cam (step 17).
+- The target curve was never tuned on this car: the WOT row is AMP's sea-level 100 kPa row (step 3 put full throttle on it), 0/24.6/26.6/25.3/22.8/17.6/11.0/0 deg at 1600/2000/2500/3000/4000/4750/5500/6000 rpm, 0 above 6000. The cam travels about 43 deg (start kicks to 42.6), FOME's NB2 guide sweeps to 44. rusEFI's default NB2 table (2017, source not stated) holds 28-30 deg to 4500 and 11 at 5500; AMP drops to 19 at 4500. Neither is proven for this engine.
+- The 1600 rpm WOT column is 0 since step 51 (AMP 16.4) for the start cam kick (B15); WOT below 2000 rpm gives up some cam there. Left alone while B15 is open.
+- Fuel at WOT is right (airflow factor 0.99-1.01 at 2000-5500 rpm on 12-14 and 12-16), AFR targets 12.6-13.0 (wot-power: no leaner). 6000-6500 rpm reads 0.96-0.985 (VE 2-4 % high there, a little rich): a small VE trim for later.
+- Method: sweep files at +3 / -3 deg (wot-power: 2-3 deg steps). With the VE table unchanged, more air reads leaner on the wideband, so the per-band airflow factor compares cam settings within about 1 % (12-16 pull-to-pull sd 0.4-1.7 % per band). rpm/s by gear is the check. `camsweep.py` labels each pull's offset from the logged target, so all files can be in one log. Feature F2 in BUGS.md.
+- Order: 16c drive first (knock retard must stay 0 in normal driving), then the sweep session; spark (`knock-timing`) comes after the cam.
