@@ -555,3 +555,11 @@ Only veTable1 differs. 35-80 kPa x 2000-3700 rpm are 15-31 % lower, 80 kPa row -
 - Spark at full throttle: AMP base (step 40 only lowered it), 30-33 deg; MAT retard from 110 F. Knock not monitored (B4): listen, abort a pull on any ping.
 - Rev limit: fuel cut, 7000 rpm only at CLT 180 F and up (6500 at 160 F, 6000 at 140 F). The 14:54 drive ran CLT median 189 F (pulls at 185-193 F).
 - Gear ratios from the 14:54 log (rpm per mph 211/124/85/64/52): 7000 rpm is about 56 mph in 2nd and 82 mph in 3rd.
+
+### 12-16 15:26:32 drive on 16b (44 min, tooth logger on throughout; zip from Drive because the files are over the connector's 10 MB limit)
+- The car's CurrentTune.msq = 16b (cdiff: only `maxafr_spkcut_time` written 0.00 vs 0.0). Log gaps: 150 s at 2095 s, 11 s at 2578 s.
+- Starts: cold 47 F, fire 0.93 s, flare 2031, 1 miss (event 1); hot restarts at 199 and 190 F (25-42 s soak) fire 0.97/0.53 s. startcheck: all 3 PASS. Hot restarts: rich 0.69 at 0.3-1 s, lean 1.06-1.10 at 3.5-8 s; tooth log 1-2 misses and 4 weak in events 1-12 with rpm flat at 565-634. Cold start: cam +34 deg at +2.5 s, rpm 2021 -> 1760 (B15).
+- Pulls: 10 runs (1st/2nd/3rd), rpm to 6631 (shifted before the 7000 limiter). AFR/target 0.99-1.01, pullcheck 80 kPa row 0.978-1.014 at 3700-6500 rpm, spark 29-33 deg, MAT 40-51 F (no MAT retard), injector duty max 47 %, cam within -1.6/+3.6 deg, no fuel cut. AFR safety replay: longest past target + 1.0 was 0.14 s (no trip). Lost sync 0, Timing err under 5 % running.
+- Knock (step 57 listen-only): sensor live; floor rises with rpm and full throttle matches fuel-cut coasting at the same rpm, so no knock seen. Per-cylinder: cyl 2/3 louder than 1/4 in every condition. The only readings above a curve set just over this drive's noise are the first 0.6 s after the two hot restarts (700-1480 rpm, 26-51).
+- Cruise: AFR 13.4 vs 14.6 target, EGO median 93.9 and at its 92.5 limit for 334 s; veweighted 0.84-0.88 at 40-70 kPa x 2000-3700 rpm (B11). Idle cells 30/35 kPa x 1200 1.027 lean. Roll-ons 1200-2600 rpm median 0.92 (rich, same cells); re-entry from fuel cut at about 2400 rpm reads 1.16-1.24 lean for about 1 s (AE fired).
+- Idle warm: 950-990 rpm, sd 15-19, AFR/target 1.000. Roll to stop: valve 32.1 %, about 1000 rpm by +4 s, minimum 955-982 (B5 improved). No A/C test seen (B7).
