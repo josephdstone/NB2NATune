@@ -822,6 +822,50 @@ for _n, _old, _new in (('knk_option', '"Disabled"', '"Safe Mode"'), ('knk_maxrtd
     assert re.search(r'<constant[^>]*\bname="%s"[^>]*>([^<]*)<' % _n, t).group(1) == _old, _n
     set_scalar(_n, _new)
 
+# 58. B11 cruise fuel, first pass. The owner 12-16: "Build 16c" after the 12-16 15:26 drive on 16b (44 min, CLT 182-199 F, MAT 38-65 F).
+#     Cruise (moving > 20 mph, TPS 2-40 %, MAP < 75 kPa, steady throttle, n=7686): AFR 13.4 against a 14.6 target with EGO median 93.9
+#     and EGO at its 92.5 limit for 334 s, mostly 40-60 kPa x 2000-3000 rpm, so the closed loop could not remove it. tools/veweighted.py
+#     (warm, steady, wideband shifted 3 samples, EGO divided out) on that log: 35-70 kPa x 2000-3700 rpm need 0.84-0.96 of the table
+#     (weights 61-494, IQR 0.013-0.066). Same cells read 0.76-0.87 on the 12-13 drives (B11: steps 27-28 raised them on bad-coil logs).
+#     Each cell takes veweighted's proposal: the 8 % cap, so most stay 5-8 % rich until a second pass. 30/35 kPa x 1200 rpm read 1.027
+#     lean (weights 1082/858; the warm-up idle and post-start cells), +2.6 %. Left out: 15/25 kPa (closed-throttle coast), 30 kPa x 2600
+#     (IQR 0.074), the 80 kPa row (full throttle: pullcheck 0.978-1.014 at 3700-6500 rpm on the same drive) and cells without data.
+#     Roll-ons at 1200-2600 rpm ran 0.92 of target through these cells, so they get less rich too. Revert: the old values below.
+_ve = get_array('veTable1')
+_c58 = {(2, 2): (46.4, 47.6), (3, 2): (47.8, 49.1), (3, 4): (58.0, 55.4), (3, 5): (59.9, 57.5),
+        (4, 4): (68.8, 63.3), (4, 5): (72.9, 67.1), (5, 4): (75.2, 69.2), (5, 5): (77.0, 70.8),
+        (6, 4): (72.0, 66.2), (6, 5): (75.4, 69.4), (6, 6): (71.8, 66.1),
+        (7, 4): (79.7, 73.3), (7, 5): (77.9, 71.7), (7, 6): (77.8, 71.6),
+        (8, 5): (87.4, 80.4), (8, 6): (83.4, 76.7), (8, 7): (91.3, 84.0)}
+for (_r, _c), (_old, _new) in _c58.items():
+    assert abs(_ve[_r * 16 + _c] - _old) < 0.05, (_r, _c, _ve[_r * 16 + _c])
+    _ve[_r * 16 + _c] = _new
+set_array('veTable1', _ve)
+
+# 59. B4 knock retard ON with thresholds measured on this engine. The owner 12-16: "Build 16c". The 12-16 15:26 drive on 16b (step 57,
+#     listen-only) shows the sensor is wired: 'Knock in' rises with rpm (idle 10, 2000 rpm 15, 3000 22, 4000 30-33, 5000 36-39, 6000-6600
+#     46-53 median), and at full throttle it matches closed-throttle fuel-cut coasting (no combustion) at the same rpm within 0-5 up to
+#     5500 rpm, so the 10 pulls to 6631 rpm (spark 29-33 deg, 91 octane) show no knock. Per-cylinder channels: cyl 2/3 louder than 1/4 in
+#     every condition, coasting included (sensor position). AMP's flat 50 % threshold would have been crossed by noise alone at 5200-6600.
+#     MS3Pro EVO 1.6.1 manual 7.3.7.5: thresholds are set empirically from knock % logged in safe running; FOME's method: the curve just
+#     over the top of the knock-free noise. knock_thresholds = ceil(1.15 x the highest of 'Knock in' and the four cylinder channels) within
+#     +-250 rpm of each point, CLT >= 160 F (CLT scaling 100 %), the 3 s after each start left out: 1000 20.7, 1500 17.6, 2000 22.4,
+#     2500 31.2, 3000 35.2, 4000 52.8, 5000 55.7, 6000 63.2 -> 26 up to 2000 rpm, then 36/41/61/65/73; 7000 = 100 (outside the window).
+#     The 1500 point is 26, not 24: the 190 F hot restart's flare crossed 1500 rpm 1.0 s after the fire with cylinder 1 at 23.2
+#     (97 % of 24, still decaying from the fire); 26 leaves 11 %. Worst ratio on the whole drive with this curve: 0.92 (5686 rpm pull).
+#     The 1.15 margin is my choice, not a sourced number. Which value the ECU compares (overall or per cylinder) is not documented; the curve is
+#     above both. Window back to AMP's 1500-6000 rpm: the only readings above the curve were the first 0.6 s after the two hot restarts
+#     (700-1480 rpm, 26-51), and the manual warns valve-train noise masks knock at high rpm. Max retard back to AMP's 10.0 deg (Safe Mode,
+#     coarse 3 deg, fine 1 deg, 2 knocks before control, MAP limit 105: all AMP's). Not proven: that the system catches a real knock (no
+#     tap test). Check on the next drive: 'SPK: Knock retard' stays 0 in normal driving; any retard -> look at rpm, load and the per-cylinder
+#     levels. Revert: knk_maxrtd 0.0 (listen only), 700, 7000, thresholds 50.
+for _n, _old, _new in (('knk_maxrtd', '0.0', '10.0'), ('knk_lorpm', '700.0', '1500.0'), ('knk_hirpm', '7000.0', '6000.0')):
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>([^<]*)<' % _n, t).group(1) == _old, _n
+    set_scalar(_n, _new)
+assert get_array('knock_rpms') == [500.0, 1000.0, 1500.0, 2000.0, 2500.0, 3000.0, 4000.0, 5000.0, 6000.0, 7000.0]
+assert get_array('knock_thresholds') == [50.0] * 10
+set_array('knock_thresholds', [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0])
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

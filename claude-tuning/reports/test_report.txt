@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-16b_steps14-41+44-49+51-54+56-57.msq
+PASS XML parses: NB2_tune_2026-12-16c_steps14-41+44-49+51-54+56-59.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_hirpm', 'knk_lorpm', 'knk_maxrtd', 'knk_option', 'knk_pin_out', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
@@ -26,11 +26,9 @@ PASS cl_idle_timing_advance_deltas within INI limits [-90, 90]: [10.0, 3.0, 1.5,
 PASS crankPctTable within INI limits [1, 10000]: [309.0, 289.0, 260.0, 224.0, 188.0, 131.0, 115.0, 100.0, 87.0, 81.0]
 PASS crankingRPM within INI limits [200, 3000]: [400.0]
 PASS engine_state_flags_use_vss = "Use VSS" is a valid option in the INI
-PASS knk_hirpm within INI limits [0, 20000]: [7000.0]
-PASS knk_lorpm within INI limits [0, 20000]: [700.0]
-PASS knk_maxrtd within INI limits [0, 25.5]: [0.0]
 PASS knk_option = "Safe Mode" is a valid option in the INI
 PASS knk_pin_out = "Off" is a valid option in the INI
+PASS knock_thresholds within INI limits [0, 100]: [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]
 PASS matRetard within INI limits [0, 25.5]: [0.0, 1.0, 2.0, 3.0, 4.0, 6.0]
 PASS matTemps within INI limits [-40, 300]: [110.0, 130.0, 150.0, 170.0, 190.0, 210.0]
 PASS maxafr_en_load within INI limits [0, 500]: [70.0]
@@ -114,7 +112,7 @@ PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just ab
    step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.05 % of 103863 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
 PASS step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)
-   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 4954 s (2.94/min); steady-idle |TPSdot| 99.99 % 4.1 %/s, 2 of 220125 samples >= 10
+   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 244 in 6136 s (2.39/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 9 of 234850 samples >= 10
 PASS step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot
    step 52: 12-14 14:54 drive, roll-ons 3-10 %/s that lose AE: mixture/target with AE 0.934 (n=171), without 0.942 (n=54)
 PASS step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean
@@ -267,18 +265,24 @@ PASS step 55 result: on 4+ of 5 15l starts the sample after the catch was still 
 PASS step 56: AFR safety On, MAP above 70 kPa and 2500 rpm for 0.5 s, kill spark 0 s (catalyst), resume below TPS 20 % / MAP 95 / rpm 7500: {'maxafr_opt1_on': '"On"', 'maxafr_opt1_load': '"MAP"', 'maxafr_en_load': '70.0', 'maxafr_en_rpm': '2500.0', 'maxafr_en_time': '0.5', 'maxafr_spkcut_time': '0.00', 'maxafr_ret_tps': '20.0', 'maxafr_ret_map': '95.0', 'maxafr_ret_rpm': '7500.0'}
 PASS step 56: no other feature shares the shutdown (fuel pressure, EGT, oil pressure, water injection safeties all Off)
 PASS step 56: difference table unchanged; its lowest load row (85 kPa, used for all unboosted MAP) allows target + 1.0 AFR at every rpm; resume rpm above the rev limit
-   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on 0.07 s (2026-12-15_16.34.47.mlg); 11-29 12:11 lean-tune drive 5.20 s (2026-11-29_12.11.55.mlg)
+   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on 0.22 s (2026-12-16_15.26.32.mlg); 11-29 12:11 lean-tune drive 5.20 s (2026-11-29_12.11.55.mlg)
 PASS step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped
-PASS step 57: knock Safe Mode with max retard 0 (listen only), internal input, 1 sensor, debug off, window 700-7000 rpm up to 105 kPa: {'knk_option': '"Safe Mode"', 'knk_maxrtd': '0.0', 'knk_pin_out': '"Off"', 'knk_lorpm': '700.0', 'knk_hirpm': '7000.0', 'knk_option_an': '"Internal"', 'knock_conf_num': '"1"', 'knock_conf_debug': '"Off"', 'knk_maxmap': '105.0'}
-PASS step 57: max retard sits at the INI minimum (0.0 deg), so knock control cannot remove timing
+PASS step 57: knock Safe Mode, internal input, 1 sensor, debug off, up to 105 kPa: {'knk_option': '"Safe Mode"', 'knk_pin_out': '"Off"', 'knk_option_an': '"Internal"', 'knock_conf_num': '"1"', 'knock_conf_debug': '"Off"', 'knk_maxmap': '105.0'}
 PASS step 57: the tachometer keeps the Tach Out pin and the knock window output no longer points at it
 PASS step 57: every other knock setting is still AMP's/the source's: []
+PASS step 58: 17 cruise/idle-area cells set, each within the 8 % cap (-8 % .. +2.6 %): [47.6, 49.1, 55.4, 57.5, 63.3, 67.1, 69.2, 70.8, 66.2, 69.4, 66.1, 73.3, 71.7, 71.6, 80.4, 76.7, 84.0]
+   step 58: 12-16 cruise (n=7686), open-loop mixture/target median 0.876 (5-95 % 0.818-1.037) -> predicted 0.943 (0.870-1.051)
+PASS step 58 replay: 12-16 cruise moves from rich toward target and stays on the rich side (no lean overshoot)
+PASS step 59: max retard 10 deg, window 1500-6000 rpm (AMP's/the source's values)
+PASS step 59: threshold curve 26..73 % rising with rpm, inside the INI range 0-100: [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]
+   step 59: 12-16 drive (listen-only, sensor live: Knock in max 68.1): samples above the CLT-scaled curve in 1500-6000 rpm: 0; closest 92 % of the threshold
+PASS step 59 replay: the knock-free 12-16 drive (10 pulls, coasting, cruise, idle) never reaches the new thresholds, so no false retard
 PASS step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm = [62.7, 62.1, 63.9, 60.4, 67.6, 64.9, 72.1, 66.1]
 PASS step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa
 PASS step 45: 700 rpm column (step 35) untouched
 PASS step 46: use_prediction 1st Deriv Prediction -> No Prediction
-   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 26, 41, 41, 42, 42, 42, 43, 43, 43, 43, 44, 44, 45, 46, 47, 71, 77, 81, 82, 82, 85, 87, 88, 88, 88, 88, 88, 91, 91, 92, 93, 95, 95, 99, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20)]; idle median 0.0 %
-PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 42 of 45 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
+   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 26, 38, 40, 41, 41, 42, 42, 42, 43, 43, 43, 43, 44, 44, 45, 46, 47, 71, 77, 81, 82, 82, 85, 87, 88, 88, 88, 88, 88, 91, 91, 92, 93, 95, 95, 99, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20), (1.67, 26)]; idle median 0.0 %
+PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 43 of 47 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
 PASS step 47: idle cells 30/35 kPa x 900/1200 = [45.8, 46.4, 46.8, 47.8], 50 kPa x 1200 = 62.1
 PASS step 47: idle cells raised 2.5-3.5 %
 PASS step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa

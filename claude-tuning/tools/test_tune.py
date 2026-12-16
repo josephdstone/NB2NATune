@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_maxrtd', 'knk_pin_out', 'knk_lorpm', 'knk_hirpm'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -562,6 +562,9 @@ else:
     check(False, "the 12-02 11:25 drive log is present for the step 27 check")
 # step 28: idle-region VE (rows 45-80 kPa, 700-1200 rpm) from the 12-01 17:03 -> 12-02 16:34 logs, replayed
 vn39 = arr(cn, 'veTable1')
+for (_r, _c), _o in {(2, 2): 46.4, (3, 2): 47.8, (3, 4): 58.0, (3, 5): 59.9, (4, 4): 68.8, (4, 5): 72.9, (5, 4): 75.2, (5, 5): 77.0,
+                      (6, 4): 72.0, (6, 5): 75.4, (6, 6): 71.8, (7, 4): 79.7, (7, 5): 77.9, (7, 6): 77.8, (8, 5): 87.4, (8, 6): 83.4, (8, 7): 91.3}.items():
+    vn39[_r * 16 + _c] = _o   # step 58 peeled: older checks see the pre-step-58 cells (step 58 is checked on its own)
 for (_r, _c), _o in {(6, 1): 69.7, (6, 2): 62.1, (7, 1): 71.0, (7, 2): 67.1, (8, 1): 75.1, (8, 2): 72.1, (9, 1): 80.1, (9, 2): 73.4,
                       (2, 1): 44.5, (2, 2): 45.0, (3, 1): 45.4, (3, 2): 46.4}.items():
     vn39[_r * 16 + _c] = _o   # steps 45 and 47 peeled: the older VE checks see the pre-step-45 cells (step 45 is checked on its own below)
@@ -828,7 +831,7 @@ check(_crk == 400.0, "step 55 reverted: crankingRPM %.0f (15l had 490)" % _crk)
 import startreview as SR
 _t55 = []
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', 'composite', '*.csv'))):
-    if os.path.basename(_f) < '2026-12-14': continue   # coils fixed 12-13
+    if not '2026-12-14' <= os.path.basename(_f) < '2026-12-16': continue   # coils fixed 12-13; the step was decided on 12-14/12-15 logs
     for _cap in SR.segments(SR.tooth_rows(_f)):
         _ev = SR.events(_cap); _k = 1
         while _k < len(_ev) - 3:
@@ -899,19 +902,75 @@ _new56 = _afr56(sorted(p for p in glob.glob(os.path.join(_dl56, '2026-12-1[4-9]*
 _old56 = _afr56([os.path.join(_dl56, '2026-11-29_12.11.55.mlg')])
 print("   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on %.2f s (%s); 11-29 12:11 lean-tune drive %.2f s (%s)" % (_new56 + _old56))
 check(_new56[0] < 0.25 and _old56[0] >= 0.5, "step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped")
-# step 57: knock input listen-only
-_k57 = {k: cn[k][1].strip() for k in ('knk_option', 'knk_maxrtd', 'knk_pin_out', 'knk_lorpm', 'knk_hirpm', 'knk_option_an', 'knock_conf_num', 'knock_conf_debug', 'knk_maxmap')}
-check(_k57 == {'knk_option': '"Safe Mode"', 'knk_maxrtd': '0.0', 'knk_pin_out': '"Off"', 'knk_lorpm': '700.0', 'knk_hirpm': '7000.0', 'knk_option_an': '"Internal"',
+# step 57: knock input on (listen-only in 16b; step 59 sets max retard, window and thresholds)
+_k57 = {k: cn[k][1].strip() for k in ('knk_option', 'knk_pin_out', 'knk_option_an', 'knock_conf_num', 'knock_conf_debug', 'knk_maxmap')}
+check(_k57 == {'knk_option': '"Safe Mode"', 'knk_pin_out': '"Off"', 'knk_option_an': '"Internal"',
                'knock_conf_num': '"1"', 'knock_conf_debug': '"Off"', 'knk_maxmap': '105.0'} and co['knk_option'][1].strip() == '"Disabled"',
-      "step 57: knock Safe Mode with max retard 0 (listen only), internal input, 1 sensor, debug off, window 700-7000 rpm up to 105 kPa: %s" % _k57)
-_ri57 = re.search(r'^\s*knk_maxrtd\s*=.*$', ini_t, re.M).group(0).split(',')
-check(float(_ri57[6]) == 0.0 and float(cn['knk_maxrtd'][1]) == float(_ri57[6]), "step 57: max retard sits at the INI minimum (0.0 deg), so knock control cannot remove timing")
+      "step 57: knock Safe Mode, internal input, 1 sensor, debug off, up to 105 kPa: %s" % _k57)
 check(cn['tacho_opt3f'][1].strip() == '"Tach Out"' and cn['tacho_opt80'][1].strip() == '"On"' and cn['knk_pin_out'][1].strip() != cn['tacho_opt3f'][1].strip(),
       "step 57: the tachometer keeps the Tach Out pin and the knock window output no longer points at it")
-_kk57 = [k for k in cn if (k.startswith('knk_') or k.startswith('knock_')) and k not in ('knk_option', 'knk_maxrtd', 'knk_pin_out', 'knk_lorpm', 'knk_hirpm') and cn[k][1].split() != co[k][1].split()]
+_kk57 = [k for k in cn if (k.startswith('knk_') or k.startswith('knock_')) and k not in ('knk_option', 'knk_maxrtd', 'knk_pin_out', 'knk_lorpm', 'knk_hirpm', 'knock_thresholds') and cn[k][1].split() != co[k][1].split()]
 check(not _kk57, "step 57: every other knock setting is still AMP's/the source's: %s" % _kk57)
+# step 58: B11 cruise VE first pass (12-16 15:26 drive on 16b)
+_dl58 = os.path.join(os.path.dirname(INI), '..', 'DataLogs')
+_v58 = [float(v) for v in cn['veTable1'][1].split()]
+_exp58 = {(2, 2): (46.4, 47.6), (3, 2): (47.8, 49.1), (3, 4): (58.0, 55.4), (3, 5): (59.9, 57.5), (4, 4): (68.8, 63.3), (4, 5): (72.9, 67.1),
+          (5, 4): (75.2, 69.2), (5, 5): (77.0, 70.8), (6, 4): (72.0, 66.2), (6, 5): (75.4, 69.4), (6, 6): (71.8, 66.1), (7, 4): (79.7, 73.3),
+          (7, 5): (77.9, 71.7), (7, 6): (77.8, 71.6), (8, 5): (87.4, 80.4), (8, 6): (83.4, 76.7), (8, 7): (91.3, 84.0)}
+check(all(abs(_v58[r * 16 + c] - n) < 0.05 and 0.919 <= n / o <= 1.03 for (r, c), (o, n) in _exp58.items()),
+      "step 58: 17 cruise/idle-area cells set, each within the 8 %% cap (-8 %% .. +2.6 %%): %s" % [_v58[r * 16 + c] for (r, c) in sorted(_exp58)])
+_ax58m = [float(v) for v in cn['fmap_table1'][1].split()]; _ax58r = [float(v) for v in cn['frpm_table1'][1].split()]
+def _ve58(m, r):
+    def _ix(b, x):
+        if x <= b[0]: return 0, 0, 0.0
+        if x >= b[-1]: return len(b) - 1, len(b) - 1, 0.0
+        for i in range(len(b) - 1):
+            if b[i] <= x <= b[i + 1]: return i, i + 1, (x - b[i]) / (b[i + 1] - b[i])
+    a0, a1, fa = _ix(_ax58m, m); b0, b1, fb = _ix(_ax58r, r)
+    g = lambda a, b: _v58[a * 16 + b]
+    return (g(a0, b0) * (1 - fb) + g(a0, b1) * fb) * (1 - fa) + (g(a1, b0) * (1 - fb) + g(a1, b1) * fb) * fa
+_p58 = os.path.join(_dl58, '2026-12-16_15.26.32.mlg')
+if os.path.exists(_p58):
+    _L = mlglib.load(_p58); _c = lambda k: mlglib.col(_L, k)
+    _t, _r, _m, _tp, _vs, _af, _tg, _eg, _ve1, _cl, _td = (_c(k) for k in ('Time', 'RPM', 'MAP', 'TPS', 'VSS1', 'AFR', 'AFR 1 Target', 'EGO cor1', 'VE1', 'CLT', 'TPSdot'))
+    _b, _a = [], []
+    for _i in range(len(_t) - 3):
+        if _vs[_i] > 20 and 2 < _tp[_i] < 40 and _m[_i] < 75 and _cl[_i] > 160 and abs(_td[_i]) < 5 and 7.5 < _af[_i + 3] < 19 and _ve1[_i] > 10:
+            _lam = _af[_i + 3] / _tg[_i] * _eg[_i] / 100.0          # mixture / target with the closed loop divided out
+            _b.append(_lam); _a.append(_lam * _ve1[_i] / _ve58(_m[_i], _r[_i]))
+    _q = lambda x, p: sorted(x)[int(p * (len(x) - 1))]
+    print("   step 58: 12-16 cruise (n=%d), open-loop mixture/target median %.3f (5-95 %% %.3f-%.3f) -> predicted %.3f (%.3f-%.3f)" % (len(_b), S.median(_b), _q(_b, .05), _q(_b, .95), S.median(_a), _q(_a, .05), _q(_a, .95)))
+    check(len(_b) > 3000 and S.median(_b) < 0.90 and 0.92 <= S.median(_a) <= 1.00 and _q(_a, .95) < 1.06,
+          "step 58 replay: 12-16 cruise moves from rich toward target and stays on the rich side (no lean overshoot)")
+else:
+    check(False, "step 58 replay: evidence log 2026-12-16_15.26.32.mlg missing")
+# step 59: knock retard on, thresholds from the 12-16 listen-only drive, window back to AMP's
+check(cn['knk_maxrtd'][1].strip() == '10.0' and cn['knk_lorpm'][1].strip() == '1500.0' and cn['knk_hirpm'][1].strip() == '6000.0'
+      and all(cn[k][1].strip() == co[k][1].strip() for k in ('knk_maxrtd', 'knk_lorpm', 'knk_hirpm')),
+      "step 59: max retard 10 deg, window 1500-6000 rpm (AMP's/the source's values)")
+_th59 = [float(v) for v in cn['knock_thresholds'][1].split()]; _kr59 = [float(v) for v in cn['knock_rpms'][1].split()]
+check(_th59 == [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0] and all(0 <= x <= 100 for x in _th59) and _th59 == sorted(_th59)
+      and _kr59 == [500.0, 1000.0, 1500.0, 2000.0, 2500.0, 3000.0, 4000.0, 5000.0, 6000.0, 7000.0], "step 59: threshold curve 26..73 %% rising with rpm, inside the INI range 0-100: %s" % _th59)
+if os.path.exists(_p58):
+    _L = mlglib.load(_p58); _c = lambda k: mlglib.col(_L, k)
+    _r, _cl, _kn = _c('RPM'), _c('CLT'), _c('Knock in'); _kc = [_c('Knock cyl# %d' % i) for i in (1, 2, 3, 4)]
+    _cb = [float(v) for v in cn['knock_clts'][1].split()]; _up = [float(v) for v in cn['knock_upscale'][1].split()]
+    def _lin(x, xs, ys):
+        if x <= xs[0]: return ys[0]
+        if x >= xs[-1]: return ys[-1]
+        for a, b, ya, yb in zip(xs, xs[1:], ys, ys[1:]):
+            if a <= x <= b: return ya + (yb - ya) * (x - a) / (b - a)
+    _over, _worst = 0, 0.0
+    for _i in range(len(_r)):
+        if 1500 <= _r[_i] <= 6000:
+            _T = _lin(_r[_i], _kr59, _th59) * _lin(_cl[_i], _cb, _up) / 100.0
+            _lv = max([_kn[_i]] + [k[_i] for k in _kc]); _worst = max(_worst, _lv / _T)
+            if _lv > _T: _over += 1
+    print("   step 59: 12-16 drive (listen-only, sensor live: Knock in max %.1f): samples above the CLT-scaled curve in 1500-6000 rpm: %d; closest %.0f %% of the threshold" % (max(_kn), _over, 100 * _worst))
+    check(max(_kn) > 20 and _over == 0 and _worst < 0.95, "step 59 replay: the knock-free 12-16 drive (10 pulls, coasting, cruise, idle) never reaches the new thresholds, so no false retard")
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
+for (_r, _c), (_o, _n) in _exp58.items(): _v45[_r * 16 + _c] = _o   # step 58 peeled (it moved 30/35 kPa x 1200)
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}
 check(all(abs(_v45[r * 16 + c] - v) < 0.05 for (r, c), v in _exp45.items()), "step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm = %s" % [_v45[r * 16 + c] for (r, c) in sorted(_exp45)])
 _mp45 = [float(v) for v in cn['fmap_table1'][1].split()]
