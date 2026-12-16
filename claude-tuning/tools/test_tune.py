@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_maxrtd', 'knk_pin_out', 'knk_lorpm', 'knk_hirpm'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -61,6 +61,12 @@ for k in expected:
         line = [l for l in re.findall(r'^\s*matTemps\s*=\s*(.*)$', ini, re.M) if '\xb0F' in l or '\xc2\xb0F' in l or '\ufffdF' in l][0]
     if body.strip().startswith('"'):
         opt = body.strip()
+        _seen = set()
+        while '$' in line:   # expand #define macros such as $PIN_DIGOUT_OFF (all definitions, for a membership test)
+            _m = re.search(r'\$(\w+)', line)
+            if not _m or _m.group(1) in _seen: break
+            _seen.add(_m.group(1))
+            line = line.replace(_m.group(0), ', '.join(re.findall(r'^\s*#define\s+%s\s*=\s*(.*)$' % _m.group(1), ini, re.M)))
         check(opt in line, "%s = %s is a valid option in the INI" % (k, opt))
     else:
         nums = [float(x) for x in body.split()]
@@ -893,6 +899,17 @@ _new56 = _afr56(sorted(p for p in glob.glob(os.path.join(_dl56, '2026-12-1[4-9]*
 _old56 = _afr56([os.path.join(_dl56, '2026-11-29_12.11.55.mlg')])
 print("   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on %.2f s (%s); 11-29 12:11 lean-tune drive %.2f s (%s)" % (_new56 + _old56))
 check(_new56[0] < 0.25 and _old56[0] >= 0.5, "step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped")
+# step 57: knock input listen-only
+_k57 = {k: cn[k][1].strip() for k in ('knk_option', 'knk_maxrtd', 'knk_pin_out', 'knk_lorpm', 'knk_hirpm', 'knk_option_an', 'knock_conf_num', 'knock_conf_debug', 'knk_maxmap')}
+check(_k57 == {'knk_option': '"Safe Mode"', 'knk_maxrtd': '0.0', 'knk_pin_out': '"Off"', 'knk_lorpm': '700.0', 'knk_hirpm': '7000.0', 'knk_option_an': '"Internal"',
+               'knock_conf_num': '"1"', 'knock_conf_debug': '"Off"', 'knk_maxmap': '105.0'} and co['knk_option'][1].strip() == '"Disabled"',
+      "step 57: knock Safe Mode with max retard 0 (listen only), internal input, 1 sensor, debug off, window 700-7000 rpm up to 105 kPa: %s" % _k57)
+_ri57 = re.search(r'^\s*knk_maxrtd\s*=.*$', ini_t, re.M).group(0).split(',')
+check(float(_ri57[6]) == 0.0 and float(cn['knk_maxrtd'][1]) == float(_ri57[6]), "step 57: max retard sits at the INI minimum (0.0 deg), so knock control cannot remove timing")
+check(cn['tacho_opt3f'][1].strip() == '"Tach Out"' and cn['tacho_opt80'][1].strip() == '"On"' and cn['knk_pin_out'][1].strip() != cn['tacho_opt3f'][1].strip(),
+      "step 57: the tachometer keeps the Tach Out pin and the knock window output no longer points at it")
+_kk57 = [k for k in cn if (k.startswith('knk_') or k.startswith('knock_')) and k not in ('knk_option', 'knk_maxrtd', 'knk_pin_out', 'knk_lorpm', 'knk_hirpm') and cn[k][1].split() != co[k][1].split()]
+check(not _kk57, "step 57: every other knock setting is still AMP's/the source's: %s" % _kk57)
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}

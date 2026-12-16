@@ -805,6 +805,23 @@ for _n, _old, _new in (('maxafr_en_load', '100.0', '70.0'), ('maxafr_spkcut_time
     set_scalar(_n, _new)
 set_scalar('maxafr_opt1_on', '"On"')
 
+# 57. Knock input LISTEN-ONLY (B4). The owner 12-16: "Build 16b" after the knock research. Whether the MM0105 reads the factory knock
+#     sensor is not documented (AMP/DIYAutoTune MM0105 pages show only the rear connector: pin B Knock Sensor 2; the sister MM9900 page
+#     lists the factory knock sensor at 3F) and the logs cannot show it: 'Knock in' reads 0 on every log while knk_option is Disabled.
+#     So: knock control "Safe Mode" with maximum retard 0.0 deg (INI minimum 0.0): the ECU measures and logs the knock level but can never
+#     take timing out. Input stays "Internal" (Knock In 1, one sensor, AMP's bandpass 7.27 kHz, integrator 150 us, per-cylinder
+#     monitoring, DEBUG off). Detection window widened for the baseline only: 1500-6000 -> 700-7000 rpm (idle to the limiter; with 0
+#     retard a false reading costs nothing). Window output pin "Tach Out" -> "Off": AMP left it on the pin the tachometer uses
+#     (tacho_opt3f "Tach Out"); the manual says the window output is only for analogue mode, but Off removes any chance of it driving
+#     the tach (needs a power cycle). Read on the next drive: a noise floor in 'Knock in' that rises with rpm = sensor wired; flat 0 =
+#     not wired (or the level does not log with 0 retard, unverified). The same log gives the knock-free baseline for knock_thresholds.
+#     Not protection: the ear stays the only knock check until thresholds are set and max retard is raised. Revert: Disabled, 10.0,
+#     "Tach Out", 1500, 6000.
+for _n, _old, _new in (('knk_option', '"Disabled"', '"Safe Mode"'), ('knk_maxrtd', '10.0', '0.0'), ('knk_pin_out', '"Tach Out"', '"Off"'),
+                       ('knk_lorpm', '1500.0', '700.0'), ('knk_hirpm', '6000.0', '7000.0')):
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>([^<]*)<' % _n, t).group(1) == _old, _n
+    set_scalar(_n, _new)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
