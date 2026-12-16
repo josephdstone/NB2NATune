@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -863,6 +863,36 @@ check(len(_k55) == 3 and len(_l55) == 5 and max(a for a, b, c, d in _l55) < min(
       "step 55 reverted: on 15l every hot start was slower at +0.5 s than any on 15k, and 3+ of 5 dipped 40+ rpm at 0.15-0.5 s (none on 15k)")
 check(sum(1 for a, b, c, d in _l55 if d and c <= 20) >= 4,
       "step 55 result: on 4+ of 5 15l starts the sample after the catch was still on cranking spark and dwell and still gained 20 rpm or less, so leaving cranking is not the cause")
+# step 56: AFR safety (lean protection) on at full throttle
+_v56 = {k: cn[k][1].strip() for k in ('maxafr_opt1_on', 'maxafr_opt1_load', 'maxafr_en_load', 'maxafr_en_rpm', 'maxafr_en_time', 'maxafr_spkcut_time', 'maxafr_ret_tps', 'maxafr_ret_map', 'maxafr_ret_rpm')}
+check(_v56 == {'maxafr_opt1_on': '"On"', 'maxafr_opt1_load': '"MAP"', 'maxafr_en_load': '70.0', 'maxafr_en_rpm': '2500.0', 'maxafr_en_time': '0.5', 'maxafr_spkcut_time': '0.00',
+               'maxafr_ret_tps': '20.0', 'maxafr_ret_map': '95.0', 'maxafr_ret_rpm': '7500.0'} and co['maxafr_opt1_on'][1].strip() == '"Off"',
+      "step 56: AFR safety On, MAP above 70 kPa and 2500 rpm for 0.5 s, kill spark 0 s (catalyst), resume below TPS 20 %% / MAP 95 / rpm 7500: %s" % _v56)
+check(all(cn[k][1].strip() == '"Off"' for k in ('fp_opt_safety', 'egt_conf_action', 'oilpress_in_safety', 'water_pins_in_shut')),
+      "step 56: no other feature shares the shutdown (fuel pressure, EGT, oil pressure, water injection safeties all Off)")
+_d56 = [float(x) for x in cn['maxafr1_diff'][1].split()]; _l56 = [float(x) for x in cn['maxafr1_load'][1].split()]
+check(cn['maxafr1_diff'][1].split() == co['maxafr1_diff'][1].split() and _l56[0] == 85.0 and _d56[:6] == [1.0] * 6 and max(float(x) for x in cn['RevLimRpm1'][1].split()) < 7500,
+      "step 56: difference table unchanged; its lowest load row (85 kPa, used for all unboosted MAP) allows target + 1.0 AFR at every rpm; resume rpm above the rev limit")
+def _afr56(paths):
+    """Longest run (s) above 70 kPa and 2500 rpm with wideband leaner than target + 1.0 AFR (the ECU compares live, no lag)."""
+    _best = (0.0, '')
+    for _p in paths:
+        _L = mlglib.load(_p); _n = _L['names']
+        if 'AFR 1 Target' not in _n: continue
+        _mn = next(n for n in _n if n.upper().startswith('MAP'))
+        _T, _R, _M, _A, _G = (mlglib.col(_L, k) for k in ('Time', 'RPM', _mn, 'AFR', 'AFR 1 Target'))
+        _s = None
+        for _i in range(len(_T)):
+            if _M[_i] >= 70 and _R[_i] >= 2500 and _A[_i] > _G[_i] + 1.0 and abs(_A[_i] - 7.4) > 0.06:
+                _s = _T[_i] if _s is None else _s
+                if _T[_i] - _s > _best[0]: _best = (_T[_i] - _s, os.path.basename(_p))
+            else: _s = None
+    return _best
+_dl56 = os.path.join(os.path.dirname(INI), '..', 'DataLogs')
+_new56 = _afr56(sorted(p for p in glob.glob(os.path.join(_dl56, '2026-12-1[4-9]*.mlg'))))
+_old56 = _afr56([os.path.join(_dl56, '2026-11-29_12.11.55.mlg')])
+print("   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on %.2f s (%s); 11-29 12:11 lean-tune drive %.2f s (%s)" % (_new56 + _old56))
+check(_new56[0] < 0.25 and _old56[0] >= 0.5, "step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped")
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}

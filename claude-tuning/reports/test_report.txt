@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-15k_steps14-41+44-49+51-54.msq
+PASS XML parses: NB2_tune_2026-12-16a_steps14-41+44-49+51-54+56.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'matRetard', 'matTemps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
@@ -28,6 +28,10 @@ PASS crankingRPM within INI limits [200, 3000]: [400.0]
 PASS engine_state_flags_use_vss = "Use VSS" is a valid option in the INI
 PASS matRetard within INI limits [0, 25.5]: [0.0, 1.0, 2.0, 3.0, 4.0, 6.0]
 PASS matTemps within INI limits [-40, 300]: [110.0, 130.0, 150.0, 170.0, 190.0, 210.0]
+PASS maxafr_en_load within INI limits [0, 500]: [70.0]
+PASS maxafr_opt1_on = "On" is a valid option in the INI
+PASS maxafr_ret_rpm within INI limits [0, 20000]: [7500.0]
+PASS maxafr_spkcut_time within INI limits [0, 5]: [0.0]
 PASS pwmidle_cl_opts_initval_clt = "Use CLT" is a valid option in the INI
 PASS pwmidle_crank_dutyorsteps_duty within INI limits [0, 100]: [62.72, 54.88, 38.808, 32.928]
 PASS pwmidle_crank_dutyorsteps_steps within INI limits [0, 512]: [160.0, 140.0, 99.0, 84.0]
@@ -255,6 +259,11 @@ PASS step 55: evidence: on 15k the ECU reads under 490 rpm one sample after the 
    step 55 result, hot starts (rpm at +0.5 s, dip at 0.15-0.5 s, gain of the sample after the catch, still cranking): 15k [(1133, -92, 0, False), (1160, -58, 6, False), (1116, -30, 13, False)] | 15l [(999, -58, 7, True), (798, 61, 16, True), (785, 50, 16, True), (748, 69, 14, True), (987, 27, 142, False)]
 PASS step 55 reverted: on 15l every hot start was slower at +0.5 s than any on 15k, and 3+ of 5 dipped 40+ rpm at 0.15-0.5 s (none on 15k)
 PASS step 55 result: on 4+ of 5 15l starts the sample after the catch was still on cranking spark and dwell and still gained 20 rpm or less, so leaving cranking is not the cause
+PASS step 56: AFR safety On, MAP above 70 kPa and 2500 rpm for 0.5 s, kill spark 0 s (catalyst), resume below TPS 20 % / MAP 95 / rpm 7500: {'maxafr_opt1_on': '"On"', 'maxafr_opt1_load': '"MAP"', 'maxafr_en_load': '70.0', 'maxafr_en_rpm': '2500.0', 'maxafr_en_time': '0.5', 'maxafr_spkcut_time': '0.00', 'maxafr_ret_tps': '20.0', 'maxafr_ret_map': '95.0', 'maxafr_ret_rpm': '7500.0'}
+PASS step 56: no other feature shares the shutdown (fuel pressure, EGT, oil pressure, water injection safeties all Off)
+PASS step 56: difference table unchanged; its lowest load row (85 kPa, used for all unboosted MAP) allows target + 1.0 AFR at every rpm; resume rpm above the rev limit
+   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on 0.07 s (2026-12-15_16.34.47.mlg); 11-29 12:11 lean-tune drive 5.20 s (2026-11-29_12.11.55.mlg)
+PASS step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped
 PASS step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm = [62.7, 62.1, 63.9, 60.4, 67.6, 64.9, 72.1, 66.1]
 PASS step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa
 PASS step 45: 700 rpm column (step 35) untouched

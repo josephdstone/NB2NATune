@@ -786,6 +786,25 @@ set_array('aseCntTable', _ac[:6] + [412.0, 412.0, 412.0, 375.0])
 #     The tune stays at 400 (= tune 15k); nothing is set here.
 assert float(re.search(r'<constant[^>]*\bname="crankingRPM"[^>]*>([^<]*)<', t).group(1)) == 400.0   # step 36's value, kept
 
+# 56. AFR safety (lean protection) on for loaded running at this altitude. The owner 12-16: "I want this car 100% drivable after one
+#     drive tomorrow. redline pulls and everything". Knock is not monitored (B4), so a lean failure at full throttle (pump, filter,
+#     wiring) would go unseen. MS3 Setting Up 1.5, 4.9: compares the wideband with the AFR target table plus the difference table; after
+#     the wait time it cuts spark for "Kill spark for", then fuel too; "Normal engine operation will resume only when your Throttle, MAP
+#     and RPM are less than the limits you set"; "On vehicles fitted with a catalyst, 0.0 should normally be specified" (the car has its cat).
+#     Values: On; enable above 70 kPa (was 100: never reached here, full throttle is 79-81 kPa at baro 80-82) and 2500 rpm (kept); wait 0.5 s
+#     (kept); kill spark 0.5 -> 0.0 s (cat); resume below TPS 20 % (kept), MAP 95 kPa (kept, always true unboosted) and rpm 2000 -> 7500
+#     (above the 7000 limiter), so the engine comes back as soon as the throttle is lifted instead of coasting with no fuel down to 2000 rpm
+#     in traffic. Difference table unchanged: its lowest load row (85 kPa) applies to every unboosted MAP and holds 1.0 AFR at every rpm,
+#     so it trips at target + 1.0 (12.8 -> 13.8 at full throttle) held 0.5 s. Replay (logs 12-14 on, 380 s above 70 kPa and 2500 rpm,
+#     incl. the 12-14 14:54 pulls to 7035 rpm): longest run past target + 1.0 is 0.07 s (a neutral free-rev snap on 12-15 16:34), so no false
+#     trip; the 11-29 12:11 log (lean tune, 15.8 vs 13.1 at 75 kPa) would have tripped. Does not touch starting, idle or cruise below
+#     70 kPa. It does not protect against knock. Revert: Off and the old values.
+assert re.search(r'name="maxafr_opt1_on">"Off"<', t)
+for _n, _old, _new in (('maxafr_en_load', '100.0', '70.0'), ('maxafr_spkcut_time', '0.5', '0.00'), ('maxafr_ret_rpm', '2000.0', '7500.0')):
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>([^<]*)<' % _n, t).group(1) == _old, _n
+    set_scalar(_n, _new)
+set_scalar('maxafr_opt1_on', '"On"')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
