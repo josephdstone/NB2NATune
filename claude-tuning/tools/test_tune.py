@@ -817,8 +817,8 @@ if len(_b54) >= 12 and _end54:
           "step 54: predicted hot-start mixture 2-12 s within 4 %% of target (was up to %.0f %% lean); first 2 s changes under 2 %%" % (100 * max(_mo[k] - 1 for k in range(2, 12))))
 else:
     check(False, "the 12-15 12:27/12:53/13:11 logs are present for the step 54 check")
-# step 55: crankingRPM 400 -> 490 (EXPERIMENT): the catch and the first firing after it stay on cranking spark and dwell
-check(_crk == 490.0, "step 55: crankingRPM 400 -> %.0f" % _crk)
+# step 55: crankingRPM 400 -> 490 (EXPERIMENT), REVERTED after the 12-15 17:01 log on 15l
+check(_crk == 400.0, "step 55 reverted: crankingRPM %.0f (15l had 490)" % _crk)
 import startreview as SR
 _t55 = []
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', 'composite', '*.csv'))):
@@ -835,8 +835,6 @@ print("   step 55: %d tooth-logged starts since 12-14; rpm at catch/event 1/even
 print("   step 55: rpm gain catch/event 1/event 2: %s" % [tuple(round(x) for x in d) for d in _d55])
 check(len(_t55) >= 12 and all(d[1] <= 20 and d[0] >= 150 and d[2] >= 80 for d in _d55),
       "step 55: evidence: event 1 after the catch gains 20 rpm or less on every tooth-logged start since 12-14, the catch 150+ and event 2 80+")
-check(all(_r[1] < 470 and _r[2] < 470 and _r[3] > 510 for _n, _r in _t55),
-      "step 55: 490 is 20+ rpm clear of both: catch and event 1 under 470 rpm (stay on cranking), event 2 over 510 (leaves cranking)")
 _L = mlglib.load(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-15_16.34.47.mlg'))
 _T, _R, _E = [mlglib.col(_L, k) for k in ('Time', 'RPM', 'Timing err')]
 _s55 = []; _i = 1
@@ -847,12 +845,24 @@ while _i < len(_T) - 8:
 print("   step 55: 15k starts (ECU rpm at the sample after the catch, Timing err at the catch / next / max of the next 5): %s" % [(round(a), round(b), round(c), round(d)) for a, b, c, d in _s55])
 check(len(_s55) == 6 and all(a < 490 for a, b, c, d in _s55) and sum(1 for a, b, c, d in _s55 if c <= -19) >= 5 and all(abs(b) <= 7 and d <= 11 for a, b, c, d in _s55),
       "step 55: evidence: on 15k the ECU reads under 490 rpm one sample after the catch and logs Timing err -19 % or worse there on 5+ of 6 starts (7 % or less at the catch, 11 % or less after)")
-_low = 0
-for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-1[45]_*.mlg'))):
-    _L = mlglib.load(_p); _T, _R = mlglib.col(_L, 'Time'), mlglib.col(_L, 'RPM')
-    for k in range(len(_T)):
-        if 300 < _R[k] < 490 and not any(_R[j] < 300 for j in range(max(0, k - 300), min(len(_T), k + 300)) if abs(_T[j] - _T[k]) <= 1.5): _low += 1
-check(_low == 0, "step 55: no running sample at 300-490 rpm away from a crank or a shutdown in the 12-14/12-15 logs (%d), so running is never thrown back to cranking" % _low)
+def _hot55(_nm):
+    _L = mlglib.load(os.path.join(os.path.dirname(INI), '..', 'DataLogs', _nm)); _T, _R, _C, _G = [mlglib.col(_L, k) for k in ('Time', 'RPM', 'CLT', 'Engine')]
+    _o = []; _i = 1
+    while _i < len(_T) - 8:
+        if _R[_i] >= 400 and _R[_i-1] < 400 and any(0 < _R[k] < 300 for k in range(max(0, _i - 40), _i)):
+            if _C[_i] >= 140:
+                _w = [(_T[k] - _T[_i], _R[k]) for k in range(_i, len(_T)) if _T[k] - _T[_i] <= 0.6]
+                _dp = max([_w[a][1] - min(r for t, r in _w[a+1:]) for a in range(len(_w) - 1) if 0.15 <= _w[a][0] <= 0.5] or [0])
+                _o.append((next(_R[k] for k in range(_i, len(_T)) if _T[k] - _T[_i] >= 0.5), _dp, _R[_i+1] - _R[_i], int(_G[_i+1]) & 6 == 2))
+            _i += 50
+        else: _i += 1
+    return _o
+_k55, _l55 = _hot55('2026-12-15_16.34.47.mlg'), _hot55('2026-12-15_17.01.14.mlg')
+print("   step 55 result, hot starts (rpm at +0.5 s, dip at 0.15-0.5 s, gain of the sample after the catch, still cranking): 15k %s | 15l %s" % ([(round(a), round(b), round(c), d) for a, b, c, d in _k55], [(round(a), round(b), round(c), d) for a, b, c, d in _l55]))
+check(len(_k55) == 3 and len(_l55) == 5 and max(a for a, b, c, d in _l55) < min(a for a, b, c, d in _k55) and sum(1 for a, b, c, d in _l55 if b >= 40) >= 3 and all(b < 20 for a, b, c, d in _k55),
+      "step 55 reverted: on 15l every hot start was slower at +0.5 s than any on 15k, and 3+ of 5 dipped 40+ rpm at 0.15-0.5 s (none on 15k)")
+check(sum(1 for a, b, c, d in _l55 if d and c <= 20) >= 4,
+      "step 55 result: on 4+ of 5 15l starts the sample after the catch was still on cranking spark and dwell and still gained 20 rpm or less, so leaving cranking is not the cause")
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 _exp45 = {(6, 1): 62.7, (6, 2): 62.1, (7, 1): 63.9, (7, 2): 60.4, (8, 1): 67.6, (8, 2): 64.9, (9, 1): 72.1, (9, 2): 66.1}

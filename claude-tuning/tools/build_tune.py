@@ -780,8 +780,11 @@ set_array('aseCntTable', _ac[:6] + [412.0, 412.0, 412.0, 375.0])
 #     400-463 rpm in the tooth logs (ECU log 401-466), event 2 at 526-594 (ECU log 517-640), so the ECU leaves cranking one event later,
 #     when the rpm rise per event is smaller. Cost: one more event on cranking fuel (batch, 2 pulses a cycle) - richer early mixture,
 #     most on warm/cold starts. Mechanism not proven: the tooth log decides (event 1 should gain 50+ rpm). Revert: 400.
-assert float(re.search(r'<constant[^>]*\bname="crankingRPM"[^>]*>([^<]*)<', t).group(1)) == 400.0   # step 36's value
-set_scalar('crankingRPM', '490.0')
+#     REVERTED (12-15 17:01 log on 15l, 5 hot starts 146-178 F, no tooth log): worse. rpm 0.5 s after the fire 748-999 (15k 1116-1160),
+#     dips of 50-69 rpm at 0.15-0.5 s on 3 of 5 (none on 15k), richest AFR 9.2-9.8 (15k 9.4-9.9): the extra cranking fuel. And the sample
+#     after the catch, still on cranking spark and dwell on 4 of 5, gained only +7..+16 rpm (15k 0..+13): leaving cranking is not the cause.
+#     The tune stays at 400 (= tune 15k); nothing is set here.
+assert float(re.search(r'<constant[^>]*\bname="crankingRPM"[^>]*>([^<]*)<', t).group(1)) == 400.0   # step 36's value, kept
 
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
