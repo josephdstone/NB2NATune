@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -968,6 +968,36 @@ if os.path.exists(_p58):
             if _lv > _T: _over += 1
     print("   step 59: 12-16 drive (listen-only, sensor live: Knock in max %.1f): samples above the CLT-scaled curve in 1500-6000 rpm: %d; closest %.0f %% of the threshold" % (max(_kn), _over, 100 * _worst))
     check(max(_kn) > 20 and _over == 0 and _worst < 0.95, "step 59 replay: the knock-free 12-16 drive (10 pulls, coasting, cruise, idle) never reaches the new thresholds, so no false retard")
+# step 60: VVT start delay 10 -> 25.5 s (INI max); the delay counts from power-up (SecL)
+check(cn['vvt_startdelay'][1].strip() == '25.5' and co['vvt_startdelay'][1].strip() == '10.0', "step 60: vvt_startdelay 10.0 -> 25.5 s (the INI maximum)")
+_s60 = []
+for _n in ('2026-12-14_11.25.13', '2026-12-14_20.57.06', '2026-12-14_21.43.17', '2026-12-15_16.34.47', '2026-12-17_15.14.13'):
+    _p = os.path.join(os.path.dirname(INI), '..', 'DataLogs', _n + '.mlg')
+    if not os.path.exists(_p): continue
+    _L = mlglib.load(_p); _c = lambda k: mlglib.col(_L, k)
+    _t, _r, _sl, _va, _vd = _c('Time'), _c('RPM'), _c('SecL'), _c('VVT angle 1'), _c('VVT duty 1')
+    _i = 1
+    while _i < len(_t):
+        if _r[_i] >= 400 and _r[_i - 1] < 300 and max(_r[max(0, _i - 15):_i]) > 100:
+            _w = [k for k in range(_i, len(_t)) if _t[k] < _t[_i] + 6]
+            # the reading starts at the 264.6 register and halves each cam event; a swing is the cam rising again after that decay:
+            # peak reading after the first sample that is higher than the one before (none = it only fell: no swing)
+            _z = next((k for k in _w[1:] if _va[k] < 100 and _va[k] > _va[k - 1] + 0.5), None)
+            _set = max(_va[k] for k in _w if k >= _z) if _z is not None else min(_va[k] for k in _w)
+            _on = any(_vd[k] > 0 for k in _w if _t[k] < _t[_i] + 0.5)
+            _k = next((k for k in range(_i, len(_t)) if _vd[k] > 0), None)
+            _sw = (_sl[_k], max(_va[m] for m in range(_k, len(_t)) if _t[m] < _t[_k] + 3), max(_vd[m] for m in range(_k, len(_t)) if _t[m] < _t[_k] + 3)) if (_k is not None and not _on) else None
+            _s60.append((_n, _sl[_i], _on, _set, _sw)); _i += 20
+        _i += 1
+_off = [s for s in _s60 if not s[2]]; _onl = [s for s in _s60 if s[2]]
+print("   step 60: %d starts; controller off at the fire: %d (SecL %s, settled cam max %s, switch-on at SecL %s with cam max %s / duty max %s)" % (len(_s60), len(_off),
+      [round(s[1]) for s in _off], [round(s[3], 1) for s in _off], [round(s[4][0]) for s in _off if s[4]], [round(s[4][1], 1) for s in _off if s[4]], [round(s[4][2]) for s in _off if s[4]]))
+print("   step 60: controller on at the fire: %d (SecL %d-%d), settled cam max %.1f-%.1f; with 25.5 s, %d of them would have had it off" % (len(_onl), min(s[1] for s in _onl), max(s[1] for s in _onl),
+      min(s[3] for s in _onl), max(s[3] for s in _onl), sum(1 for s in _onl if s[1] < 25.5)))
+check(len(_off) >= 4 and all(s[1] < 10 and s[3] < 10 and s[4] and 9 <= s[4][0] <= 11 and s[4][1] < 10 and s[4][2] < 50 for s in _off),
+      "step 60 evidence: starts cranked within 10 s of key-on had no cam swing, and the controller switched on at SecL 9-11 (from power-up) without a kick")
+check(len(_onl) >= 10 and all(s[1] >= 9.5 for s in _onl) and sum(1 for s in _onl if s[3] > 20) >= 0.6 * len(_onl),
+      "step 60 evidence: starts cranked after the delay had the controller on at the fire, and most swung past 20 deg")
 # step 45: VE 900/1200 rpm x 50-80 kPa (start window), 10 % cap
 _v45 = [float(v) for v in cn['veTable1'][1].split()]
 for (_r, _c), (_o, _n) in _exp58.items(): _v45[_r * 16 + _c] = _o   # step 58 peeled (it moved 30/35 kPa x 1200)

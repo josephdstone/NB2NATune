@@ -866,6 +866,25 @@ assert get_array('knock_rpms') == [500.0, 1000.0, 1500.0, 2000.0, 2500.0, 3000.0
 assert get_array('knock_thresholds') == [50.0] * 10
 set_array('knock_thresholds', [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0])
 
+# 60. B15 (P1) cam swing after the start: `vvt_startdelay` 10.0 -> 25.5 s (the INI maximum). The owner 12-17: "Fix cam swing", and no more
+#     test runs, so this step rests on the logs already taken. The delay counts from ECU power-up (SecL), not from the start: on every
+#     logged start cranked less than 10 s after key-on the controller switched on at SecL 9-10 (12-14 11:25 x2, 20:57, 21:43 262 s;
+#     12-15 16:34 56 s). Those 5 starts had no swing (the cam reading only decays to -3 deg and never rises again), and when the
+#     controller came on 2-7 s after the fire it held the cam at -2.7..+0.6 deg with duty 33-44 %. All 13 starts in the same 5 logs
+#     cranked after the delay had run out (SecL 18-32) had the controller on at the fire and swung to 30.6-42.5 deg (12-17 47 F: 37 deg
+#     at +3.0 s, rpm 1906 -> 1657), whatever the target (step 51 holds it at 0 and the swing stayed). 9 of those 13 were cranked
+#     within 25.5 s of key-on. Mechanism in the logs: the cam reading starts
+#     at its 264.6 rest register and halves each cam event (131 -> 64 -> 31 -> 5) before it is real; the controller reads that as the cam
+#     racing toward its target and drives 70-94 % duty (cold: -3.3 deg below the 0 target winds it to 80-83 %), then the cam overshoots
+#     when oil pressure arrives. 25.5 s means any start cranked within about 24 s of key-on runs its first 20+ s with the cam parked, as
+#     those 5 clean starts did. Cost: until 25.5 s after key-on the cam stays at 0, so driving off inside that time gives up some
+#     part-throttle cam (target 15-27 deg above 2000 rpm) for those seconds; the engine is in warm-up then anyway. Starts cranked more
+#     than 25.5 s after key-on (the old 30 s wideband wait) still swing; firmware 1.6.1 has no other start hold for the cam (INI: only
+#     vvt_startdelay, vvt_minclt, vvt_slew, PID). Not changed: PID gains (they track within 1 deg while driving), vvt_minclt (would not
+#     cover hot restarts), error checking (vvt_opt5_err, undocumented here; the msextra manual was not reachable). Revert: 10.0.
+assert re.search(r'<constant[^>]*\bname="vvt_startdelay"[^>]*>([^<]*)<', t).group(1) == '10.0'
+set_scalar('vvt_startdelay', '25.5')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
