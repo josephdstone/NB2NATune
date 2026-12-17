@@ -72,6 +72,7 @@ The car should start, idle and drive like OEM, then make as much power as is saf
 - `SecL` is the ECU's seconds since power-up. Use it to tell how long the ECU had been on when an event happened.
 - Post-start enrichment (ASE) shows up in "Fuel: Warmup cor" as warm-up % plus ASE %.
 - The wideband lags about 3 log samples (about 0.2 s). The analysis tools shift AFR by 3 samples.
+- **The ECU's own SD card logs every key-on (checked 12-17).** In every laptop log 12-14 to 12-17, 'SDcard status' has the "SD Log" bit (8) set 92-100 % of the time, 'SDcard error' 0, and 'SDcard file number' runs 286 -> 365 (a new file each key-on and every 10 min; 290, 292, 305, 329-330, 338 and 351-352 have no laptop log). Tune settings: `log_style_on2` "Always", 50 Hz, 10-min files. The owner downloads them with TunerStudio Data Logging -> Browse / Import SD Card (AMP MS3Pro 1.6.1 manual 8.2.3). The SD field list (`logFieldOffset`, 39 of 55 bytes) is AMP's: time, PW1, rpm, spark, baro, MAP, MAT, CLT, TPS, battery, air cor, warm-up, total cor, VE1, idle valve, TPSdot, sync count, AFR1, VVT angle/target/duty. It has no AFR target, EGO cor, VSS1, knock or accel enrichment.
 
 ## Changes from the 16:25 source tune
 
