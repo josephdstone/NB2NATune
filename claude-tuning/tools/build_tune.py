@@ -885,6 +885,24 @@ set_array('knock_thresholds', [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 7
 assert re.search(r'<constant[^>]*\bname="vvt_startdelay"[^>]*>([^<]*)<', t).group(1) == '10.0'
 set_scalar('vvt_startdelay', '25.5')
 
+# 61. SD card log fields (logging only: no fuel, spark, idle or cam setting changes). The owner 12-17: "I have an android phone and I need an
+#     adapter and every drive will have logs" -> "Yes" to adding channels to the ECU's own SD log. The card already logs every key-on: in every
+#     laptop log 12-14..12-17 'SDcard status' has the "SD Log" bit (8) set 92-100 % of the time, 'SDcard error' 0, file numbers 286 -> 365
+#     (tune: `log_style_on2` "Always", 64-byte blocks, 50 Hz, 10-min files; AMP MS3Pro 1.6.1 manual 8.2.2-8.2.3). Its field list
+#     (`logFieldOffset` / `logFieldLength`, outpc byte offset and size per field) is AMP's: 21 fields, 39 of the 55 bytes a 64-byte block allows
+#     (INI `sdlog_maxnumbytes`). It lacks what the analysis tools need: AFR target, EGO correction, VSS1 (driving vs parked), knock level and
+#     retard, accel enrichment, lost-sync reason, the engine status bits (cranking, ASE, warm-up, AE) and the closed-loop idle target.
+#     Added 9 fields, 14 bytes (53 of 55), kept in outpc offset order like the existing list. INI [OutputChannels]: engine 11 U08,
+#     afrtgt1 12 U08, knock 32 S16, accelEnrich 42 S16, knockRetard 71 U08, syncreason 95 U08, egocor1 300 S16, vss1 336 U16,
+#     cl_idle_targ_rpm 434 U16. Revert: the old 21-entry lists asserted below.
+_old_off = [0, 2, 6, 8, 16, 18, 20, 22, 24, 26, 38, 40, 48, 50, 54, 58, 94, 252, 352, 364, 372]
+_old_len = [2] * 16 + [1, 1, 2, 2, 1]
+assert get_array('logFieldOffset') == _old_off + [0] * 79 and get_array('logFieldLength') == _old_len + [0] * 79
+_fields = sorted(list(zip(_old_off, _old_len)) + [(11, 1), (12, 1), (32, 2), (42, 2), (71, 1), (95, 1), (300, 2), (336, 2), (434, 2)])
+assert sum(n for _, n in _fields) == 53 and all(a[0] + a[1] <= b[0] for a, b in zip(_fields, _fields[1:]))
+set_array('logFieldOffset', [o for o, _ in _fields] + [0] * (100 - len(_fields)))
+set_array('logFieldLength', [n for _, n in _fields] + [0] * (100 - len(_fields)))
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

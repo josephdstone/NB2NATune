@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay'] + [k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -71,6 +71,7 @@ for k in expected:
     else:
         nums = [float(x) for x in body.split()]
         f = [x.strip() for x in line.split(';')[0].split(',')]
+        if f and f[-1] == 'noSizeMutation': f = f[:-1]   # trailing flag on array definitions (logFieldOffset/Length): limits are the 3rd/2nd last fields before it
         lo, hi = None, None
         try: lo, hi = float(f[-3]), float(f[-2])
         except Exception: pass
@@ -968,6 +969,34 @@ if os.path.exists(_p58):
             if _lv > _T: _over += 1
     print("   step 59: 12-16 drive (listen-only, sensor live: Knock in max %.1f): samples above the CLT-scaled curve in 1500-6000 rpm: %d; closest %.0f %% of the threshold" % (max(_kn), _over, 100 * _worst))
     check(max(_kn) > 20 and _over == 0 and _worst < 0.95, "step 59 replay: the knock-free 12-16 drive (10 pulls, coasting, cruise, idle) never reaches the new thresholds, so no false retard")
+# step 61: SD card log fields (logging only)
+_fo, _fl = arr(cn, 'logFieldOffset'), arr(cn, 'logFieldLength')
+_oo, _ol = arr(co, 'logFieldOffset'), arr(co, 'logFieldLength')
+_nf = next(i for i, n in enumerate(_fl) if n == 0); _no = next(i for i, n in enumerate(_ol) if n == 0)
+_newf = [(int(o), int(n)) for o, n in zip(_fo[:_nf], _fl[:_nf])]; _oldf = [(int(o), int(n)) for o, n in zip(_oo[:_no], _ol[:_no])]
+check(all(o == 0 and n == 0 for o, n in zip(_fo[_nf:], _fl[_nf:])), "step 61: SD field list ends at the first zero length, nothing after it (%d fields, was %d)" % (_nf, _no))
+check(set(_oldf) <= set(_newf) and sorted(set(_newf) - set(_oldf)) == [(11, 1), (12, 1), (32, 2), (42, 2), (71, 1), (95, 1), (300, 2), (336, 2), (434, 2)],
+      "step 61: AMP's 21 SD fields kept, exactly the 9 planned fields added")
+check(all(a[0] + a[1] <= b[0] for a, b in zip(_newf, _newf[1:])), "step 61: SD fields in outpc offset order, none overlapping")
+_mx = [int(x) for x in re.search(r'^\s*sdlog_maxnumbytes\s*=\s*\{[^}]*\?\s*(\d+)\s*:\s*(\d+)', ini_t, re.M).groups()]   # 128-byte : 64-byte
+check(cn['log_style_block'][1].strip() == '"64 byte"' and sum(n for _, n in _newf) <= _mx[1],
+      "step 61: SD fields use %d of the %d bytes a 64-byte block allows (was %d)" % (sum(n for _, n in _newf), _mx[1], sum(n for _, n in _oldf)))
+_och = ini_t[re.search(r'^\[OutputChannels\]', ini_t, re.M).end():]; _och = _och[:re.search(r'^\[', _och, re.M).start()]
+_obs = int(re.search(r'^\s*ochBlockSize\s*=\s*(\d+)', _och, re.M).group(1))
+_sz = {'U08': 1, 'S08': 1, 'U16': 2, 'S16': 2, 'U32': 4, 'S32': 4, 'F32': 4}
+_def = {}
+for _m in re.finditer(r'^\s*(\w+)\s*=\s*scalar\s*,\s*([USF]\d\d)\s*,\s*(\d+)\s*,', _och, re.M):
+    _def.setdefault((int(_m.group(3)), _sz[_m.group(2)]), []).append(_m.group(1))
+check(all((o, n) in _def and o + n <= _obs for o, n in _newf), "step 61: every SD field is a whole outpc scalar inside ochBlockSize %d: %s" % (_obs, [_def.get(f, ['?'])[0] for f in _newf]))
+_sd = []
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '2026-12-1[4-7]_*.mlg'))):
+    try: _L = mlglib.load(_p)
+    except Exception: continue
+    if 'SDcard status' not in _L['names'] or len(_L['rows']) < 500: continue
+    _st, _er = mlglib.col(_L, 'SDcard status'), mlglib.col(_L, 'SDcard error')
+    _sd.append((sum(1 for s in _st if int(s) & 8) / len(_st), max(_er)))
+print("   step 61: SD card logging in %d laptop logs 12-14..12-17: active %.1f-%.1f %% of samples, max error %d" % (len(_sd), 100 * min(s[0] for s in _sd), 100 * max(s[0] for s in _sd), max(s[1] for s in _sd)))
+check(len(_sd) >= 15 and all(s[0] >= 0.9 and s[1] == 0 for s in _sd), "step 61 evidence: the ECU's SD card logged >= 90 % of every laptop log 12-14..12-17 with no SD error")
 # step 60: VVT start delay 10 -> 25.5 s (INI max); the delay counts from power-up (SecL)
 check(cn['vvt_startdelay'][1].strip() == '25.5' and co['vvt_startdelay'][1].strip() == '10.0', "step 60: vvt_startdelay 10.0 -> 25.5 s (the INI maximum)")
 _s60 = []

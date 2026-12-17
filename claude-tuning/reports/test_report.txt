@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-17a_steps14-41+44-49+51-54+56-60.msq
+PASS XML parses: NB2_tune_2026-12-17b_steps14-41+44-49+51-54+56-61.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
@@ -29,6 +29,8 @@ PASS engine_state_flags_use_vss = "Use VSS" is a valid option in the INI
 PASS knk_option = "Safe Mode" is a valid option in the INI
 PASS knk_pin_out = "Off" is a valid option in the INI
 PASS knock_thresholds within INI limits [0, 100]: [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]
+PASS logFieldLength within INI limits [0, 255]: [2.0, 2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
+PASS logFieldOffset within INI limits [0, 65535]: [0.0, 2.0, 6.0, 8.0, 11.0, 12.0, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0]
 PASS matRetard within INI limits [0, 25.5]: [0.0, 1.0, 2.0, 3.0, 4.0, 6.0]
 PASS matTemps within INI limits [-40, 300]: [110.0, 130.0, 150.0, 170.0, 190.0, 210.0]
 PASS maxafr_en_load within INI limits [0, 500]: [70.0]
@@ -278,6 +280,13 @@ PASS step 59: max retard 10 deg, window 1500-6000 rpm (AMP's/the source's values
 PASS step 59: threshold curve 26..73 % rising with rpm, inside the INI range 0-100: [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]
    step 59: 12-16 drive (listen-only, sensor live: Knock in max 68.1): samples above the CLT-scaled curve in 1500-6000 rpm: 0; closest 92 % of the threshold
 PASS step 59 replay: the knock-free 12-16 drive (10 pulls, coasting, cruise, idle) never reaches the new thresholds, so no false retard
+PASS step 61: SD field list ends at the first zero length, nothing after it (30 fields, was 21)
+PASS step 61: AMP's 21 SD fields kept, exactly the 9 planned fields added
+PASS step 61: SD fields in outpc offset order, none overlapping
+PASS step 61: SD fields use 53 of the 55 bytes a 64-byte block allows (was 39)
+PASS step 61: every SD field is a whole outpc scalar inside ochBlockSize 512: ['seconds', 'pulseWidth1', 'rpm', 'advance', 'engine', 'afrtgt1', 'barometer', 'map', 'mat', 'coolant', 'tps', 'batteryVoltage', 'knock', 'airCorrection', 'warmupEnrich', 'accelEnrich', 'gammaEnrich', 'veCurr1', 'iacstep', 'TPSdot', 'knockRetard', 'synccnt', 'syncreason', 'afr1', 'egocor1', 'vss1', 'vvt_ang1', 'vvt_target1', 'vvt_duty1', 'cl_idle_targ_rpm']
+   step 61: SD card logging in 19 laptop logs 12-14..12-17: active 92.5-100.0 % of samples, max error 0
+PASS step 61 evidence: the ECU's SD card logged >= 90 % of every laptop log 12-14..12-17 with no SD error
 PASS step 60: vvt_startdelay 10.0 -> 25.5 s (the INI maximum)
    step 60: 18 starts; controller off at the fire: 5 (SecL [4, 4, 7, 4, 2], settled cam max [-3.1, -3.0, -3.0, -3.0, -3.2], switch-on at SecL [10, 9, 10, 10, 10] with cam max [-2.7, -2.6, 0.6, -2.7, -2.7] / duty max [33, 33, 44, 34, 34])
    step 60: controller on at the fire: 13 (SecL 18-32), settled cam max 30.6-42.5; with 25.5 s, 9 of them would have had it off
