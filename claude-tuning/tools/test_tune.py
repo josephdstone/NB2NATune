@@ -1137,6 +1137,31 @@ else:
         check(_stat == 0, "step 50: the clutch bit never moves in the evening's stationary start logs (%d changes), so no start or idle test is affected" % _stat)
     else:
         print("   step 50: 12-14 14:54 drive log not in DataLogs; evidence is in the build comment")
+    # the same replay on the later drives (12-17: "Set launch control"): the clutch signal still marks gear changes, and the limiter would not have acted
+    for _nm in ('2026-12-16_15.26.32', '2026-12-17_15.14.13'):
+        _dp2 = os.path.join(os.path.dirname(INI), '..', 'DataLogs', _nm + '.mlg')
+        if not os.path.exists(_dp2): continue
+        _L = mlglib.load(_dp2); _c = lambda k: mlglib.col(_L, k)
+        _r, _v, _tp, _pe, _tm = _c('RPM'), _c('VSS1'), _c('TPS'), _c('porteh'), _c('Time')
+        _cl = [not ((int(x) >> 2) & 1) for x in _pe]
+        _per = []; _k = 0
+        while _k < len(_cl):
+            if _cl[_k]:
+                _j = _k
+                while _j < len(_cl) and _cl[_j]: _j += 1
+                _per.append((_k, _j)); _k = _j
+            else: _k += 1
+        def _ratio(a, b):
+            xs = sorted(_r[m] / _v[m] for m in range(max(a, 0), min(b, len(_r))) if _v[m] > 5)
+            return xs[len(xs) // 2] if xs else None
+        _sh = [(a, b) for a, b in _per if 0.3 <= _tm[b - 1] - _tm[a] <= 3.0 and _v[a] > 10 and b < len(_v) and _v[b] > 10]
+        _chg = [1 for a, b in _sh if _ratio(a - 40, a - 2) and _ratio(b + 2, b + 40) and abs(_ratio(b + 2, b + 40) / _ratio(a - 40, a - 2) - 1) > 0.10]
+        _mv = [_cl[m] for m in range(len(_r)) if _v[m] > 20 and _tp[m] > 10]
+        _arm = [m for m in range(len(_r)) if _cl[m] and _tp[m] > 20 and _v[m] < _vs]
+        _hit = sum(1 for m in _arm if _r[m] >= _hl - 200)
+        print("   step 50: %s: clutch-bit low periods %d, short moving %d, gear changed across %d; on throttle %.3f; armed samples (clutch, TPS > 20 %%, < %.2f mph) %d, max rpm %.0f, would touch the %.0f rpm limiter: %d" % (_nm, len(_per), len(_sh), len(_chg), sum(_mv) / len(_mv), _vs, len(_arm), max((_r[m] for m in _arm), default=0), _hl, _hit))
+        check(len(_per) >= 100 and len(_chg) >= 0.8 * len(_sh) and sum(_mv) / len(_mv) < 0.1, "step 50: %s: the clutch signal marks gear changes again (%d of %d short moving gaps change the gear ratio)" % (_nm, len(_chg), len(_sh)))
+        check(_hit == 0, "step 50: %s: normal driving would never have met the launch limiter (%d samples)" % (_nm, _hit))
 
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])

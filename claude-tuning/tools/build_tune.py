@@ -675,8 +675,9 @@ _cp = get_array('crankPctTable')
 assert _cp == [386.0, 361.0, 325.0, 280.0, 188.0, 145.0, 128.0, 111.0, 97.0, 90.0], _cp
 set_array('crankPctTable', [float(round(x * 0.80)) for x in _cp[:4]] + _cp[4:])
 
-# 50. PARKED 12-15 (env NB2_LAUNCH=1; tune 15f was built with it). The owner 12-15: "remove the launch control for now in a new tune" -> 15g
-#     is built without it, so every launch constant stays as in the source (launch_opt_on "Off"). Set NB2_LAUNCH=1 to build it back in.
+# 50. ON AGAIN 12-17 (the owner: "Also. Set launch control."; tune 17d). Parked 12-15 ("remove the launch control for now in a new tune" -> 15g..17c were
+#     built without it, i.e. NB2_LAUNCH=0, launch_opt_on "Off"). Now the default: set NB2_LAUNCH=0 to build without it (that rebuilds 15g-17c).
+#     Re-checked 12-17 on the 12-14, 12-16 and 12-17 drives (clutch polarity and "would it ever act": see the test): values unchanged from 15f.
 #     Launch control (the owner 12-15: "implement into the current tune, launch control with valid values"). Owner request, P3 feature;
 #     no start, idle or fuelling setting is touched, and it can only act with the clutch pressed, throttle above 20 % and VSS1 under 5 mph.
 #     Input: `launch_opt_pins` stays "Digital Switched In 1": AMP's MM0105 install guide lists Digital In 1 = "Clutch Signal", OE clutch
@@ -697,7 +698,7 @@ set_array('crankPctTable', [float(round(x * 0.80)) for x in _cp[:4]] + _cp[4:])
 assert get_array('launch_hrd_lim') == [5000.0] and get_array('launch_maxvss') == [25.05328] and get_array('launch_debounce') == [0.001]
 for _n, _old in (('launch_opt_on', '"Off"'), ('launchlimopt', '"Spark Cut"'), ('launch_opt_bank', '"Both"'), ('launch_opt_retard', '"On"'), ('launch_opt_pins', '"Digital Switched In 1"')):
     _m = re.search(r'<constant[^>]*\bname="%s"[^>]*>([^<]*)</constant>' % _n, t); assert _m and _m.group(1) == _old, (_n, _m and _m.group(1))
-if os.environ.get('NB2_LAUNCH') == '1':
+if os.environ.get('NB2_LAUNCH') != '0':
     set_scalar('launch_opt_on', '"Launch"')
     set_scalar('launchlimopt', '"Fuel Cut"')
     set_scalar('launch_opt_bank', '"Off"')

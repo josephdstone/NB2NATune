@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-17c_steps14-41+44-49+51-54+56-62.msq
+PASS XML parses: NB2_tune_2026-12-17d_steps14-41+44-62.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
@@ -29,6 +29,13 @@ PASS engine_state_flags_use_vss = "Use VSS" is a valid option in the INI
 PASS knk_option = "Safe Mode" is a valid option in the INI
 PASS knk_pin_out = "Off" is a valid option in the INI
 PASS knock_thresholds within INI limits [0, 100]: [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]
+PASS launch_debounce within INI limits [0.001, 0.02]: [0.01]
+PASS launch_hrd_lim within INI limits [0, 20000]: [4000.0]
+PASS launch_maxvss within INI limits [0, 300]: [4.92118]
+PASS launch_opt_bank = "Off" is a valid option in the INI
+PASS launch_opt_on = "Launch" is a valid option in the INI
+PASS launch_opt_retard = "Off" is a valid option in the INI
+PASS launchlimopt = "Fuel Cut" is a valid option in the INI
 PASS logFieldLength within INI limits [0, 255]: [2.0, 2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
 PASS logFieldOffset within INI limits [0, 65535]: [0.0, 2.0, 6.0, 8.0, 11.0, 12.0, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0]
 PASS matRetard within INI limits [0, 25.5]: [0.0, 1.0, 2.0, 3.0, 4.0, 6.0]
@@ -310,7 +317,21 @@ PASS step 46: fires that more than double rpm show a timing prediction error of 
 PASS step 47: idle cells 30/35 kPa x 900/1200 = [45.8, 46.4, 46.8, 47.8], 50 kPa x 1200 = 62.1
 PASS step 47: idle cells raised 2.5-3.5 %
 PASS step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa
-PASS step 50 parked: launch control Off and every launch constant as in the source tune (launch_opt_on "Off", limit 5000.0 rpm)
+PASS step 50: launch on, no flat shift; switch input Digital Switched In 1 (AMP MM0105 guide: Digital In 1 = clutch signal); not wheel-speed launch
+PASS step 50: launch limiter cuts fuel, like the main rev limiter (catalyst-safe)
+PASS step 50: no launch fuel add (was +1.5 ms both banks), no timed retard after launch
+PASS step 50: launch hard limit 4000 rpm, soft zone 200 rpm at 3 deg; at or below the CLT rev limit at every coolant temperature ([4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 7000.0, 7000.0])
+PASS step 50: armed only below 4.92 mph (22 raw x 0.1 m/s), TPS above 20 %, debounce 0.010 s, rpm-arm rule kept
+   step 50: 14:54 drive: clutch-bit low periods 176, short ones while moving 149, of which the gear changed across 128; low share standstill 0.66, on throttle 0.047; samples the launch limiter would have touched: new 0, AMP 25 mph/5000 rpm 1
+PASS step 50: evidence: the clutch signal reaches the ECU (a port bit drops at 128 of 149 short moving gaps where the gear ratio changes)
+PASS step 50: replay of the logged drive: the launch limiter would never have acted (0 samples)
+PASS step 50: the clutch bit never moves in the evening's stationary start logs (0 changes), so no start or idle test is affected
+   step 50: 2026-12-16_15.26.32: clutch-bit low periods 192, short moving 164, gear changed across 156; on throttle 0.055; armed samples (clutch, TPS > 20 %, < 4.92 mph) 140, max rpm 2878, would touch the 4000 rpm limiter: 0
+PASS step 50: 2026-12-16_15.26.32: the clutch signal marks gear changes again (156 of 164 short moving gaps change the gear ratio)
+PASS step 50: 2026-12-16_15.26.32: normal driving would never have met the launch limiter (0 samples)
+   step 50: 2026-12-17_15.14.13: clutch-bit low periods 112, short moving 86, gear changed across 79; on throttle 0.068; armed samples (clutch, TPS > 20 %, < 4.92 mph) 49, max rpm 2525, would touch the 4000 rpm limiter: 0
+PASS step 50: 2026-12-17_15.14.13: the clutch signal marks gear changes again (79 of 86 short moving gaps change the gear ratio)
+PASS step 50: 2026-12-17_15.14.13: normal driving would never have met the launch limiter (0 samples)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 
