@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -690,7 +690,7 @@ _mt = [float(x) for x in cn['matTemps'][1].split()]; _mr = [float(x) for x in cn
 check(_mt == sorted(_mt) and _mr == sorted(_mr) and _mr[0] == 0.0 and _mr[-1] <= 8.0 and _mt[0] >= 100.0, "step 40: MAT retard rises with air temperature, starts at 0 deg, never above 8 deg: %s F -> %s deg" % (_mt, _mr))
 # step 41: idle initial-value table by coolant
 check(cn['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use CLT"' and co['pwmidle_cl_opts_initval_clt'][1].strip() == '"Use MAT"', "step 41: pwmidle_cl_opts_initval_clt %s -> %s" % (co['pwmidle_cl_opts_initval_clt'][1].strip(), cn['pwmidle_cl_opts_initval_clt'][1].strip()))
-check(cn['pwmidle_cl_initialvalues_duties'][1] == co['pwmidle_cl_initialvalues_duties'][1], "step 41: the initial-value table itself is unchanged")
+check(cn['pwmidle_cl_initialvalues_duties'][1].split()[20:] == co['pwmidle_cl_initialvalues_duties'][1].split()[20:], "step 41: the 140 F row of the initial-value table is unchanged (step 62 later lowers rows 20-110 F: see its checks)")
 # step 42/43: parked cranking-mode tests (only in the 14g/14h variants)
 check(cn['altcrank'][1].strip() in ('"Alternate events"', '"Every event"') and cn['feature7_batchcrank'][1].strip() in ('"On"', '"Off"'), "steps 42/43 (parked): altcrank %s, batch fire during crank %s" % (cn['altcrank'][1].strip(), cn['feature7_batchcrank'][1].strip()))
 check(_crk36 == 400.0, "crankingRPM 400 from step 36 (before step 55)")
@@ -969,6 +969,43 @@ if os.path.exists(_p58):
             if _lv > _T: _over += 1
     print("   step 59: 12-16 drive (listen-only, sensor live: Knock in max %.1f): samples above the CLT-scaled curve in 1500-6000 rpm: %d; closest %.0f %% of the threshold" % (max(_kn), _over, 100 * _worst))
     check(max(_kn) > 20 and _over == 0 and _worst < 0.95, "step 59 replay: the knock-free 12-16 drive (10 pulls, coasting, cruise, idle) never reaches the new thresholds, so no false retard")
+# step 62: idle initial-value table, warm-up rows lowered (B5: revs high while rolling to a stop during warm-up)
+_d62o, _d62n = arr(co, 'pwmidle_cl_initialvalues_duties'), arr(cn, 'pwmidle_cl_initialvalues_duties')
+_s62o, _s62n = arr(co, 'pwmidle_cl_initialvalues_steps'), arr(cn, 'pwmidle_cl_initialvalues_steps')
+_sh62 = [26, 26, 11, 11, 0]
+check(all(a - b == _sh62[i // 5] for i, (a, b) in enumerate(zip(_s62o, _s62n))), "step 62: the 20/50/80/110/140 F rows of the initial-value table lowered by 26/26/11/11/0 steps (every rpm column alike)")
+check(all(abs(d - s * 0.392) < 0.0005 for d, s in zip(_d62n, _s62n)), "step 62: the 25 duty values equal steps x 0.392 (the same byte, 940)")
+_rp62, _tp62 = arr(cn, 'pwmidle_cl_initialvalue_rpms'), arr(cn, 'pwmidle_cl_initialvalue_matorclt')
+check(all(_d62n[r * 5 + k] <= _d62n[r * 5 + k + 1] for r in range(5) for k in range(4)) and all(_d62n[r * 5 + k] >= _d62n[(r + 1) * 5 + k] for r in range(4) for k in range(5)),
+      "step 62: the table still rises with target rpm along each row and falls (or stays) as the engine warms down each column")
+def _iv_tab(dd, clt, r):
+    def ip(x, xs, ys):
+        if x <= xs[0]: return ys[0]
+        if x >= xs[-1]: return ys[-1]
+        for i in range(len(xs) - 1):
+            if xs[i] <= x <= xs[i + 1]: return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / (xs[i + 1] - xs[i])
+    return ip(clt, _tp62, [ip(r, _rp62, dd[i * 5:i * 5 + 5]) for i in range(5)])
+_need62 = {}
+for _p in ('2026-12-16_15.26.32', '2026-12-17_15.14.13'):
+    _pp = os.path.join(os.path.dirname(INI), '..', 'DataLogs', _p + '.mlg')
+    if not os.path.exists(_pp): continue
+    _L = mlglib.load(_pp); _c = lambda k: mlglib.col(_L, k)
+    _rp, _tp, _cl, _vs, _tg, _du = _c('RPM'), _c('TPS'), _c('CLT'), _c('VSS1'), _c('Closed loop idle target RPM'), _c('PWM Idle duty')
+    for _i in range(41, len(_rp)):   # steady idle: stationary, throttle shut, rpm within 30 of the target and within 60 for the last 20 samples
+        if _vs[_i] < 0.3 and _tp[_i] < 1 and _tg[_i] > 0 and abs(_rp[_i] - _tg[_i]) <= 30 and abs(_tg[_i] - _tg[_i - 30]) < 10 and max(abs(_rp[k] - _tg[_i]) for k in range(_i - 20, _i)) <= 60:
+            _need62.setdefault(int(_cl[_i] // 20) * 20, []).append((_du[_i], _tg[_i], _cl[_i]))
+_b62 = []
+for _b in sorted(_need62):
+    _v = _need62[_b]
+    if len(_v) < 100: continue
+    _nd = S.median(x[0] for x in _v)
+    _b62.append((_b, len(_v), _nd, S.median(_iv_tab(_d62o, x[2], x[1]) for x in _v) - _nd, S.median(_iv_tab(_d62n, x[2], x[1]) for x in _v) - _nd))
+print("   step 62: table at the target rpm minus the measured steady idle valve need, by CLT band (n): old -> new; " + "; ".join("%d-%d F (%d): %+.1f -> %+.1f" % (b, b + 20, n, o, w) for b, n, _, o, w in _b62))
+_hot62 = [w for b, n, _, o, w in _b62 if b >= 180]
+check(len(_b62) >= 5 and len(_hot62) == 1, "step 62 evidence: steady idle valve need measured in %d CLT bands (n >= 100 each), including the hot band" % len(_b62))
+check(all(w >= 0.5 for b, n, _, o, w in _b62), "step 62: after the change the table never sits below the measured need in any band (no undershoot at idle entry)")
+check(all(abs(w - _hot62[0]) <= 1.5 for b, n, _, o, w in _b62) and all(o > _hot62[0] + 3.0 for b, n, _, o, w in _b62 if b < 120),
+      "step 62: warm-up bands now sit within 1.5 %% of the hot relation (%+.1f %%); before, every band under 120 F was over it by more than 3 %%" % _hot62[0])
 # step 61: SD card log fields (logging only)
 _fo, _fl = arr(cn, 'logFieldOffset'), arr(cn, 'logFieldLength')
 _oo, _ol = arr(co, 'logFieldOffset'), arr(co, 'logFieldLength')

@@ -903,6 +903,43 @@ assert sum(n for _, n in _fields) == 53 and all(a[0] + a[1] <= b[0] for a, b in 
 set_array('logFieldOffset', [o for o, _ in _fields] + [0] * (100 - len(_fields)))
 set_array('logFieldLength', [n for _, n in _fields] + [0] * (100 - len(_fields)))
 
+# 62. B5 (P2) revs stay high while rolling to a stop during warm-up. The owner 12-17, on 17a: "when the car was still warming up. At stop the
+#     revs were still higher than normal" ... "until it gets to 0 mph". AMP 1.6.1 manual 7.4: on throttle lift the valve opens to the initial-value
+#     table (X = target rpm, Y = CLT with step 41) + the dashpot adder, and idle control (PID) only starts below 4.9 mph (step 13). Steady idle
+#     valve need vs the table at the target rpm, from the 12-16 and 12-17 logs (stationary, throttle shut, rpm within 30 of the target; valve %):
+#       CLT band    n     need   table(target,CLT)   table - need
+#       40-60 F    519    33.7        47.0              +13.2
+#       60-80 F    732    32.5        42.6              +10.1
+#       80-100 F   719    30.2        37.4               +7.3
+#       100-120 F  940    29.0        35.9               +6.9
+#       180-200 F 2258    23.1        26.1               +2.9   <- hot: the roll-to-stop the owner is happy with (B5 improved, min 955-982 rpm)
+#     The valve held while coasting (TPS 0, over 6 mph) is 50.6 / 47.4 / 43.5 / 38.8 / 33.3 / 32.1 % at 40-70 / 70-90 / 90-110 / 110-130 / 130-150 /
+#     170+ F, i.e. 17 / 15 / 13 / 10 / 5 / 9 % above the steady need (about 55 rpm per %, so up to +800 rpm: 12-17 at 97 F rolled in clutch-in at
+#     1,900 rpm, 1,574 at the stop, on target only 6 s later; the same move hot is +200-300). The AMP rows are 6-10 % too high for this engine
+#     with the new idle valve. Fix: lower the 20 and 50 F rows by 26 steps (10.2 %), the 80 and 110 F rows by 11 steps (4.3 %), 140 F row
+#     untouched, every rpm column alike (shape kept). Table minus need then reads +3.0 / +3.9 / +3.0 / +2.6 / +2.9 % across the bands, the hot
+#     relation, never below the need (no undershoot at idle entry). The 20 F row has no idle data (coldest 47 F): lowered like 50 F, still above
+#     the need there. Duty and steps twins are the same byte (step 24), changed together. Not seen on the car. Revert: the old 25 values asserted below.
+_iv_old_s = [97.0, 110.0, 125.0, 138.0, 148.0, 82.0, 94.0, 110.0, 122.0, 133.0, 61.0, 74.0, 89.0, 102.0, 112.0, 61.0, 74.0, 89.0, 102.0, 112.0, 47.0, 59.0, 74.0, 86.0, 97.0]
+assert get_array('pwmidle_cl_initialvalues_steps') == _iv_old_s
+assert all(abs(d - s * 0.392) < 0.0005 for d, s in zip(get_array('pwmidle_cl_initialvalues_duties'), _iv_old_s))
+_iv_shift = [26, 26, 11, 11, 0]                       # rows 20 / 50 / 80 / 110 / 140 F
+_iv_new_s = [s - _iv_shift[i // 5] for i, s in enumerate(_iv_old_s)]
+def _set_exact(name, values, nd):                     # TunerStudio style: shortest text that keeps the value ("49.0", "43.12", "38.024")
+    global t
+    rx = re.compile(r'(<constant[^>]*\bname="%s"[^>]*>)(.*?)(</constant>)' % re.escape(name), re.S)
+    m = rx.search(t); assert m, name
+    toks = list(re.finditer(r'-?\d+(?:\.\d+)?', m.group(2))); assert len(toks) == len(values)
+    out, pos = [], 0
+    for tok, v in zip(toks, values):
+        s = ('%.' + str(nd) + 'f') % v
+        s = s.rstrip('0'); s = s + '0' if s.endswith('.') else s
+        out.append(m.group(2)[pos:tok.start()]); out.append(s); pos = tok.end()
+    out.append(m.group(2)[pos:])
+    t = t[:m.start(2)] + ''.join(out) + t[m.end(2):]
+_set_exact('pwmidle_cl_initialvalues_steps', _iv_new_s, 1)
+_set_exact('pwmidle_cl_initialvalues_duties', [round(s * 0.392, 3) for s in _iv_new_s], 3)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
