@@ -967,6 +967,24 @@ if os.environ.get('NB2_WHEEL36') == '1':
     set_scalar('spk_mode0', '"Miata 36-2"')
     set_scalar('timing_flags', '"Fixed timing"')
 
+# 64. B11 cruise fuel, second pass. The owner 12-18: "Build cruise trim" after the 12-18 16:04 drive (23.5 min, CLT 48-196 F, MAT 46-57 F; the car
+#     ran 17d plus a 6500 rpm limit and 1-2 deg less high-load spark, none of which touch fuel, so the VE table was 17d's). Step 58 was predicted to
+#     leave cruise at 0.943 of target (12-16 replay); this drive measures 0.934-0.949 at the same cells, the prediction held. tools/veweighted.py
+#     (warm, steady, wideband shifted 3 samples, EGO divided out): 50 kPa x 2600/3100 rpm 0.944/0.937 (weights 95/83, IQR 0.013/0.009), 60 kPa
+#     0.949/0.939 (229/182, IQR 0.021/0.020), 70 kPa x 3100 0.934 (127, IQR 0.030); 70 kPa x 2600/3700 0.943/0.934 (weights 51/38, IQR 0.013/0.008,
+#     under the weight-60 bar, taken so the 70 kPa row does not get a dip at 3100 between two uncut neighbours). Each cell takes its mean factor
+#     (-5.2 to -6.6 %, inside the 8 % cap). 45 kPa x 3100 (weight 39, factor 0.882, IQR 0.019) takes -7.9 % (inside the 8 % cap) because 50 kPa x 3100 now
+#     sits below it in fuel (VE x MAP 3095 against 3146) and fuel must rise with load. Left out: the other 40/45 kPa cells (weights 13-29, IQR up to
+#     0.065), 15/25 kPa (closed-throttle coast), idle
+#     cells (0.98-0.99, fine) and the 80 kPa row: pullcheck 0.975-1.005 at 3100-6000 rpm on this drive (1.032 at 6500, weight 33), the same band
+#     step 58 accepted. Revert: the old values below.
+_ve = get_array('veTable1')
+_c64 = {(5, 6): (69.9, 64.4), (6, 5): (69.4, 65.5), (6, 6): (66.1, 61.9), (7, 5): (71.7, 68.0), (7, 6): (71.6, 67.2), (8, 5): (80.4, 75.8), (8, 6): (76.7, 71.6), (8, 7): (84.0, 78.5)}
+for (_r, _c), (_old, _new) in _c64.items():
+    assert abs(_ve[_r * 16 + _c] - _old) < 0.05, (_r, _c, _ve[_r * 16 + _c])
+    _ve[_r * 16 + _c] = _new
+set_array('veTable1', _ve)
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

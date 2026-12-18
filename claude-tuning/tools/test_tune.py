@@ -915,6 +915,8 @@ check(not _kk57, "step 57: every other knock setting is still AMP's/the source's
 # step 58: B11 cruise VE first pass (12-16 15:26 drive on 16b)
 _dl58 = os.path.join(os.path.dirname(INI), '..', 'DataLogs')
 _v58 = [float(v) for v in cn['veTable1'][1].split()]
+for (_r, _c), _o in {(5, 6): 69.9, (6, 5): 69.4, (6, 6): 66.1, (7, 5): 71.7, (7, 6): 71.6, (8, 5): 80.4, (8, 6): 76.7, (8, 7): 84.0}.items():
+    _v58[_r * 16 + _c] = _o   # step 64 peeled: step 58 is checked against the table as it stood before step 64 (step 64 is checked on its own)
 _exp58 = {(2, 2): (46.4, 47.6), (3, 2): (47.8, 49.1), (3, 4): (58.0, 55.4), (3, 5): (59.9, 57.5), (4, 4): (68.8, 63.3), (4, 5): (72.9, 67.1),
           (5, 4): (75.2, 69.2), (5, 5): (77.0, 70.8), (6, 4): (72.0, 66.2), (6, 5): (75.4, 69.4), (6, 6): (71.8, 66.1), (7, 4): (79.7, 73.3),
           (7, 5): (77.9, 71.7), (7, 6): (77.8, 71.6), (8, 5): (87.4, 80.4), (8, 6): (83.4, 76.7), (8, 7): (91.3, 84.0)}
@@ -1169,7 +1171,7 @@ if cn['spk_mode0'][1].strip() != co['spk_mode0'][1].strip():
     check(os.path.exists(_p17d), "step 63: the 17d file it is built on is present")
     if os.path.exists(_p17d):
         _, _c17 = consts(_p17d)
-        _diff63 = sorted(k for k in cn if cn[k][1].split() != _c17[k][1].split())
+        _diff63 = sorted(k for k in cn if k != 'veTable1' and cn[k][1].split() != _c17[k][1].split())   # veTable1 differences vs 17d are step 64's, checked there
         check(_diff63 == ['spk_mode0', 'timing_flags'], "step 63: against tune 17d only spk_mode0 and timing_flags differ (found %s)" % _diff63)
     check(co['spk_mode0'][1].strip() == '"Miata 99-05"' and cn['spk_mode0'][1].strip() == '"Miata 36-2"', "step 63: decoder \"Miata 99-05\" -> \"Miata 36-2\" (the Flyin' Miata wheel mode; not HD32-2, which is a Harley decoder with no cam sensor)")
     _m63 = re.search(r'^\s*spk_mode0\s*=\s*bits[^;\n]*?\[0:5\],([^;\n]*)', ini, re.M)
@@ -1182,6 +1184,67 @@ if cn['spk_mode0'][1].strip() != co['spk_mode0'][1].strip():
           "step 63: trigger offset 10.0 and capture edge \"Falling Edge\" are the 4-tooth wheel's values, kept as PLACEHOLDERS (no source gives the 36-2 numbers; see the build comment)")
     check(float(cn['vvt_min_ang1'][1]) == float(co['vvt_min_ang1'][1]) and float(cn['vvt_startdelay'][1]) == 25.5,
           "step 63: cam sensor range and start delay untouched (the cam rest angle must be re-read after the swap)")
+# step 64: B11 cruise VE, second pass (12-18 16:04 drive; the car ran 17d's VE table)
+_c64 = {(5, 6): (69.9, 64.4), (6, 5): (69.4, 65.5), (6, 6): (66.1, 61.9), (7, 5): (71.7, 68.0), (7, 6): (71.6, 67.2), (8, 5): (80.4, 75.8), (8, 6): (76.7, 71.6), (8, 7): (84.0, 78.5)}
+_v64 = [float(v) for v in cn['veTable1'][1].split()]
+check(all(abs(_v64[r * 16 + c] - n) < 0.05 and 0.92 <= n / o < 1.0 for (r, c), (o, n) in _c64.items()),
+      "step 64: 8 cruise cells (45-70 kPa x 2600-3700 rpm) set, each cut 5-8 %% (inside the 8 %% cap): %s" % [_v64[r * 16 + c] for (r, c) in sorted(_c64)])
+_p17d64 = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
+if os.path.exists(_p17d64):
+    _, _c17 = consts(_p17d64)
+    _a64 = [float(v) for v in _c17['veTable1'][1].split()]
+    _dc64 = sorted((i // 16, i % 16) for i in range(256) if abs(_a64[i] - _v64[i]) > 1e-9)
+    check(_dc64 == sorted(_c64), "step 64: against tune 17d only these 8 veTable1 cells differ (found %s)" % _dc64)
+    _d64 = sorted(k for k in cn if k != 'veTable1' and cn[k][1].split() != _c17[k][1].split())
+    check(not _d64, "step 64: no other constant differs from tune 17d (found %s)" % _d64)
+else:
+    check(False, "step 64: the 17d file is present to compare against")
+_mp64 = [float(v) for v in cn['fmap_table1'][1].split()]
+check(all(_v64[r * 16 + c] * _mp64[r] < _v64[(r + 1) * 16 + c] * _mp64[r + 1] for c in (4, 5, 6, 7) for r in range(4, 9)),
+      "step 64: fuel (VE x MAP) still rises with MAP at 2000-3700 rpm, 40-80 kPa")
+_p64 = os.path.join(_dl58, '2026-12-18_16.04.50.mlg')
+if os.path.exists(_p64):
+    _L = mlglib.load(_p64); _c = lambda k: mlglib.col(_L, k)
+    _t, _r, _m, _tp, _vs, _af, _tg, _eg, _ve1, _cl, _td = (_c(k) for k in ('Time', 'RPM', 'MAP', 'TPS', 'VSS1', 'AFR', 'AFR 1 Target', 'EGO cor1', 'VE1', 'CLT', 'TPSdot'))
+    def _ve64(m, r):
+        def _ix(b, x):
+            if x <= b[0]: return 0, 0, 0.0
+            if x >= b[-1]: return len(b) - 1, len(b) - 1, 0.0
+            for i in range(len(b) - 1):
+                if b[i] <= x <= b[i + 1]: return i, i + 1, (x - b[i]) / (b[i + 1] - b[i])
+        a0, a1, fa = _ix(_ax58m, m); b0, b1, fb = _ix(_ax58r, r)
+        g = lambda a, b: _v64[a * 16 + b]
+        return (g(a0, b0) * (1 - fb) + g(a0, b1) * fb) * (1 - fa) + (g(a1, b0) * (1 - fb) + g(a1, b1) * fb) * fa
+    _ba, _aa, _br, _ar = [], [], [], []
+    for _i in range(len(_t) - 3):
+        if _vs[_i] > 20 and 2 < _tp[_i] < 40 and _m[_i] < 75 and _cl[_i] > 160 and abs(_td[_i]) < 5 and 7.5 < _af[_i + 3] < 19 and _ve1[_i] > 10:
+            _lam = _af[_i + 3] / _tg[_i] * _eg[_i] / 100.0
+            _new = _lam * _ve1[_i] / _ve64(_m[_i], _r[_i])
+            _ba.append(_lam); _aa.append(_new)
+            if 50 <= _m[_i] <= 70 and 2600 <= _r[_i] <= 3700: _br.append(_lam); _ar.append(_new)
+    _q = lambda x, p: sorted(x)[int(p * (len(x) - 1))]
+    print("   step 64: 12-18 cruise (n=%d), mixture/target median %.3f -> predicted %.3f; the changed region 50-70 kPa x 2600-3700 rpm (n=%d) %.3f -> %.3f (5-95 %% %.3f-%.3f)"
+          % (len(_ba), S.median(_ba), S.median(_aa), len(_br), S.median(_br), S.median(_ar), _q(_ar, .05), _q(_ar, .95)))
+    check(len(_br) > 800 and 0.90 <= S.median(_br) <= 0.97 and 0.98 <= S.median(_ar) <= 1.02 and _q(_ar, .95) < 1.06 and abs(S.median(_aa) - 1) < abs(S.median(_ba) - 1),
+          "step 64 replay: 12-18 cruise in the changed region moves from about 0.94 to about 1.00 with no lean overshoot (95th pct under 1.06)")
+else:
+    check(False, "step 64 replay: evidence log 2026-12-18_16.04.50.mlg missing")
+# step 64 on the tune that is in the car: tools/build_on_car.py output, checked when both files are present
+_tdir64 = os.path.dirname(os.path.abspath(NEW))
+_pcar = os.path.join(_tdir64, 'car_CurrentTune_2026-12-18_1605_best-attempt.msq'); _pcb = os.path.join(_tdir64, 'NB2_tune_2026-12-18b_car+cruise64.msq')
+if os.path.exists(_pcar) and os.path.exists(_pcb):
+    _scar, _ccar = consts(_pcar); _scb, _ccb = consts(_pcb)
+    check(set(_ccar) == set(_ccb) and _scar.count('\r\n') == _scb.count('\r\n'), "step 64 car file: same %d constants and %d CRLF line endings as the tune in the car" % (len(_ccb), _scb.count('\r\n')))
+    try: ET.fromstring(open(_pcb, 'rb').read()); _okx = True
+    except Exception: _okx = False
+    check(_okx, "step 64 car file: XML parses")
+    check(sorted(k for k in _ccb if _ccb[k][1].split() != _ccar[k][1].split()) == ['veTable1'], "step 64 car file: only veTable1 differs from the tune in the car (launch, knock, rev limit 6500, spark table all as loaded)")
+    _vcar = [float(v) for v in _ccar['veTable1'][1].split()]; _vcb = [float(v) for v in _ccb['veTable1'][1].split()]
+    check(sorted((i // 16, i % 16) for i in range(256) if abs(_vcar[i] - _vcb[i]) > 1e-9) == sorted(_c64) and all(abs(_vcb[r * 16 + c] - n) < 0.05 and abs(_vcar[r * 16 + c] - o) < 0.05 for (r, c), (o, n) in _c64.items()),
+          "step 64 car file: the same 8 cells and values as the build_tune.py file, from the car's own table")
+    check(_vcb == _v64 or all(abs(_vcb[i] - _v64[i]) < 0.05 for i in range(256)), "step 64 car file: its VE table equals the default build's (the car ran 17d's VE table)")
+else:
+    print("   step 64 car file: not present, skipped")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
