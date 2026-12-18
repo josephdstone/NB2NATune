@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-17d_steps14-41+44-62.msq
+PASS XML parses: NB2_tune_2026-12-18a_steps14-41+44-63.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'spk_mode0', 'taeBins', 'timing_flags', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
@@ -51,7 +51,9 @@ PASS pwmidle_crank_dutyorsteps_duty within INI limits [0, 100]: [62.72, 54.88, 3
 PASS pwmidle_crank_dutyorsteps_steps within INI limits [0, 512]: [160.0, 140.0, 99.0, 84.0]
 PASS pwmidle_dp_adder within INI limits [0, 20]: [7.84]
 PASS pwmidle_dp_adder_steps within INI limits [0, 51]: [20.0]
+PASS spk_mode0 = "Miata 36-2" is a valid option in the INI
 PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
+PASS timing_flags = "Fixed timing" is a valid option in the INI
 PASS tpsThresh within INI limits [0, 3276]: [10.0]
 PASS use_prediction = "No Prediction" is a valid option in the INI
 PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
@@ -332,6 +334,14 @@ PASS step 50: 2026-12-16_15.26.32: normal driving would never have met the launc
    step 50: 2026-12-17_15.14.13: clutch-bit low periods 112, short moving 86, gear changed across 79; on throttle 0.068; armed samples (clutch, TPS > 20 %, < 4.92 mph) 49, max rpm 2525, would touch the 4000 rpm limiter: 0
 PASS step 50: 2026-12-17_15.14.13: the clutch signal marks gear changes again (79 of 86 short moving gaps change the gear ratio)
 PASS step 50: 2026-12-17_15.14.13: normal driving would never have met the launch limiter (0 samples)
+PASS step 63: the 17d file it is built on is present
+PASS step 63: against tune 17d only spk_mode0 and timing_flags differ (found ['spk_mode0', 'timing_flags'])
+PASS step 63: decoder "Miata 99-05" -> "Miata 36-2" (the Flyin' Miata wheel mode; not HD32-2, which is a Harley decoder with no cam sensor)
+PASS step 63: "Miata 36-2" is option 55 of spk_mode0 in the INI
+PASS step 63: the INI shows no extra setting that belongs to decoder 55 (the tooth fields belong to "Toothed wheel", mode 4)
+PASS step 63: fixed timing 10.0 deg and cranking timing 10.0 deg until the trigger offset is checked with a timing light
+PASS step 63: trigger offset 10.0 and capture edge "Falling Edge" are the 4-tooth wheel's values, kept as PLACEHOLDERS (no source gives the 36-2 numbers; see the build comment)
+PASS step 63: cam sensor range and start delay untouched (the cam rest angle must be re-read after the swap)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

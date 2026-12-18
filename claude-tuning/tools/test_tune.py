@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'spk_mode0', 'timing_flags') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -1163,6 +1163,25 @@ else:
         check(len(_per) >= 100 and len(_chg) >= 0.8 * len(_sh) and sum(_mv) / len(_mv) < 0.1, "step 50: %s: the clutch signal marks gear changes again (%d of %d short moving gaps change the gear ratio)" % (_nm, len(_chg), len(_sh)))
         check(_hit == 0, "step 50: %s: normal driving would never have met the launch limiter (%d samples)" % (_nm, _hit))
 
+# step 63: Flyin' Miata 36-2 crank wheel, commissioning file (only when the build ran with NB2_WHEEL36=1)
+if cn['spk_mode0'][1].strip() != co['spk_mode0'][1].strip():
+    _p17d = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
+    check(os.path.exists(_p17d), "step 63: the 17d file it is built on is present")
+    if os.path.exists(_p17d):
+        _, _c17 = consts(_p17d)
+        _diff63 = sorted(k for k in cn if cn[k][1].split() != _c17[k][1].split())
+        check(_diff63 == ['spk_mode0', 'timing_flags'], "step 63: against tune 17d only spk_mode0 and timing_flags differ (found %s)" % _diff63)
+    check(co['spk_mode0'][1].strip() == '"Miata 99-05"' and cn['spk_mode0'][1].strip() == '"Miata 36-2"', "step 63: decoder \"Miata 99-05\" -> \"Miata 36-2\" (the Flyin' Miata wheel mode; not HD32-2, which is a Harley decoder with no cam sensor)")
+    _m63 = re.search(r'^\s*spk_mode0\s*=\s*bits[^;\n]*?\[0:5\],([^;\n]*)', ini, re.M)
+    _o63 = [x.strip().strip('"') for x in _m63.group(1).split(',')]
+    check(_o63.index('Miata 36-2') == 55 and 'HD32-2' in _o63, "step 63: \"Miata 36-2\" is option 55 of spk_mode0 in the INI")
+    check(not re.search(r'spk_mode0\s*==\s*55\b', ini), "step 63: the INI shows no extra setting that belongs to decoder 55 (the tooth fields belong to \"Toothed wheel\", mode 4)")
+    check(cn['timing_flags'][1].strip() == '"Fixed timing"' and float(cn['fixed_timing'][1]) == 10.0 and float(cn['crank_timing'][1]) == 10.0,
+          "step 63: fixed timing 10.0 deg and cranking timing 10.0 deg until the trigger offset is checked with a timing light")
+    check(float(cn['triggerOffset'][1]) == 10.0 and cn['ICIgnCapture'][1].strip() == '"Falling Edge"',
+          "step 63: trigger offset 10.0 and capture edge \"Falling Edge\" are the 4-tooth wheel's values, kept as PLACEHOLDERS (no source gives the 36-2 numbers; see the build comment)")
+    check(float(cn['vvt_min_ang1'][1]) == float(co['vvt_min_ang1'][1]) and float(cn['vvt_startdelay'][1]) == 25.5,
+          "step 63: cam sensor range and start delay untouched (the cam rest angle must be re-read after the swap)")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

@@ -941,6 +941,32 @@ def _set_exact(name, values, nd):                     # TunerStudio style: short
 _set_exact('pwmidle_cl_initialvalues_steps', _iv_new_s, 1)
 _set_exact('pwmidle_cl_initialvalues_duties', [round(s * 0.392, 3) for s in _iv_new_s], 3)
 
+# 63. FLYIN' MIATA 36-2 CRANK WHEEL, commissioning file (only with env NB2_WHEEL36=1; tune 18a). The owner 12-18: "I get the 32 teeth wheel today"
+#     -> "36 teeth" -> "it's the fm one for the 02 miata". AMP MS3Pro 1.6.1 manual 5.3: decoder "Miata 36-2" "is specifically written for
+#     '99-'05 Mazda Miatas running the Flyin' Miata crank trigger and the stock '99-'05 cam sensor. Supports full sequential ignition and VVT.
+#     Ignition input capture needs to be set to Rising Edge ... uses Hall effect sensors" (the generic "Toothed wheel" mode has no Miata cam/VVT
+#     support noted; "HD32-2" is a Harley decoder with no cam sensor). Flyin' Miata's page: "Designed to use factory sensors, this bolts in place
+#     of the OE four tooth wheel ... you need to use a 99-05 crankshaft sensor" (this car has one). The wheel changes what the ECU reads, so
+#     NOTHING from the 4-tooth wheel carries over except the settings below, and no log exists for it:
+#       - `spk_mode0` "Miata 99-05" -> "Miata 36-2". The INI shows no other field for this mode (the tooth fields belong to "Toothed wheel").
+#       - `timing_flags` "Use Table" -> "Fixed timing" (`fixed_timing` is already 10.0): until the trigger offset is checked with a timing light
+#         the real spark angle is unknown, and the table's 30-33 deg at load could land far more advanced. The owner sets "Use Table" back after
+#         the check (or gets tune 18b from me with the measured offset). `crank_timing` 10 stays (cranking uses it in either mode).
+#       - NOT changed because no source gives a value: `triggerOffset` stays 10.0 (the 4-tooth wheel's number, a PLACEHOLDER; forum posts for
+#         other 36-2 wheels report -24, -9 and "close to 0", so it must be found with the light) and `ICIgnCapture` stays "Falling Edge"
+#         (AMP's base tune for the 99-05 mode on this ECU; the manual says Rising Edge for both modes, which AMP's own base tune does not
+#         follow, so the right edge on the MM0105 is UNVERIFIED: INI help says a wrong edge drifts the timing with rpm and the tooth logger
+#         shows it). `vvt_min_ang1` 264.6 was measured with the old decoder: re-read the cam angle at rest after the swap.
+#     Reproducibility: default builds (17a-17d) are unchanged; this step runs only with NB2_WHEEL36=1. Revert: "Miata 99-05" and "Use Table".
+if os.environ.get('NB2_WHEEL36') == '1':
+    assert re.search(r'<constant[^>]*\bname="spk_mode0"[^>]*>([^<]*)<', t).group(1) == '"Miata 99-05"'
+    assert re.search(r'<constant[^>]*\bname="timing_flags"[^>]*>([^<]*)<', t).group(1) == '"Use Table"'
+    assert re.search(r'<constant[^>]*\bname="fixed_timing"[^>]*>([^<]*)<', t).group(1) == '10.0'
+    assert re.search(r'<constant[^>]*\bname="triggerOffset"[^>]*>([^<]*)<', t).group(1) == '10.0'
+    assert re.search(r'<constant[^>]*\bname="ICIgnCapture"[^>]*>([^<]*)<', t).group(1) == '"Falling Edge"'
+    set_scalar('spk_mode0', '"Miata 36-2"')
+    set_scalar('timing_flags', '"Fixed timing"')
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
