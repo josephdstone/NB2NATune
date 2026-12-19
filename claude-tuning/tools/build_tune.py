@@ -1151,6 +1151,26 @@ for _g in range(64):
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19c: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 21 groups the gauge reads, AFR 50 Hz)"', t)
 assert _kc == 1
 
+# 75. Drop the CAN groups that carry nothing on this car (tune 19d). The owner 12-19: "Remove the unnecessary data that is flowing to the gauge from the ECU".
+#     Checked in the tune: the ten generic sensors (`sensor01_source`..`sensor10_source` all Off) feed groups 13 14 15; no EGT (`egt_num` Off) feeds 22 and 23;
+#     boost control is Off (`boost_ctl_settings_on` Off, naturally aspirated) so group 17 (boost target and duty) is empty; `gear_method` Off so group 33 (gear) is empty.
+#     Those 7 groups were sent at 1 Hz (13 14 15 17 22 23) and 5 Hz (33) only because the gauge's TRI file has rows for them; the gauge would show zeros.
+#     The 14 groups left: 0 1 2 3 4 6 10 31 42 44 45 46 48 52 = 190 frames/s (19c 201). The gauge's TRI rows for the dropped groups stay in the file (pages point at rows
+#     by position) and read nothing. Nothing that was shown with a real value is removed. If a sensor, EGT or boost control is added later, turn its group back on.
+_off75 = (13, 14, 15, 17, 22, 23, 33)
+for _n, _old in (('sensor%02d_source' % _i, '"Off"') for _i in range(1, 11)):
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>%s</constant>' % (_n, re.escape(_old)), t), _n
+for _n, _old in (('egt_num', '"Off"'), ('boost_ctl_settings_on', '"Off"'), ('gear_method', '"Off"')):
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>%s</constant>' % (_n, re.escape(_old)), t), _n
+for _g in _off75:
+    _n = 'can_outpc_gp%02d' % _g
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>"%s"</constant>' % (_n, _can73[_g]), t), _n
+    set_scalar(_n, '"Off"')
+
+# 76. Tune comment for tune 19d (documentation only).
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19d: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 14 groups with data, AFR 50 Hz)"', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

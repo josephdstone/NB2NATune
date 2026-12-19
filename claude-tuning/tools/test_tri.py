@@ -158,9 +158,13 @@ for m in re.finditer(r'<constant([^>]*)>(.*?)</constant>', t, re.S):
     C[a['name']] = m.group(2).strip()
 check(C.get('can_outpc_gp00_master') == '"On"' and float(C.get('can_outpc_msg', '0')) == 1520.0,
       'tune 19b: broadcast master On, base identifier 1520 (the ids in the new rows are 1520 + group)')
+_UNUSED = (13, 14, 15, 17, 22, 23, 33)   # tune 19d: generic sensors, boost control, EGT, gear: nothing on this car feeds them (their TRI rows stay, they read zeros)
 for g in sorted({int(R[n][1], 16) - 1520 for n in DOC}):
     rate = C.get('can_outpc_gp%02d' % g)
-    check(rate not in (None, '"Off"'), 'tune 19b: group %d (id 0x%X) is on at %s' % (g, 1520 + g, rate))
+    if g in _UNUSED:
+        check(rate == '"Off"', 'tune 19d: group %d (id 0x%X) has no data on this car and is off' % (g, 1520 + g))
+    else:
+        check(rate not in (None, '"Off"'), 'tune 19d: group %d (id 0x%X) is on at %s' % (g, 1520 + g, rate))
 
 # ---- real logs ---------------------------------------------------------------------------------------------
 logs = sorted(glob.glob(log_glob))

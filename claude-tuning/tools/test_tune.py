@@ -1374,7 +1374,7 @@ if os.path.exists(_pcar65):
     _dk = sorted(k for k in cn if k not in _fin and k not in _skip and not _same(cn[k][1], _cc[k][1]))
     _dk += sorted(k for k in _fin if not _same(_fin[k][1], _cc[k][1]))
     _dk_can = sorted(k for k in _dk if k.startswith('can_outpc_gp')); _dk = [k for k in _dk if k not in _dk_can]
-    check(set(cn) == set(_cc) and sorted(_dk) == ['advanceTable1', 'veTable1', 'wueBins'] and len(_dk_can) == 22, "steps 64-73: against the tune in the car only veTable1 (8 cruise cells), advanceTable1 (9 cells), wueBins (3 points, step 69) and the 22 CAN broadcast constants (steps 71-73) differ in settings, every other constant is numerically identical (found %s + %d CAN constants; left out as not settings: %s)" % (sorted(_dk), len(_dk_can), sorted(_skip)))
+    check(set(cn) == set(_cc) and sorted(_dk) == ['advanceTable1', 'veTable1', 'wueBins'] and len(_dk_can) == 15, "steps 64-75: against the tune in the car only veTable1 (8 cruise cells), advanceTable1 (9 cells), wueBins (3 points, step 69) and the 15 CAN broadcast constants (steps 71-75) differ in settings, every other constant is numerically identical (found %s + %d CAN constants; left out as not settings: %s)" % (sorted(_dk), len(_dk_can), sorted(_skip)))
     _c17s = consts(_p17d65)[1]
     check(all(cn[k][1].split() == _c17s[k][1].split() for k in ('logFieldOffset', 'logFieldLength')) and not all(_same(cn[k][1], _cc[k][1]) for k in ('logFieldOffset', 'logFieldLength')),
           "step 61 on the car: the build carries step 61's 30-field SD log list (as 17d) while the tune in the car still has AMP's 21 fields: loading this file changes the SD card log format")
@@ -1516,8 +1516,10 @@ if all(os.path.exists(p) for p in _lg71):
           "step 71 baseline: 'Mainloop time' median %.0f us at rpm 0, %.0f us at 500-1500 rpm, %.0f us at 1500-3000 rpm, maximum %.0f us (the figures the post-change log is compared against)" % (_med(0, 1), _med(500, 1500), _med(1500, 3000), max(_ml)))
 else:
     check(False, "step 71 baseline: the three evidence logs are present")
-# steps 73-74: CAN broadcast trimmed to what the gauge reads (tune 19c). cn and sn are the final file again.
-cn, sn = _cn_final, _sn_final
+# steps 73-74: CAN broadcast trimmed to what the gauge reads (tune 19c), checked on the 19c file (step 75 then trims it further).
+_p19c73 = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-19c_steps14-41+44-62+64-74.msq')
+check(os.path.exists(_p19c73), "step 73: the 19c file is present (steps 73-74 are checked on it)")
+cn = consts(_p19c73)[1]; sn = open(_p19c73, 'rb').read().decode('latin-1')
 _can73 = {31: '50Hz'}
 _can73.update({g: '20Hz' for g in (0, 2, 3)}); _can73.update({g: '10Hz' for g in (1, 4, 44, 45, 46, 48)})
 _can73.update({g: '5Hz' for g in (6, 10, 33, 42, 52)}); _can73.update({g: '1Hz' for g in (13, 14, 15, 17, 22, 23)})
@@ -1540,6 +1542,23 @@ check(set(cn) == set(_c19b) and all(k.startswith('can_outpc_gp') or k == 'tuneCo
       "step 73: against tune 19b only 32 CAN group rates differ (26 groups nothing reads go off, 6 rates change: %d found)" % len(_d73))
 _tc73 = re.search(r'tuneComment="([^"]*)"', sn).group(1)
 check(_tc73.startswith('19c:') and '21 groups' in _tc73 and len(_tc73) < 300, "step 74: the tune comment names 19c and the 21 groups: %s" % _tc73)
+# steps 75-76: groups that carry nothing on this car are off (tune 19d). cn and sn are the final file again.
+cn, sn = _cn_final, _sn_final
+_off75 = (13, 14, 15, 17, 22, 23, 33)
+_can75 = {g: v for g, v in _can73.items() if g not in _off75}
+_g75 = {g: cn['can_outpc_gp%02d' % g][1].strip().strip('"') for g in range(64)}
+check({g: v for g, v in _g75.items() if v != 'Off'} == _can75 and len(_can75) == 14,
+      "step 75: exactly 14 groups are on (%s), at the 19c rates" % sorted(_can75))
+check(all(cn['sensor%02d_source' % i][1].strip() == '"Off"' for i in range(1, 11)) and cn['egt_num'][1].strip() == '"Off"' and cn['boost_ctl_settings_on'][1].strip() == '"Off"' and cn['gear_method'][1].strip() == '"Off"',
+      "step 75: the groups dropped (13 14 15 generic sensors, 17 boost control, 22 23 EGT, 33 gear) have their source off in the tune: nothing real is removed")
+_fps75 = sum(_dut73[v] for v in _can75.values())
+check(_fps75 == 190, "step 75: %d frames per second (19c 201, 19b 340)" % _fps75)
+_c19c75 = consts(_p19c73)[1]
+_d75 = sorted(k for k in cn if (_fin[k][1] if k in _fin else cn[k][1]).split() != _c19c75[k][1].split())
+check(set(cn) == set(_c19c75) and _d75 == sorted('can_outpc_gp%02d' % g for g in _off75), "step 75: against tune 19c only the 7 dropped group rates differ (found %s)" % _d75)
+check(cn['can_outpc_gp00_master'][1].strip() == '"On"' and float(cn['can_outpc_msg'][1]) == 1520.0 and cn['can_enable_baud'][1].strip() == '"500k"', "step 75: master On, base 1520, 500k unchanged")
+_tc75 = re.search(r'tuneComment="([^"]*)"', sn).group(1)
+check(_tc75.startswith('19d:') and '14 groups' in _tc75 and len(_tc75) < 300, "step 76: the tune comment names 19d and the 14 groups: %s" % _tc75)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
