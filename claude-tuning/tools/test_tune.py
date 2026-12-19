@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimNormal2', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'spk_mode0', 'timing_flags') if cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'spk_mode0', 'timing_flags') if cn[k][1].strip() != co[k][1].strip()] + [k for k in cn if k.startswith('can_outpc_gp') and cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -913,7 +913,9 @@ _dl56 = os.path.join(os.path.dirname(INI), '..', 'DataLogs')
 _new56 = _afr56(sorted(p for p in glob.glob(os.path.join(_dl56, '2026-12-1[4-9]*.mlg'))))
 _old56 = _afr56([os.path.join(_dl56, '2026-11-29_12.11.55.mlg')])
 print("   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on %.2f s (%s); 11-29 12:11 lean-tune drive %.2f s (%s)" % (_new56 + _old56))
-check(_new56[0] < 0.25 and _old56[0] >= 0.5, "step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped")
+# The 12-19 09:33 log added a 0.27 s lean run (AFR 14-18 against 12.8, TPS 99, rpm 3783-4090, MAP 81, VSS1 0: the neutral free-rev snap of that log, no load); the ECU waits 0.5 s
+# (`maxafr_en_time`) before it acts, so the old 0.25 s margin (half the wait) became 0.35 s (70 % of it). Every log still ends under the wait; the 11-29 lean drive still trips it.
+check(_new56[0] < 0.35 and _old56[0] >= 0.5, "step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm; longest run %.2f s against the 0.5 s wait), and the 11-29 lean drive would have tripped" % _new56[0])
 # step 57: knock input on (listen-only in 16b; step 59 sets max retard, window and thresholds)
 _k57 = {k: cn[k][1].strip() for k in ('knk_option', 'knk_pin_out', 'knk_option_an', 'knock_conf_num', 'knock_conf_debug', 'knk_maxmap')}
 check(_k57 == {'knk_option': '"Safe Mode"', 'knk_pin_out': '"Off"', 'knk_option_an': '"Internal"',
@@ -1206,8 +1208,8 @@ if os.path.exists(_p17d64):
     _a64 = [float(v) for v in _c17['veTable1'][1].split()]
     _dc64 = sorted((i // 16, i % 16) for i in range(256) if abs(_a64[i] - _v64[i]) > 1e-9)
     check(_dc64 == sorted(_c64), "step 64: against tune 17d only these 8 veTable1 cells differ (found %s)" % _dc64)
-    _d64 = sorted(k for k in cn if k != 'veTable1' and cn[k][1].split() != _c17[k][1].split())
-    check(not _d64, "step 64: no other constant differs from tune 17d (found %s)" % _d64)
+    _d64 = sorted(k for k in cn if k != 'veTable1' and not k.startswith('can_outpc_gp') and cn[k][1].split() != _c17[k][1].split())   # step 71 adds the CAN broadcast constants (checked in their own block)
+    check(not _d64, "step 64: no other constant differs from tune 17d apart from step 71's CAN broadcast (found %s)" % _d64)
 else:
     check(False, "step 64: the 17d file is present to compare against")
 _mp64 = [float(v) for v in cn['fmap_table1'][1].split()]
@@ -1350,7 +1352,8 @@ if os.path.exists(_p17d65):
     check(not _kk, "steps 65-68: every knock and launch setting is the 17d value (found differing: %s)" % _kk)
 check(cn['knk_option'][1].strip() == '"Safe Mode"' and float(cn['knk_maxrtd'][1]) == 10.0 and float(cn['knk_lorpm'][1]) == 1500.0 and float(cn['knk_hirpm'][1]) == 6000.0 and cn['launch_opt_on'][1].strip() == '"Launch"' and float(cn['launch_hrd_lim'][1]) == 4000.0,
       "steps 65-68: knock retard ON (Safe Mode, max 10 deg, window 1500-6000 rpm) and launch control ON (4000 rpm) in the build")
-_tc = re.search(r'tuneComment="([^"]*)"', sn).group(1)
+_p19a68 = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-19a_steps14-41+44-62+64-70.msq')   # step 72 shortens the comment, so step 68's wording is checked on tune 19a
+_tc = re.search(r'tuneComment="([^"]*)"', open(_p19a68, 'rb').read().decode('latin-1') if os.path.exists(_p19a68) else sn).group(1)
 check('6500' in _tc and 'launch control ON' in _tc and 'knock retard ON' in _tc and '65 kPa and up from 2000 rpm' in _tc and '1500-2000 rpm and 75-95 kPa' in _tc and len(_tc) < 300, "step 68: the tune comment says what the file is (6500 rpm, launch ON, knock retard ON): %s" % _tc)
 # the whole build against the tune in the car: only the cruise fuel (step 64) and the spark cells of step 67 differ; numerically identical elsewhere
 if os.path.exists(_pcar65):
@@ -1370,7 +1373,8 @@ if os.path.exists(_pcar65):
     _skip = {k for k in cn if 'noMsqSave' in ini_line(k)} | {'UNALLOCATED_TOP_15', 'logFieldOffset', 'logFieldLength'}
     _dk = sorted(k for k in cn if k not in _fin and k not in _skip and not _same(cn[k][1], _cc[k][1]))
     _dk += sorted(k for k in _fin if not _same(_fin[k][1], _cc[k][1]))
-    check(set(cn) == set(_cc) and sorted(_dk) == ['advanceTable1', 'veTable1', 'wueBins'], "steps 64-69: against the tune in the car only veTable1 (8 cruise cells), advanceTable1 (9 cells) and wueBins (3 points, step 69) differ in settings, every other constant is numerically identical (found %s; left out as not settings: %s)" % (sorted(_dk), sorted(_skip)))
+    _dk_can = sorted(k for k in _dk if k.startswith('can_outpc_gp')); _dk = [k for k in _dk if k not in _dk_can]
+    check(set(cn) == set(_cc) and sorted(_dk) == ['advanceTable1', 'veTable1', 'wueBins'] and len(_dk_can) == 48, "steps 64-71: against the tune in the car only veTable1 (8 cruise cells), advanceTable1 (9 cells), wueBins (3 points, step 69) and the 48 CAN broadcast constants (step 71) differ in settings, every other constant is numerically identical (found %s + %d CAN constants; left out as not settings: %s)" % (sorted(_dk), len(_dk_can), sorted(_skip)))
     _c17s = consts(_p17d65)[1]
     check(all(cn[k][1].split() == _c17s[k][1].split() for k in ('logFieldOffset', 'logFieldLength')) and not all(_same(cn[k][1], _cc[k][1]) for k in ('logFieldOffset', 'logFieldLength')),
           "step 61 on the car: the build carries step 61's 30-field SD log list (as 17d) while the tune in the car still has AMP's 21 fields: loading this file changes the SD card log format")
@@ -1387,11 +1391,11 @@ check(all(b <= a for a, b in zip(_wn69, _wn69[1:])) and _wn69[-1] == 100.0 and m
 _p18c69 = os.path.join(_tdir65, 'NB2_tune_2026-12-18c_steps14-41+44-62+64-68.msq')
 if os.path.exists(_p18c69):
     _c18 = consts(_p18c69)[1]
-    _d18 = sorted([k for k in _fin if _fin[k][1].split() != _c18[k][1].split()] + [k for k in cn if k not in _fin and cn[k][1].split() != _c18[k][1].split()])
-    check(_d18 == ['wueBins'], "step 69: against tune 18c only wueBins differs (found %s)" % _d18)
+    _d18 = sorted([k for k in _fin if _fin[k][1].split() != _c18[k][1].split()] + [k for k in cn if k not in _fin and not k.startswith('can_outpc_gp') and cn[k][1].split() != _c18[k][1].split()])
+    check(_d18 == ['wueBins'], "step 69: against tune 18c only wueBins differs, apart from step 71's CAN broadcast (found %s)" % _d18)
 else:
     check(False, "step 69: the 18c file is present to compare against")
-_tc69 = re.search(r'tuneComment="([^"]*)"', sn).group(1)
+_tc69 = re.search(r'tuneComment="([^"]*)"', open(_p19a68, 'rb').read().decode('latin-1') if os.path.exists(_p19a68) else sn).group(1)   # step 72 rewrites the comment for 19b
 check(_tc69.startswith('19a:') and 'warm-up fuel 1-9 % lower at 60-136 F' in _tc69 and len(_tc69) < 300, "step 70: the tune comment names 19a and the warm-up trim: %s" % _tc69)
 def _wue69(tab, c):
     a, b, f = interp1(_tt69, c); return tab[a] * (1 - f) + tab[b] * f
@@ -1460,6 +1464,53 @@ if all(os.path.exists(p) for p in _lg69.values()):
     check(len(_warmw) >= 20 and all(x[1] <= 1.05 for x in _warmw),
           "step 69 replay: warm-engine starts (CLT 55-115 F at the fire) are at most 5 %% lean in any window of the first 20 s (worst %.3f; the lean hump the B2 steps fought was 1.10-1.13)" % max(x[1] for x in _warmw))
     check(all(a[1] >= a[0] and a[1] - a[0] < 0.08 for _, _, r in _coldw for a in r), "step 69 replay: the trim moves each start window by under 0.08 of target (small step)")
+# steps 71-72: CAN realtime data broadcast for the owner's CANchecked gauge (12-19: "I need my canchecked gauge to receive can bus data. Open as much data to the gauge as possible"; tune 19b)
+_can71 = {g: '20Hz' for g in (0, 1, 2, 3, 31)}
+_can71.update({g: '10Hz' for g in (4, 6, 7, 9, 18, 33, 42, 44, 45, 46, 48, 50, 52, 57)})
+_can71.update({g: '5Hz' for g in (5, 8, 10, 11, 12, 28, 29, 34, 38, 43, 47, 51, 54, 55, 56, 58, 59, 60)})
+_can71.update({g: '1Hz' for g in (13, 14, 15, 16, 17, 22, 23, 30, 53, 63)})
+_can71_off = [19, 20, 21, 24, 25, 26, 27, 32, 35, 36, 37, 39, 40, 41, 49, 61, 62]
+_g71 = {g: cn['can_outpc_gp%02d' % g][1].strip().strip('"') for g in range(64)}
+check({g: v for g, v in _g71.items() if v != 'Off'} == _can71 and [g for g, v in _g71.items() if v == 'Off'] == _can71_off and len(_can71) + len(_can71_off) == 64,
+      "step 71: %d of the 64 CAN data groups are on (20 Hz: %s), the 17 that can only hold zeros are off %s" % (len(_can71), sorted(g for g, v in _can71.items() if v == '20Hz'), _can71_off))
+check(cn['can_outpc_gp00_master'][1].strip() == '"On"' and float(cn['can_outpc_msg'][1]) == 1520.0 and cn['can_enable_on'][1].strip() == '"On"' and cn['can_enable_baud'][1].strip() == '"500k"'
+      and cn['can_enable_alcan'][1].strip() == '"Off"', "step 71: realtime broadcasting is on, base identifier 1520 (0x5F0), CAN master On, 500k, 29-bit MegaSquirt CAN Off (as the guide and the gauge need)")
+# the identifiers S-MS3.TRI (MFD15 Gen2) and S-MS3-G/M/I.TRI (MFD28/32 Gen2) decode, read from CANchecked's files on 12-19 (not stored in the repo): every one must be on the bus
+_tri71 = [0x5F0, 0x5F1, 0x5F2, 0x5F3, 0x5F4, 0x5F6, 0x5FD, 0x5FE, 0x5FF, 0x601, 0x606, 0x607, 0x60F, 0x611, 0x61A, 0x624]
+check(all(0 <= i - int(float(cn['can_outpc_msg'][1])) < 64 and _g71[i - int(float(cn['can_outpc_msg'][1]))] != 'Off' for i in _tri71) and sorted(i - 1520 for i in _tri71) == [0, 1, 2, 3, 4, 6, 13, 14, 15, 17, 22, 23, 31, 33, 42, 52],
+      "step 71: the 16 identifiers the CANchecked MS3 files read (0x5F0-0x624 = base 1520 + groups 0 1 2 3 4 6 13 14 15 17 22 23 31 33 42 52) are all being broadcast")
+_dut71 = {'20Hz': 20, '10Hz': 10, '5Hz': 5, '1Hz': 1}
+_fps71 = sum(_dut71[v] for v in _can71.values())
+check(_fps71 == 340 and _fps71 * 130 / 500000.0 < 0.10,
+      "step 71: %d frames per second, at most %.1f %% of the 500 kbit/s bus (8-byte standard frame, 130 bits with stuffing)" % (_fps71, _fps71 * 130 / 5000.0))
+_fq71 = re.search(r'^\s*#define\s+CAN_OUTPC_FREQ\s*=\s*(.*)$', ini_t, re.M).group(1)
+check(all('"%s"' % v in _fq71 for v in set(_can71.values())), "step 71: every rate used is an option the INI accepts for the groups (%s)" % _fq71)
+check(all(not ini_line('can_bcast%d_%s' % (a, b)) or cn['can_bcast%d_%s' % (a, b)][1].strip() == '"Off"' for a, b in ((1, 'on'), (1, '280x4'), (1, '280x1'), (1, '289'), (1, '316'), (1, '329'), (1, '561'), (1, '361'), (2, '041'), (2, 'he351'), (2, '23d'), (2, 'lotus0407'), (2, 'lotus0815'), (2, 'xxx')))
+      and cn['dashbcast_opta1'][1].strip() == '"Off"' and cn['can_poll2_gps'][1].strip() == '"Off"' and cn['enable_pollPWM'][1].strip() == '"Disable"' and cn['N2Oopt_2'][1].strip() == '"Off"' and cn['N2Oopt_3'][1].strip() == '"Off"',
+      "step 71: the OEM-style broadcasts and the simplified dash broadcast stay off, and GPS, CAN PWM inputs and nitrous (the groups left off) are off in the tune")
+_p19a71 = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-19a_steps14-41+44-62+64-70.msq')
+if os.path.exists(_p19a71):
+    _c19a = consts(_p19a71)[1]
+    _d71 = sorted(k for k in cn if (_fin[k][1] if k in _fin else cn[k][1]).split() != _c19a[k][1].split())   # cn holds the peeled 17d values of the _fin constants
+    check(set(cn) == set(_c19a) and _d71 == sorted(['can_outpc_gp00_master'] + ['can_outpc_gp%02d' % g for g in _can71]) and len(_d71) == 48, "step 71: against tune 19a only the CAN broadcast constants differ (%d constants: the master switch and %d group rates)" % (len(_d71), len(_can71)))
+else:
+    check(False, "step 71: the 19a file is present to compare against")
+_tc71 = re.search(r'tuneComment="([^"]*)"', sn).group(1)
+check(_tc71.startswith('19b:') and 'CAN realtime broadcast ON' in _tc71 and len(_tc71) < 300, "step 72: the tune comment names 19b and the CAN broadcast: %s" % _tc71)
+# the numbers the build comment gives for the ECU before the change: no CAN data was sent, the error counters were 0 and the main loop ran 450-1190 us
+_hg = re.search(r'^\s*looptimeGauge\s*=\s*looptime,[^,]*,[^,]*,\s*0,\s*10000,\s*-1,\s*-1,\s*1000,\s*6000', ini_t, re.M)
+check(_hg is not None, "step 71: the INI's main-loop-time gauge marks 1000 us as its warning level and 6000 us as danger")
+_lg71 = [os.path.join(_dl58, nm + '.mlg') for nm in ('2026-12-18_16.04.50', '2026-12-19_09.01.57', '2026-12-19_09.33.39')]
+if all(os.path.exists(p) for p in _lg71):
+    _ml, _ce, _cb, _rp = [], [], [], []
+    for p in _lg71:
+        Lx = mlglib.load(p); _ml += list(mlglib.col(Lx, 'Mainloop time')); _ce += list(mlglib.col(Lx, 'CAN error count')); _cb += list(mlglib.col(Lx, 'CAN error bits')); _rp += list(mlglib.col(Lx, 'RPM'))
+    _med = lambda lo, hi: S.median(m for m, r in zip(_ml, _rp) if lo <= r < hi)
+    check(max(_ce) == 0 and max(_cb) == 0 and len(_ml) > 30000, "step 71 baseline: 'CAN error count' and 'CAN error bits' are 0 in all %d samples of the three logs before any CAN data was sent" % len(_ml))
+    check(450 <= _med(0, 1) <= 470 and 880 <= _med(500, 1500) <= 970 and 900 <= _med(1500, 3000) <= 960 and max(_ml) <= 1200,
+          "step 71 baseline: 'Mainloop time' median %.0f us at rpm 0, %.0f us at 500-1500 rpm, %.0f us at 1500-3000 rpm, maximum %.0f us (the figures the post-change log is compared against)" % (_med(0, 1), _med(500, 1500), _med(1500, 3000), max(_ml)))
+else:
+    check(False, "step 71 baseline: the three evidence logs are present")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

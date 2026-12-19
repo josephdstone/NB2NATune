@@ -1076,6 +1076,57 @@ set_array('wueBins', wue)
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19a: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim, warm-up fuel 1-9 % lower at 60-136 F"', t, count=1)
 assert _kc == 1
 
+# 71. CAN REALTIME DATA BROADCAST for the owner's CANchecked gauge (tune 19b): `can_outpc_gp00_master` Off -> On and 47 of the 64 data groups on, at
+#     20 / 10 / 5 / 1 Hz. The owner 12-19: "create a new tune, I need my canchecked gauge to receive can bus data. Open as much data to the gauge as possible".
+#     Nothing in the tune sent any CAN data before (every can_outpc group, every can_bcast and the dash broadcast were Off); the CAN port itself was already
+#     enabled (`can_enable_on` On, 500k, base identifier `can_outpc_msg` 1520 = 0x5F0, 29-bit MegaSquirt CAN Off) and all of that stays.
+#     Sources: CANchecked's "Connection Guide Megasquirt/KDFI/UMC" v0.2 (canchecked.de): choose S-MS3.TRI on the display; in TunerStudio "CAN-Bus/Testmodes ->
+#     CAN Realtime Data Broadcasting" switch broadcasting On at base 1520, "tick all desired sensors in the available CAN Realtime Data Broadcasts", the screenshot
+#     shows 500k master enable and groups 00-09 and 11 On. The Megasquirt CAN realtime data broadcast document (msextra.com, 2016-02-17): 11-bit identifiers, base
+#     identifier + group number, big-endian, 500 kbit/s, "the user can enable/disable groups of 8 bytes of data". The MS3 1.6.1 INI (`can_outpc_gp00..63`, rates
+#     Off/1/2/5/10/20/50/100 Hz per group; its help: "pick an appropriate rate ... no benefit in transmitting slow changing data at a high rate").
+#     What the gauge reads: CANchecked's S-MS3.TRI (MFD15 Gen2) and S-MS3-G/M/I.TRI (MFD28/32 Gen2), 55 sensor rows each, decode the identifiers 0x5F0 0x5F1 0x5F2
+#     0x5F3 0x5F4 0x5F6 0x5FD 0x5FE 0x5FF 0x601 0x606 0x607 0x60F 0x611 0x61A 0x624 = groups 0 1 2 3 4 6 13 14 15 17 22 23 31 33 42 52: rpm and injector pulse width,
+#     spark advance and AFR target, baro / MAP / MAT / coolant, TPS and battery, EGO correction, VE, generic sensors 1-10, boost target and duty, EGT 1-8, AFR
+#     (group 31), gear, vehicle speed (VSS1) and knock retard. Those 16 groups are ON in every case, even where this car has no sensor (they read 0), so the
+#     gauge never waits for a frame it expects. The file ships with only those rows: to put anything else on a page (VVT angle, launch, per-cylinder knock, ...) the
+#     owner adds sensors with the identifier 1520 + group in CANchecked's DSS; the data is on the bus either way.
+#     "As much data as possible": everything else the car really produces is ON too (47 groups: all of 0-18, 22, 23, 28-31, 33, 34, 38, 42-48, 50-60, plus 63), at a
+#     rate that matches how fast the data moves: 20 Hz for groups 0 1 2 3 31 (rpm, pulse width, spark, AFR target, MAP, MAT, CLT, TPS, battery, AFR), 10 Hz for
+#     4 6 7 9 18 33 42 44 45 46 48 50 52 57 (corrections, VE, dwell, injector pulse widths, gear and idle PWM, speed, VVT angle / target / duty, per-cylinder
+#     knock, launch, knock retard, spark components), 5 Hz for 5 8 10 11 12 28 29 34 38 43 47 51 54 55 56 58 59 60 (status, corrections, idle target, sync counters, ports, loop
+#     time, retards, table spark), 1 Hz for 13 14 15 16 17 22 23 30 53 63 (generic sensors, ECU temperature (generic sensor 16 is "ECU temp" in this tune), boost,
+#     EGT, accelerometer, fuel sensors, generic closed loop: constant or zero here). 17 groups stay OFF because they can only hold zeros: PWseq cylinders 5-16
+#     (19 20 21), EGT 9-16 (24 25), AFR 9-16 (32), EGO voltage 5-16 (35 36 37), EGO correction 5-16 (39 40 41), knock cylinders 9-16 (49) on a four-cylinder engine,
+#     and the hardware this tune has switched off: nitrous (26: N2Oopt_2 and _3 Off), CAN PWM inputs (27: `enable_pollPWM` Disable), GPS (61 62: `can_poll2_gps` Off).
+#     Load: 340 frames per second (5 x 20 + 14 x 10 + 18 x 5 + 10 x 1 Hz), an 8-byte standard CAN frame is 108 bits before stuffing, 130 worst case, so at most 44 kbit/s =
+#     8.8 % of the 500 kbit/s bus. ECU side before the change (logs 12-18 16:04, 12-19 09:01 and 09:33, no data sent): 'CAN error count' 0 and 'CAN error bits' 0 in
+#     every sample, 'Mainloop time' median 458 us at rpm 0, 900-960 us from 500 to 5000 rpm, 1051 us above 5000 rpm, maximum 1186 us (the INI gauge marks 1000 us as its
+#     warning level). Whether sending 340 frames per second moves that is NOT known: no log with data on the bus exists. Check on the first log with the gauge connected:
+#     'CAN error count' and 'CAN error bits' stay 0, 'Mainloop time' stays within 15 % of the numbers above, and starts and idle read as before. If the main loop
+#     grows or the error counter runs, drop the groups to the 16 the gauge reads (the 1 Hz and 5 Hz groups first).
+#     Not changed: baud rate 500k (the display's CAN speed must be 500 kbit/s too), base identifier 1520, 29-bit MegaSquirt CAN Off (not needed; CANchecked does not use it),
+#     the simplified dash broadcast (`dashbcast_opta1` Off: base 1512, not read by S-MS3.TRI), the OEM-style broadcasts (`can_bcast1_*`, `can_bcast2_*` Off), the CAN
+#     receive and polling options. Wiring, termination and the display's own settings are not in the tune: the guide says the ECU already has a 120 ohm terminator and the
+#     display's own (Menu -> TRI File -> CanTerm) is on by default, only two are allowed on the bus. Not tested on the car. Revert: `can_outpc_gp00_master` Off.
+_can_on = {0: '20Hz', 1: '20Hz', 2: '20Hz', 3: '20Hz', 31: '20Hz'}
+_can_on.update({g: '10Hz' for g in (4, 6, 7, 9, 18, 33, 42, 44, 45, 46, 48, 50, 52, 57)})
+_can_on.update({g: '5Hz' for g in (5, 8, 10, 11, 12, 28, 29, 34, 38, 43, 47, 51, 54, 55, 56, 58, 59, 60)})
+_can_on.update({g: '1Hz' for g in (13, 14, 15, 16, 17, 22, 23, 30, 53, 63)})
+assert len(_can_on) == 47 and not set(_can_on) & {19, 20, 21, 24, 25, 26, 27, 32, 35, 36, 37, 39, 40, 41, 49, 61, 62}
+for _n, _old in (('can_enable_on', '"On"'), ('can_enable_alcan', '"Off"'), ('can_enable_baud', '"500k"'), ('can_outpc_msg', '1520.0'), ('can_outpc_gp00_master', '"Off"'),
+                 ('can_poll2_gps', '"Off"'), ('enable_pollPWM', '"Disable"'), ('N2Oopt_2', '"Off"'), ('N2Oopt_3', '"Off"'), ('dashbcast_opta1', '"Off"')):
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>%s</constant>' % (_n, re.escape(_old)), t), (_n, _old)
+set_scalar('can_outpc_gp00_master', '"On"')
+for _g in range(64):
+    _n = 'can_outpc_gp%02d' % _g
+    assert re.search(r'<constant[^>]*\bname="%s"[^>]*>"Off"</constant>' % _n, t), _n
+    if _g in _can_on: set_scalar(_n, '"%s"' % _can_on[_g])
+
+# 72. Tune comment for tune 19b (documentation only; the ECU never reads it): the 19a text, shortened, plus the CAN broadcast.
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19b: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 47 groups) for the CANchecked gauge"', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
