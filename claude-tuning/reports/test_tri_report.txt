@@ -1,0 +1,67 @@
+PASS base is CANchecked S-MS3.TRI as downloaded (sha256)
+PASS base has 56 rows, the new file 69 (13 appended)
+PASS the first 56 rows are byte-identical to the base (page positions keep)
+PASS LF line ends, ASCII, final newline
+PASS every row has 26 data columns and a trailing semicolon
+PASS new rows: header 0, big-endian
+PASS names are at most 15 characters, no special characters
+PASS new names are unique and not already in the base
+PASS every field fits inside the 8-byte frame (length 1, 2 or 4)
+PASS signedness flag is 0/1 and sensor type is 0 (no unit conversion) on all new rows
+PASS mask is 0 or a single bit and shift is that bit
+PASS AFR: raw 181 -> 18.1, the number TunerStudio shows
+PASS AFR Target: raw 147 -> 14.7
+PASS 'AFR' is type 0 (no unit conversion); the shipped 'Lambda1' row (type 4) is unchanged
+PASS photo arithmetic: 181 x 0.09996 x 14.7 = 265.96; 181 x 0.0068 x 14.7 = 18.1
+PASS VVT Angle: raw 390 -> 39.0 deg
+PASS VVT Angle: raw -34 -> -3.4 deg
+PASS VVT Angle: raw 246 -> 24.6 deg
+PASS VVT Angle: raw 0 -> 0.0 deg
+PASS VVT Target: raw 246 -> 24.6 deg
+PASS VVT Duty: raw 94 -> 36.85 %
+PASS Knock In: raw 362 -> 36.2 %
+PASS Knock Cyl 1-4: raw 65/98/91/60 -> 26.0/39.2/36.4/24.0 % (the 99th-percentile levels of the 12-13..12-19 logs)
+PASS status2 = 0b1100, status3 = 1 -> armed 1, active 1, fuel cut 1
+PASS status2 = 0b0100, status3 = 0b10000000 -> armed 1, active 0, fuel cut 0
+PASS other bits set -> all three read 0 (no cross-talk)
+PASS 'AFR' = id 1520+31 (0x60F), byte 0, 1 byte(s), unsigned, x0.1
+PASS 'AFR Target' = id 1520+1 (0x5F1), byte 4, 1 byte(s), unsigned, x0.1
+PASS 'VVT Angle' = id 1520+44 (0x61C), byte 0, 2 byte(s), signed, x0.1
+PASS 'VVT Target' = id 1520+45 (0x61D), byte 0, 2 byte(s), signed, x0.1
+PASS 'VVT Duty' = id 1520+46 (0x61E), byte 0, 1 byte(s), unsigned, x0.392
+PASS 'Knock In' = id 1520+4 (0x5F4), byte 0, 2 byte(s), signed, x0.1
+PASS 'Knock Cyl 1' = id 1520+48 (0x620), byte 0, 1 byte(s), unsigned, x0.4
+PASS 'Knock Cyl 2' = id 1520+48 (0x620), byte 1, 1 byte(s), unsigned, x0.4
+PASS 'Knock Cyl 3' = id 1520+48 (0x620), byte 2, 1 byte(s), unsigned, x0.4
+PASS 'Knock Cyl 4' = id 1520+48 (0x620), byte 3, 1 byte(s), unsigned, x0.4
+PASS 'Launch Armed' = id 1520+10 (0x5FA), byte 1, 1 byte(s), unsigned, x1
+PASS 'Launch Active' = id 1520+10 (0x5FA), byte 1, 1 byte(s), unsigned, x1
+PASS 'Fuel Cut' = id 1520+10 (0x5FA), byte 2, 1 byte(s), unsigned, x1
+PASS INI afr1: type U08 scale 0.1 matches 'AFR'
+PASS INI afrtgt1: type U08 scale 0.1 matches 'AFR Target'
+PASS INI knock: type S16 scale 0.1 matches 'Knock In'
+PASS INI vvt_ang1: type S16 scale 0.1 matches 'VVT Angle'
+PASS INI vvt_target1: type S16 scale 0.1 matches 'VVT Target'
+PASS INI vvt_duty1: type U08 scale 0.392 matches 'VVT Duty'
+PASS INI knock_cyl01: type U08 scale 0.4 matches 'Knock Cyl 1'
+PASS INI knock_cyl04: type U08 scale 0.4 matches 'Knock Cyl 4'
+PASS INI indicator {status2 & 4} matches the mask of 'Launch Armed'
+PASS INI indicator {status2 & 8} matches the mask of 'Launch Active'
+PASS INI indicator {status3 & 1} matches the mask of 'Fuel Cut'
+PASS INI labels: status: Launch Armed / Launch Active / Fuel Cut
+PASS tune 19b: broadcast master On, base identifier 1520 (the ids in the new rows are 1520 + group)
+PASS tune 19b: group 1 (id 0x5F1) is on at "20Hz"
+PASS tune 19b: group 4 (id 0x5F4) is on at "10Hz"
+PASS tune 19b: group 10 (id 0x5FA) is on at "5Hz"
+PASS tune 19b: group 31 (id 0x60F) is on at "20Hz"
+PASS tune 19b: group 44 (id 0x61C) is on at "10Hz"
+PASS tune 19b: group 45 (id 0x61D) is on at "10Hz"
+PASS tune 19b: group 46 (id 0x61E) is on at "10Hz"
+PASS tune 19b: group 48 (id 0x620) is on at "10Hz"
+PASS found 5 logs 12-16..12-19
+PASS logs: status2 bit 2 (armed) 6852, bit 3 (active) 87, status3 bit 0 (fuel cut) 7167 samples
+PASS logs: all 58 samples where the launch limiter acts (SPK: Launch Timing > 0) have the armed bit set
+PASS logs: knock level (max 71.1) and VVT duty (max 94.1) sit inside the 0-100 scale
+
+64 PASS, 0 FAIL
+ALL CHECKS PASSED
