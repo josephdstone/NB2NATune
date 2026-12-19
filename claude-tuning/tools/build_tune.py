@@ -1127,6 +1127,30 @@ for _g in range(64):
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19b: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 47 groups) for the CANchecked gauge"', t)
 assert _kc == 1
 
+# 73. CAN broadcast trimmed to what the owner's gauge reads (tune 19c). The owner 12-19: "Check the can tune settings. Ensure they match what my gauge is supposed to
+#     receive. And speed up the refresh rate on my gauge". The gauge file gauge/S-MS3-NB2.TRI reads 21 groups: 0 1 2 3 4 6 10 13 14 15 17 22 23 31 33 42 44 45 46 48 52
+#     (CANchecked's 16 plus 10, 44, 45, 46, 48 for the appended rows). 19b had 47 groups on (340 frames/s); the other 26 were read by nothing. The 12-19 15:02 log
+#     with 19b: 'Mainloop time' 1183-1210 us median (before 902-944; INI warning level 1000 us), 'CAN error bits' 2048 from the first second.
+#     Rates: AFR (group 31) 50 Hz, rpm/pulse width/spark/targets (0 2 3) 20 Hz, 1 4 44 45 46 48 10 Hz, 6 10 33 42 52 5 Hz, slow sensors 1 Hz = 201 frames/s.
+#     The main-loop effect is an estimate (about 0.76 us per frame/s, 19b: +260 us), NOT measured: check 'Mainloop time' and 'CAN error count' on the first log.
+_can73 = {31: '50Hz'}
+_can73.update({g: '20Hz' for g in (0, 2, 3)})
+_can73.update({g: '10Hz' for g in (1, 4, 44, 45, 46, 48)})
+_can73.update({g: '5Hz' for g in (6, 10, 33, 42, 52)})
+_can73.update({g: '1Hz' for g in (13, 14, 15, 17, 22, 23)})
+assert len(_can73) == 21
+for _g in range(64):
+    _n = 'can_outpc_gp%02d' % _g
+    if _g in _can_on:
+        assert re.search(r'<constant[^>]*\bname="%s"[^>]*>"%s"</constant>' % (_n, _can_on[_g]), t), _n
+    else:
+        assert re.search(r'<constant[^>]*\bname="%s"[^>]*>"Off"</constant>' % _n, t), _n
+    set_scalar(_n, '"%s"' % _can73.get(_g, 'Off'))
+
+# 74. Tune comment for tune 19c (documentation only).
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19c: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 21 groups the gauge reads, AFR 50 Hz)"', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
