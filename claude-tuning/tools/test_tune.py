@@ -38,11 +38,12 @@ opts = re.search(r'^\s*tempUnits\s*=\s*bits[^\n]*', ini_t, re.M).group(0)
 check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the firmware accepts" % cn['tempUnits'][1].strip())
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
-expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimOption_spkcut',
+expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimNormal2', 'RevLimOption_spkcut',
                    'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'spk_mode0', 'timing_flags') if cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
+    s = re.sub(r'tuneComment="[^"]*"', 'tuneComment=""', s)   # step 68 writes a tune comment into the header
     for k in expected:
         s = re.sub(r'(<constant[^>]*\bname="%s"[^>]*>).*?(</constant>)' % re.escape(k), r'\1\2', s, flags=re.S)
     return s
@@ -82,6 +83,14 @@ for k in expected:
         if lo is None:
             check(False, "%s: could not read INI limits" % k); continue
         check(all(lo <= v <= hi for v in nums), "%s within INI limits [%g, %g]: %s" % (k, lo, hi, nums[:12]))
+# Steps 65-67 (tune 18c) change three constants that the older checks below were written for: from here until the step 65-68 block, cn holds the
+# tune-17d values of RevLimNormal2, RevLimRpm1 and advanceTable1 (the same peeling step 58 and step 64 use for the VE table); _fin keeps the real ones.
+_p17d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
+_fin = {k: cn[k] for k in ('RevLimNormal2', 'RevLimRpm1', 'advanceTable1')}
+check(os.path.exists(_p17d_pl), "steps 65-67: the 17d file the older checks are peeled back to is present")
+if os.path.exists(_p17d_pl):
+    _c17pl = consts(_p17d_pl)[1]
+    for k in _fin: cn[k] = _c17pl[k]
 v = [float(x) for x in cn['RevLimRpm1'][1].split()]
 check(all(b >= a for a, b in zip(v, v[1:])) and v[-1] == float(cn['RevLimNormal2'][1]), "CLT rev-limit curve rises and ends at the 7000 rpm hard limit")
 v = [float(x) for x in cn['taeBins'][1].split()]
@@ -1245,6 +1254,126 @@ if os.path.exists(_pcar) and os.path.exists(_pcb):
     check(_vcb == _v64 or all(abs(_vcb[i] - _v64[i]) < 0.05 for i in range(256)), "step 64 car file: its VE table equals the default build's (the car ran 17d's VE table)")
 else:
     print("   step 64 car file: not present, skipped")
+# steps 65-68: "prevent ping, keep limit and launch control" (the owner 12-18; tune 18c). cn holds the 17d values of three constants (peeled above); _fin has the build's.
+_tdir65 = os.path.dirname(os.path.abspath(NEW))
+_p17d65 = os.path.join(_tdir65, 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
+_pcar65 = os.path.join(_tdir65, 'car_CurrentTune_2026-12-18_1605_best-attempt.msq')
+_sm65 = arr(cn, 'smap_table1'); _sr65 = arr(cn, 'srpm_table1')
+check(_sm65 == [30.0, 40.0, 45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0, 90.0, 95.0, 100.0, 150.0, 200.0, 250.0] and _sr65 == [700.0, 950.0, 1200.0, 1500.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0, 4900.0, 5400.0, 6000.0, 6500.0, 7000.0, 7200.0, 7500.0],
+      "steps 65-67: the spark table is read on its own axes (smap_table1 / srpm_table1), not the fuel table's")
+_af = [float(x) for x in _fin['advanceTable1'][1].split()]
+# step 65: rev limit 6500
+_rl65 = [float(x) for x in _fin['RevLimRpm1'][1].split()]
+check(float(_fin['RevLimNormal2'][1]) == 6500.0 and _rl65 == [4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 6500.0, 6500.0] and all(b >= a for a, b in zip(_rl65, _rl65[1:])),
+      "step 65: hard limit 6500 rpm and the coolant curve 4000/4500/5000/5500/6000/6500/6500/6500 (rises, ends at the hard limit)")
+_ct = ('RevLimOption_retard', 'RevLimOption_spkcut', 'RevLimOption_fuelprog', 'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimMaxRtd', 'RevLimNormal2_hyst', 'RevLimLookup', 'TpsBypassCLTRevlim')
+check(all(cn[k][1].split() == consts(_p17d65)[1][k][1].split() for k in _ct) if os.path.exists(_p17d65) else False, "step 65: every other limiter setting (type, retard, hysteresis, coolant points, TPS bypass) is the 17d value")
+check(float(cn['launch_hrd_lim'][1]) == 4000.0 and 4000.0 <= min(_rl65) and float(cn['launch_hrd_lim'][1]) < float(_fin['RevLimNormal2'][1]), "step 65: the 4000 rpm launch limit sits at or under every point of the 6500 rpm curve")
+_p1218 = os.path.join(os.path.dirname(LOGS[0]), '2026-12-18_16.04.50.mlg') if LOGS else ''
+if os.path.exists(_p1218):
+    _L65 = mlglib.load(_p1218); _c65 = lambda q: mlglib.col(_L65, q)
+    _t65, _r65, _m65, _tp65, _sp65, _kr65, _cl65, _mt65, _vs65, _sl65 = (_c65(q) for q in ("Time", "RPM", "MAP", "TPS", "SPK: Spark Advance", "SPK: Knock retard", "CLT", "MAT", "VSS1", "SecL"))
+    check(6400 <= max(_r65) <= 6560, "step 65: the evidence drive (12-18 16:04) ran this 6500 limit: peak rpm %.0f" % max(_r65))
+    def _br65(xs, x):
+        if x <= xs[0]: return 0, 0, 0.0
+        if x >= xs[-1]: return len(xs) - 1, len(xs) - 1, 0.0
+        for i in range(len(xs) - 1):
+            if xs[i] <= x <= xs[i + 1]: return i, i + 1, (x - xs[i]) / (xs[i + 1] - xs[i])
+    def _bil65(T, r, m):
+        c0, c1, fx = _br65(_sr65, r); r0, r1, fy = _br65(_sm65, m)
+        return (T[r0 * 16 + c0] * (1 - fx) + T[r0 * 16 + c1] * fx) * (1 - fy) + (T[r1 * 16 + c0] * (1 - fx) + T[r1 * 16 + c1] * fx) * fy
+    _cars = [float(x) for x in consts(_pcar65)[1]['advanceTable1'][1].split()] if os.path.exists(_pcar65) else None
+    if _cars:
+        _dd = sorted(_sp65[i] - _bil65(_cars, _r65[i], _m65[i]) for i in range(len(_t65)) if _vs65[i] > 5 and _tp65[i] > 20 and _kr65[i] == 0 and 2000 <= _r65[i] <= 6000 and _mt65[i] < 100)
+        check(len(_dd) > 1500 and sum(1 for x in _dd if abs(x) <= 0.5) / len(_dd) > 0.99, "steps 66-67: the car's own spark table reproduces the logged spark on the 12-18 drive (%d loaded samples, %.1f %% within 0.5 deg; so the axes and the interpolation are right)" % (len(_dd), 100.0 * sum(1 for x in _dd if abs(x) <= 0.5) / len(_dd)))
+        _red = [_bil65(_cars, _r65[i], _m65[i]) - _bil65(_af, _r65[i], _m65[i]) for i in range(len(_t65))]
+        _ev = [i for i in range(len(_t65)) if 399.8 <= _t65[i] <= 400.3]
+        check(len(_ev) >= 6 and all(abs(_red[i] - 2.0) < 1e-6 for i in _ev), "step 67: the 7 samples of the 12-18 knock event (400.0 s, 1613-1908 rpm, 77-78 kPa) would have had %.1f deg less spark" % S.mean(_red[i] for i in _ev))
+        _w = [i for i in range(len(_t65)) if _cl65[i] >= 160 and _tp65[i] >= 15 and _sl65[i] >= 90]
+        _chg = [i for i in _w if _red[i] > 0.1]
+        _wot = [i for i in _w if _tp65[i] > 90 and _r65[i] >= 2600]
+        print("   step 67: warm loaded samples %d, %d (%.1f %%) change by a mean %.2f deg, all at %.0f-%.0f rpm and %.0f-%.0f kPa; full throttle at 2600 rpm and up: max change %.3f deg (n=%d)"
+              % (len(_w), len(_chg), 100.0 * len(_chg) / len(_w), S.mean(_red[i] for i in _chg), min(_r65[i] for i in _chg), max(_r65[i] for i in _chg), min(_m65[i] for i in _chg), max(_m65[i] for i in _chg), max(_red[i] for i in _wot), len(_wot)))
+        check(min(_red) >= -1e-9 and max(_red) <= 2.0 + 1e-9 and len(_chg) / len(_w) < 0.10 and min(_r65[i] for i in _chg) >= 1200 and max(_r65[i] for i in _chg) <= 2700 and min(_m65[i] for i in _chg) >= 70.0 and max(_red[i] for i in _wot) < 1e-9,
+              "step 67: over the whole drive the spark is never raised, never cut by more than 2 deg, only below 2700 rpm and from 70 kPa up (%.1f %% of warm loaded samples), and full throttle from 2600 rpm up is not touched" % (100.0 * len(_chg) / len(_w)))
+    _ks = [i for i in range(len(_t65)) if _kr65[i] > 0]
+    _cyl = [_c65('Knock cyl# %d' % q) for q in (1, 2, 3, 4)]
+    _thr = [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]; _kb = [500.0, 1000.0, 1500.0, 2000.0, 2500.0, 3000.0, 4000.0, 5000.0, 6000.0, 7000.0]
+    def _th65(r):
+        for q in range(1, len(_kb)):
+            if r <= _kb[q]: return _thr[q - 1] + (r - _kb[q - 1]) / (_kb[q] - _kb[q - 1]) * (_thr[q] - _thr[q - 1])
+        return _thr[-1]
+    _over = [i for i in range(len(_t65)) if _cl65[i] >= 160 and _sl65[i] >= 90 and 1500 <= _r65[i] <= 6000 and _tp65[i] >= 15 and max(c[i] for c in _cyl) > _th65(_r65[i])]
+    print("   step 67: knock evidence: retard samples %d (t %.2f-%.2f s, rpm %.0f-%.0f, MAP %.1f-%.1f, max retard %.1f deg); samples over the threshold %d, at t %s"
+          % (len(_ks), _t65[_ks[0]], _t65[_ks[-1]], min(_r65[i] for i in _ks), max(_r65[i] for i in _ks), min(_m65[i] for i in _ks), max(_m65[i] for i in _ks), max(_kr65[i] for i in _ks), len(_over), sorted(set(round(_t65[i]) for i in _over))))
+    check(len(_ks) >= 20 and _t65[_ks[-1]] - _t65[_ks[0]] < 3.0 and min(_r65[i] for i in _ks) >= 1500 and min(_m65[i] for i in _ks) >= 75.0 and max(_kr65[i] for i in _ks) <= 3.0 + 1e-6 and 3 <= len(_over) <= 8 and all(399 <= _t65[i] <= 404 for i in _over),
+          "step 67 evidence: the 12-18 drive has ONE knock retard event (3 s, 1500+ rpm, 75+ kPa, 3 deg at most) and every threshold crossing sits in it (%d samples)" % len(_over))
+else:
+    check(False, "steps 65-67: the 12-18 16:04 evidence log is present")
+# step 66: against 17d, rows 65-250 kPa x 2000-7500 rpm, -1 at 2000 and -2 from 2600, apart from step 67's cells
+_lug = {(r, c) for r in (_sm65.index(k) for k in (75.0, 80.0, 90.0, 95.0)) for c in (3, 4)} | {(_sm65.index(k), c) for k in (100.0, 150.0, 200.0, 250.0) for c in (3, 4)}
+if os.path.exists(_p17d65):
+    _a17 = [float(x) for x in consts(_p17d65)[1]['advanceTable1'][1].split()]
+    _rows66 = [_sm65.index(k) for k in (65.0, 70.0, 75.0, 80.0, 90.0, 95.0, 100.0, 150.0, 200.0, 250.0)]
+    _okp = all(abs(_af[r * 16 + c] - (_a17[r * 16 + c] - (1.0 if c == 4 else 2.0))) < 1e-9 for r in _rows66 for c in range(4, 16) if (r, c) not in _lug)
+    _oth = all(abs(_af[i] - _a17[i]) < 1e-9 for i in range(256) if not (i // 16 in _rows66 and i % 16 >= 4) and (i // 16, i % 16) not in _lug)
+    check(_okp and _oth, "step 66: rows 65-250 kPa x 2000-7500 rpm are 17d minus 1.0 deg at 2000 rpm and minus 2.0 from 2600 rpm up; no other cell outside step 67's differs from 17d")
+    check(abs(_af[_sm65.index(80.0) * 16 + 5] - 26.8) < 1e-9 and abs(_af[_sm65.index(80.0) * 16 + 11] - 30.6) < 1e-9 and max(_af[_sm65.index(k) * 16 + c] for k in (75.0, 80.0, 90.0, 95.0, 100.0) for c in range(5, 16)) <= 31.4 + 1e-9,
+          "step 66: full throttle (80 kPa row) is 26.8 deg at 2600 rpm and 30.6 at 6000 (17d 28.8 / 32.6), nothing at 75-100 kPa above 31.4")
+    check(all(abs(_af[_sm65.index(k) * 16 + 3] - (_a17[_sm65.index(k) * 16 + 3] - 2.0)) < 1e-9 and abs(_af[_sm65.index(k) * 16 + 4] - (_a17[_sm65.index(k) * 16 + 4] - 3.0)) < 1e-9 for k in (75.0, 80.0, 90.0, 95.0)),
+          "step 67: at 75/80/90/95 kPa the 1500 rpm cells are 17d minus 2.0 and the 2000 rpm cells 17d minus 3.0 (step 66's 1.0 plus step 67's 2.0)")
+    _dif = sorted((i // 16, i % 16) for i in range(256) if abs(_af[i] - _a17[i]) > 1e-9)
+    check(len(_dif) == 124, "step 66+67: %d spark cells differ from tune 17d (120 from step 66, plus the 4 step-67 cells in the 1500 rpm column)" % len(_dif))
+else:
+    check(False, "steps 66-67: the 17d file is present to compare against")
+# step 67: against the car's own table exactly the 8 lug cells and the one cap cell differ
+if os.path.exists(_pcar65):
+    _cs = [float(x) for x in consts(_pcar65)[1]['advanceTable1'][1].split()]
+    _dc = {(i // 16, i % 16): round(_af[i] - _cs[i], 3) for i in range(256) if abs(_af[i] - _cs[i]) > 1e-9}
+    _l8 = {(_sm65.index(k), c) for k in (75.0, 80.0, 90.0, 95.0) for c in (3, 4)}
+    _cap = (_sm65.index(100.0), 4)
+    check(set(_dc) == _l8 | {_cap} and all(_dc[x] == -2.0 for x in _l8) and abs(_dc[_cap] + 0.1) < 1e-9,
+          "step 67: against the car's own spark table exactly the 8 cells at 75/80/90/95 kPa x 1500/2000 rpm are 2.0 deg lower, plus 100 kPa x 2000 rpm capped 0.1 lower (found %d cells)" % len(_dc))
+    check(all(_af[i] <= _cs[i] + 1e-9 for i in range(256)), "steps 66-67: no spark cell is higher than in the tune in the car (the build only takes timing out)")
+for _c in (3, 4):
+    _colv = [_af[_sm65.index(k) * 16 + _c] for k in (65.0, 70.0, 75.0, 80.0, 90.0, 95.0, 100.0, 150.0, 200.0, 250.0)]
+    check(all(b <= a + 1e-9 for a, b in zip(_colv, _colv[1:])), "step 67: spark never rises with load at %.0f rpm from 65 to 250 kPa (the rows the build touches; the 50-60 kPa rows keep the shape steps 18-21 gave them): %s" % (_sr65[_c], _colv))
+for _k in (65.0, 70.0, 75.0, 80.0, 90.0, 95.0, 100.0):
+    _rowv = [_af[_sm65.index(k_) * 16 + c] for k_ in (_k,) for c in range(0, 6)]
+    check(all(b >= a - 1e-9 for a, b in zip(_rowv, _rowv[1:])), "step 67: spark still rises with rpm from 700 to 2600 at %.0f kPa: %s" % (_k, _rowv))
+# knock and launch exactly as in 17d (they stay ON); the knock window and thresholds are not changed here
+if os.path.exists(_p17d65):
+    _c17b = consts(_p17d65)[1]
+    _kk = [k for k in cn if (k.startswith('knk_') or k.startswith('knock_') or k.startswith('launch')) and cn[k][1].split() != _c17b[k][1].split()]
+    check(not _kk, "steps 65-68: every knock and launch setting is the 17d value (found differing: %s)" % _kk)
+check(cn['knk_option'][1].strip() == '"Safe Mode"' and float(cn['knk_maxrtd'][1]) == 10.0 and float(cn['knk_lorpm'][1]) == 1500.0 and float(cn['knk_hirpm'][1]) == 6000.0 and cn['launch_opt_on'][1].strip() == '"Launch"' and float(cn['launch_hrd_lim'][1]) == 4000.0,
+      "steps 65-68: knock retard ON (Safe Mode, max 10 deg, window 1500-6000 rpm) and launch control ON (4000 rpm) in the build")
+_tc = re.search(r'tuneComment="([^"]*)"', sn).group(1)
+check('6500' in _tc and 'launch control ON' in _tc and 'knock retard ON' in _tc and '65 kPa and up from 2000 rpm' in _tc and '1500-2000 rpm and 75-95 kPa' in _tc and len(_tc) < 300, "step 68: the tune comment says what the file is (6500 rpm, launch ON, knock retard ON): %s" % _tc)
+# the whole build against the tune in the car: only the cruise fuel (step 64) and the spark cells of step 67 differ; numerically identical elsewhere
+if os.path.exists(_pcar65):
+    _sc, _cc = consts(_pcar65)
+    def _same(a, b):
+        x, y = a.split(), b.split()
+        if len(x) != len(y): return False
+        for p, q in zip(x, y):
+            try:
+                if abs(float(p) - float(q)) > 1e-9: return False
+            except ValueError:
+                if p != q: return False
+        return True
+    # Not settings: constants the INI marks noMsqSave (TunerStudio's own pin-usage and field-offset caches) and UNALLOCATED_TOP_15 (raw bytes the INI does not
+    # define; the car's file holds what the ECU returned). The SD log field list (logFieldOffset/Length) is a setting: the car still has AMP's 21 fields, the build
+    # has step 61's 30, so it is compared against tune 17d instead.
+    _skip = {k for k in cn if 'noMsqSave' in ini_line(k)} | {'UNALLOCATED_TOP_15', 'logFieldOffset', 'logFieldLength'}
+    _dk = sorted(k for k in cn if k not in _fin and k not in _skip and not _same(cn[k][1], _cc[k][1]))
+    _dk += sorted(k for k in _fin if not _same(_fin[k][1], _cc[k][1]))
+    check(set(cn) == set(_cc) and sorted(_dk) == ['advanceTable1', 'veTable1'], "steps 64-68: against the tune in the car only veTable1 (8 cruise cells) and advanceTable1 (9 cells) differ in settings, every other constant is numerically identical (found %s; left out as not settings: %s)" % (sorted(_dk), sorted(_skip)))
+    _c17s = consts(_p17d65)[1]
+    check(all(cn[k][1].split() == _c17s[k][1].split() for k in ('logFieldOffset', 'logFieldLength')) and not all(_same(cn[k][1], _cc[k][1]) for k in ('logFieldOffset', 'logFieldLength')),
+          "step 61 on the car: the build carries step 61's 30-field SD log list (as 17d) while the tune in the car still has AMP's 21 fields: loading this file changes the SD card log format")
+else:
+    print("   steps 65-68: the tune in the car is not present, skipped")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

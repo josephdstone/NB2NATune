@@ -1,18 +1,19 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-18b_steps14-41+44-62+64.msq
+PASS XML parses: NB2_tune_2026-12-18c_steps14-41+44-62+64-68.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimNormal2', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
+PASS RevLimNormal2 within INI limits [0, 20000]: [6500.0]
 PASS RevLimOption_fuelcut = "On" is a valid option in the INI
 PASS RevLimOption_spkcut = "Off" is a valid option in the INI
-PASS RevLimRpm1 within INI limits [0, 20000]: [4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 7000.0, 7000.0]
+PASS RevLimRpm1 within INI limits [0, 20000]: [4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 6500.0, 6500.0]
 PASS TpsBypassCLTRevlim within INI limits [0, 120]: [101.0]
 PASS ac_idleup_delay within INI limits [0, 1000]: [500.0]
 PASS advanceTable1 within INI limits [-10, 90]: [13.5, 8.5, 8.5, 13.3, 22.7, 33.9, 34.3, 34.7, 35.2, 35.6, 36.0, 36.4]
@@ -60,6 +61,7 @@ PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
 PASS vvt_startdelay within INI limits [1, 25.5]: [25.5]
 PASS vvt_timing1 within INI limits [-360, 720]: [0.0, 0.0, 9.5, 11.0, 13.0, 10.8, 4.3, 0.0, 0.0, 0.0, 13.9, 14.6]
 PASS wueBins within INI limits [100, 255]: [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0]
+PASS steps 65-67: the 17d file the older checks are peeled back to is present
 PASS CLT rev-limit curve rises and ends at the 7000 rpm hard limit
 PASS accel enrichment amounts rise with TPSdot
 PASS full-load AFR targets from 2000 rpm up are between 12.4 and 13.0
@@ -343,8 +345,38 @@ PASS step 64 car file: XML parses
 PASS step 64 car file: only veTable1 differs from the tune in the car (launch, knock, rev limit 6500, spark table all as loaded)
 PASS step 64 car file: the same 8 cells and values as the build_tune.py file, from the car's own table
 PASS step 64 car file: its VE table equals the default build's (the car ran 17d's VE table)
+PASS steps 65-67: the spark table is read on its own axes (smap_table1 / srpm_table1), not the fuel table's
+PASS step 65: hard limit 6500 rpm and the coolant curve 4000/4500/5000/5500/6000/6500/6500/6500 (rises, ends at the hard limit)
+PASS step 65: every other limiter setting (type, retard, hysteresis, coolant points, TPS bypass) is the 17d value
+PASS step 65: the 4000 rpm launch limit sits at or under every point of the 6500 rpm curve
+PASS step 65: the evidence drive (12-18 16:04) ran this 6500 limit: peak rpm 6495
+PASS steps 66-67: the car's own spark table reproduces the logged spark on the 12-18 drive (2838 loaded samples, 99.9 % within 0.5 deg; so the axes and the interpolation are right)
+PASS step 67: the 7 samples of the 12-18 knock event (400.0 s, 1613-1908 rpm, 77-78 kPa) would have had 2.0 deg less spark
+   step 67: warm loaded samples 3747, 213 (5.7 %) change by a mean 1.41 deg, all at 1219-2560 rpm and 70-81 kPa; full throttle at 2600 rpm and up: max change 0.000 deg (n=614)
+PASS step 67: over the whole drive the spark is never raised, never cut by more than 2 deg, only below 2700 rpm and from 70 kPa up (5.7 % of warm loaded samples), and full throttle from 2600 rpm up is not touched
+   step 67: knock evidence: retard samples 32 (t 400.06-402.23 s, rpm 1601-3002, MAP 75.2-80.9, max retard 3.0 deg); samples over the threshold 6, at t [400, 404]
+PASS step 67 evidence: the 12-18 drive has ONE knock retard event (3 s, 1500+ rpm, 75+ kPa, 3 deg at most) and every threshold crossing sits in it (6 samples)
+PASS step 66: rows 65-250 kPa x 2000-7500 rpm are 17d minus 1.0 deg at 2000 rpm and minus 2.0 from 2600 rpm up; no other cell outside step 67's differs from 17d
+PASS step 66: full throttle (80 kPa row) is 26.8 deg at 2600 rpm and 30.6 at 6000 (17d 28.8 / 32.6), nothing at 75-100 kPa above 31.4
+PASS step 67: at 75/80/90/95 kPa the 1500 rpm cells are 17d minus 2.0 and the 2000 rpm cells 17d minus 3.0 (step 66's 1.0 plus step 67's 2.0)
+PASS step 66+67: 124 spark cells differ from tune 17d (120 from step 66, plus the 4 step-67 cells in the 1500 rpm column)
+PASS step 67: against the car's own spark table exactly the 8 cells at 75/80/90/95 kPa x 1500/2000 rpm are 2.0 deg lower, plus 100 kPa x 2000 rpm capped 0.1 lower (found 9 cells)
+PASS steps 66-67: no spark cell is higher than in the tune in the car (the build only takes timing out)
+PASS step 67: spark never rises with load at 1500 rpm from 65 to 250 kPa (the rows the build touches; the 50-60 kPa rows keep the shape steps 18-21 gave them): [20.6, 20.0, 17.3, 14.5, 14.5, 12.7, 12.7, 11.1, 6.0, 1.8]
+PASS step 67: spark never rises with load at 2000 rpm from 65 to 250 kPa (the rows the build touches; the 50-60 kPa rows keep the shape steps 18-21 gave them): [25.8, 25.1, 22.4, 19.1, 17.4, 15.6, 15.6, 11.8, 6.4, 1.9]
+PASS step 67: spark still rises with rpm from 700 to 2600 at 65 kPa: [13.7, 17.0, 20.0, 20.6, 25.8, 30.1]
+PASS step 67: spark still rises with rpm from 700 to 2600 at 70 kPa: [12.8, 14.8, 17.2, 20.0, 25.1, 29.4]
+PASS step 67: spark still rises with rpm from 700 to 2600 at 75 kPa: [12.0, 14.1, 16.4, 17.3, 22.4, 28.7]
+PASS step 67: spark still rises with rpm from 700 to 2600 at 80 kPa: [11.1, 11.9, 13.6, 14.5, 19.1, 26.8]
+PASS step 67: spark still rises with rpm from 700 to 2600 at 90 kPa: [11.3, 12.4, 14.1, 14.5, 17.4, 23.1]
+PASS step 67: spark still rises with rpm from 700 to 2600 at 95 kPa: [9.5, 10.7, 12.5, 12.7, 15.6, 21.3]
+PASS step 67: spark still rises with rpm from 700 to 2600 at 100 kPa: [5.5, 7.5, 10.5, 12.7, 15.6, 19.4]
+PASS steps 65-68: every knock and launch setting is the 17d value (found differing: [])
+PASS steps 65-68: knock retard ON (Safe Mode, max 10 deg, window 1500-6000 rpm) and launch control ON (4000 rpm) in the build
+PASS step 68: the tune comment says what the file is (6500 rpm, launch ON, knock retard ON): 18c: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim
+PASS steps 64-68: against the tune in the car only veTable1 (8 cruise cells) and advanceTable1 (9 cells) differ in settings, every other constant is numerically identical (found ['advanceTable1', 'veTable1']; left out as not settings: ['UNALLOCATED_TOP_15', 'logFieldLength', 'logFieldOffset', 'ltt_loads', 'ltt_rpms', 'ltt_table1', 'portusage', 'portusage_a', 'portusage_ad0h', 'portusage_ad0l', 'portusage_b', 'portusage_canadc', 'portusage_canadc_src', 'portusage_canin', 'portusage_canin_src', 'portusage_canout', 'portusage_canout1_src', 'portusage_canout2_src', 'portusage_canpwm', 'portusage_canpwm_src', 'portusage_e', 'portusage_h', 'portusage_j', 'portusage_k', 'portusage_loop', 'portusage_m', 'portusage_p', 'portusage_pwmscl', 'portusage_s', 'portusage_t', 'qfrtfielddata'])
+PASS step 61 on the car: the build carries step 61's 30-field SD log list (as 17d) while the tune in the car still has AMP's 21 fields: loading this file changes the SD card log format
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 
 ALL CHECKS PASSED
-exit 0

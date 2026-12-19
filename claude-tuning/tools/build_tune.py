@@ -985,6 +985,68 @@ for (_r, _c), (_old, _new) in _c64.items():
     _ve[_r * 16 + _c] = _new
 set_array('veTable1', _ve)
 
+# 65. REV LIMIT 6500 rpm, kept from the owner's own tune (12-18 16:05, saved as tunes/car_CurrentTune_2026-12-18_1605_best-attempt.msq). The owner
+#     12-18: "prevent ping, keep limit and launch control". The car runs 17d plus three changes made outside this repo; this is the first:
+#     `RevLimNormal2` 7000 -> 6500 and the last two cells of the CLT curve `RevLimRpm1` (7000, 7000 at the two hottest coolant points) -> 6500, so
+#     the curve now rises 4000/4500/5000/5500/6000/6500/6500/6500 and ends at the hard limit. Everything else about the limiter stays: fuel cut,
+#     progressive retard, hysteresis 100, `RevLimMaxRtd` 12. 12-18 16:04 log with this limit: rpm peaked at 6495, the retard ramp starts about
+#     6400 rpm (2-11 deg) and the fuel cut acted once (900 s). Launch control (4000 rpm hard limit) sits well under the curve, so it is untouched.
+#     Revert: 7000 and 7000/7000.
+assert re.search(r'<constant[^>]*\bname="RevLimNormal2"[^>]*>([^<]*)<', t).group(1) == '7000.0'
+set_scalar('RevLimNormal2', '6500.0')
+_rl = get_array('RevLimRpm1')
+assert _rl == [4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 7000.0, 7000.0], _rl
+_rl[6] = _rl[7] = 6500.0
+set_array('RevLimRpm1', _rl)
+
+# 66. SPARK 1-2 deg LOWER AT LOAD, kept from the owner's own tune (the second of the three outside changes; same request as step 65). `advanceTable1`
+#     is read on its own axes (`smap_table1` 30/40/45/50/55/60/65/70/75/80/90/95/100/150/200/250 kPa, `srpm_table1` 700/950/1200/1500/2000/2600/.../7500
+#     rpm; NOT the fuel table's axes). Rows 65 kPa and up (10 rows), columns 2000-7500 rpm (12 columns, 120 cells): -1.0 deg at 2000 rpm, -2.0 deg from
+#     2600 rpm up. Rows below 65 kPa (light load, cruise advance), the 700-1500 rpm columns and the idle advance are untouched. Full throttle at this
+#     altitude (80 kPa row): 26.8 deg at 2600 rpm rising to 30.6 at 6000 and above, was 28.8 to 32.6. Replayed against the 12-18 16:04 drive (91 octane,
+#     MAT 46-57 F, winter): pulls at 3500-6000 rpm (470 samples) read a median 0.65 of the knock threshold and never above 0.89 inside the
+#     1500-6000 rpm window, so the table was not knocking before the change and the cut only adds margin. Cost: not measured (no pull with both
+#     tables); the loss is likely small but I have not tested it. Revert: add 1.0 at 2000 rpm and 2.0 from 2600 rpm up to those 120 cells.
+_sm = get_array('smap_table1'); _sr = get_array('srpm_table1')
+assert _sm == [30.0, 40.0, 45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0, 90.0, 95.0, 100.0, 150.0, 200.0, 250.0], _sm
+assert _sr == [700.0, 950.0, 1200.0, 1500.0, 2000.0, 2600.0, 3100.0, 3700.0, 4300.0, 4900.0, 5400.0, 6000.0, 6500.0, 7000.0, 7200.0, 7500.0], _sr
+_adv = get_array('advanceTable1')
+assert abs(_adv[_sm.index(80.0) * 16 + 5] - 28.8) < 0.05 and abs(_adv[_sm.index(65.0) * 16 + 4] - 26.8) < 0.05
+for _k in (65.0, 70.0, 75.0, 80.0, 90.0, 95.0, 100.0, 150.0, 200.0, 250.0):
+    for _c in range(_sr.index(2000.0), 16):
+        _adv[_sm.index(_k) * 16 + _c] = round(_adv[_sm.index(_k) * 16 + _c] - (1.0 if _sr[_c] == 2000.0 else 2.0), 1)
+set_array('advanceTable1', _adv)
+
+# 67. KNOCK PREVENTION AT LOW RPM AND HIGH LOAD (new, mine): `advanceTable1` rows 75, 80, 90 and 95 kPa, columns 1500 and 2000 rpm (8 cells), each -2.0 deg.
+#     The owner 12-18: "prevent ping ... adjust what needs to be adjusted otherwise". Evidence: the 12-18 16:04 drive (23.5 min, 91 octane, CLT 172 F,
+#     MAT 51 F) has one knock retard event (400.06-400.26 s): rpm 1613-1908, MAP 77-78 kPa, TPS 21-25 %, table spark 18.5-21.1 deg, VSS 0 (a stationary
+#     rev, then the car moved at 400.9 s), only cylinder 2 over the 26 threshold (25.2, 30.0, 29.2, 28.8, 27.6, 26.0 against 26, i.e. up to 1.15x;
+#     the other cylinders 11-12). The ECU answered within 0.13 s with 3 deg, then 1, then 0 (the system works). The pull-away continued at 80.9 kPa,
+#     1635 rpm, spark 16.7 at 0.95 of the threshold, and 2672 rpm / 78 kPa / spark 27.4 read 1.01 once (no retard). Per cell, samples with TPS >= 15 %
+#     and CLT >= 160 F, cylinder level / threshold: 1500-2000 rpm at 75+ kPa p95 1.00 max 1.15 (n=89), 2000-2500 rpm 0.81 / 0.92 (n=53), everywhere
+#     else a median of 0.5-0.7 and a max under 0.95 (3000-6500 rpm). So the margin is thin in exactly the 1500-2500 rpm, 75+ kPa cells, and thick
+#     elsewhere. It is NOT proven to be real knock: it was a stationary rev (VSS 0) on one cylinder, and the 12-16 data showed cylinders 2 and 3 louder
+#     than 1 and 4 in every condition. Cutting 2 deg there costs some torque when the throttle opens to full load at 1500-2000 rpm (the car's lug
+#     zone, where the owner raised timing in steps 18-26 for pull-away); not measured. Rows 75-95 so the table keeps falling with load: at 1500 rpm
+#     the 70/75/80/90/95/100 kPa rows read 20.0/17.3/14.5/14.5/12.7/12.7 (were 20.0/19.3/16.5/16.5/14.7/12.7), at 2000 rpm 25.1/22.4/19.1/17.4/15.6/15.6
+#     (were 25.1/24.4/21.1/19.4/17.6/15.7). The 100 kPa row at 2000 rpm (15.7) would then sit above the 95 kPa row, so rows 100-250 kPa in those two
+#     columns are capped to the row below (one cell changes, 15.7 -> 15.6; nothing above 90 kPa is reachable naturally aspirated at this altitude).
+#     The 70 kPa row and everything below, columns 1200 and lower and 2600 and up are untouched. Revert: add 2.0 deg back to the 8 cells and 0.1 to
+#     100 kPa x 2000 rpm.
+_adv = get_array('advanceTable1')
+for _k in (75.0, 80.0, 90.0, 95.0):
+    for _c in (_sr.index(1500.0), _sr.index(2000.0)):
+        _adv[_sm.index(_k) * 16 + _c] = round(_adv[_sm.index(_k) * 16 + _c] - 2.0, 1)
+for _c in (_sr.index(1500.0), _sr.index(2000.0)):
+    for _k in (100.0, 150.0, 200.0, 250.0):
+        _i = _sm.index(_k) * 16 + _c
+        _adv[_i] = min(_adv[_i], _adv[_i - 16])
+set_array('advanceTable1', _adv)
+
+# 68. Tune comment (documentation only; the ECU never reads it). The tune in the car says "launch off", but launch control is ON (step 50).
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="18c: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim"', t, count=1)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
