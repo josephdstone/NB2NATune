@@ -6,7 +6,7 @@ description: Make, test and hand over a change to the NB2 Miata MS3 Pro tune. Us
 # Making a tune change
 
 Every change goes through `tools/build_tune.py` as a numbered step and is proven by `tools/test_tune.py`.
-Never edit the built .msq by hand, and never write to the ECU. Joe loads the file in TunerStudio, burns it,
+Never edit the built .msq by hand, and never write to the ECU. The owner loads the file in TunerStudio, burns it,
 then turns the key off and on.
 
 ## 1. Before changing anything
@@ -69,6 +69,8 @@ When a new snapshot of `..\CurrentTune.msq` becomes the base, copy it into `tune
 
 - Add a row to the "Changes from the 16:25 source tune" table in `CLAUDE.md`. Update "Measured state" and
   "Open items" if they changed.
-- Tell Joe, in this order: the file to load; what changed and why, in one line per step; whether a power cycle is
+- Put the .msq in the owner's TunerStudio project folder: upload it to the Drive copy of `NB 02 Naturally Aspirated`
+  (how: `CLAUDE.md`, "Where the car's files are"), check the size matches, and send it with SendUserFile.
+- Tell the owner, in this order: the file to load; what changed and why, in one line per step; whether a power cycle is
   needed; what to log next to confirm it (see `drive-plan`); and what would mean "revert". Keep the previous
   tune file so a revert is just loading it.

@@ -10,6 +10,8 @@ tune (`knk_option` = "Disabled"). Add timing only after full-throttle fuel is ri
 with det cans or a confirmed knock sensor. If someone asks for timing before those conditions are met, explain
 the gate and offer the next step towards it instead.
 
+Hardware facts, caveats and upgrade paths for the ignition system (knock input wiring, bandpass, dwell, coils, trigger, VVT and belt) are in `engine-timing-master` (`../.claude/skills/engine-timing-master`). This skill stays the gate.
+
 ## Gate checklist (all must be true)
 
 1. Full-throttle AFR is confirmed at target (12.6-13.0) across the rpm range in at least two pulls.
@@ -44,7 +46,7 @@ the gate and offer the next step towards it instead.
 - Never raise idle, cruise or cold timing for power. Leave `cold_adv_table`, idle advance and `crank_timing` alone
   unless a start or idle problem is proven to be timing.
 - Altitude gives this engine extra knock margin compared with sea level (lower cylinder pressure). That margin
-  disappears if the car is driven at lower altitude. Any added timing must be safe at the lowest altitude Joe
+  disappears if the car is driven at lower altitude. Any added timing must be safe at the lowest altitude the owner
   drives, or be tied to load in % baro and checked there.
 
 All changes go through `tune-change`. Keep the table that was knock-free before the step as the revert file.

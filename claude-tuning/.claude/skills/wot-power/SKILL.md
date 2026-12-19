@@ -1,6 +1,6 @@
 ---
 name: wot-power
-description: Make full-throttle power on the NB2 Miata MS3 safely - full-throttle VE from pull logs, AFR targets, cam (VVT) targets, injector duty and rev-limit checks. Use when Joe records 3rd-gear pulls, asks for more power, or any full-throttle data needs analysing. Spark timing is out of scope here (see knock-timing).
+description: Make full-throttle power on the NB2 Miata MS3 safely - full-throttle VE from pull logs, AFR targets, cam (VVT) targets, injector duty and rev-limit checks. Use when the owner records 3rd-gear pulls, asks for more power, or any full-throttle data needs analysing. Spark timing is out of scope here (see knock-timing).
 ---
 
 # Full-throttle power, safely
