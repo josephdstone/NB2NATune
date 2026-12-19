@@ -1047,6 +1047,35 @@ set_array('advanceTable1', _adv)
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="18c: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim"', t, count=1)
 assert _kc == 1
 
+# 69. WARM-UP FUEL TRIM (tune 19a): `wueBins` at 60, 100.5 and 136 F, 130/109/105 -> 118/105/104 % (the other seven points unchanged).
+#     The owner 12-19: "new warmup idle logs avail", then "Build trim" after the review (BUGS.md 12-19 review). Evidence: steady closed-throttle idle after
+#     ASE, EGO divided out (`coldstart.py` method: measured AFR / target x EGO / 100, below 1 = rich), pooled by 10 F of CLT over the five cold-soaked starts
+#     (start CLT 37-52 F: 12-14 10:45, 12-15 12:13, 12-16 15:26, 12-18 16:04, 12-19 09:01). EGO sits at 100 until the coolant passes about 100 F, so 50-99 F is open
+#     loop. The curve in the tune (step 8) then gives: 50-59 F 0.814 (n=1659), 60-69 0.821 (1549), 70-79 0.828 (1416), 80-89 0.869 (1529), 90-99 0.897 (1817),
+#     100-109 0.903 (1588), 110-119 0.921 (1751), 120-129 0.925 (1430), 130-139 0.893 (2004), i.e. AFR 11.6-12.9 against 14.5 at 50-99 F. Each of the five logs
+#     shows the same (50-79 F: 0.77-0.86). The warm-up curve is 130 % at 60 F, so the mixture needed only about 104 %: either the curve is too rich for this engine
+#     and the idle cells, or the wideband reads rich in a cold exhaust (not ruled out, unverified). Counter-evidence for cutting all of it: five starts of an engine
+#     that was already warm or at least 55 F at the crank (12-14 20:57 and 21:00, 12-15 12:27, 12:53 and 16:34) read 0.90-0.99 at the same coolant temperatures
+#     (70-79 F 0.903, 90-99 F 0.959, 100-139 F 0.99), and the curve has no input for how cold-soaked the engine is. So this takes about half of the cold excess out:
+#     60 F 130 -> 118 (-9.2 %; half the 0.82 cold factor is 9 %), 100.5 F 109 -> 105 (-3.7 %; half of 0.90 is 5 %, held back because warm restarts at 99-106 F read
+#     0.99), 136 F 105 -> 104 (-1.0 %: cold 0.89 but warm engines 0.99, so almost nothing). The 35.2 F point (148 %) and everything below it stay (no idle data
+#     under 37 F), as do 158 and 171.6 F. Replay (same samples, each factor divided by its own WUE ratio): cold starts 0.814-0.897 -> 0.883-0.941 at 50-99 F
+#     (still rich on the safe side), 0.903-0.925 -> 0.936-0.945 at 100-129 F; warm-engine starts 0.897-0.993 -> 0.974-1.023 (worst 1.023 lean at 100-109 F, where EGO
+#     is active and has 7.5 % of authority). First 2 s after a 52 F fire: the total warm-up factor at the fire (logged 174 % = WUE 136 + ASE 38) drops by 8 points,
+#     AFR/target 0.79-0.89 -> about 0.84-0.95 (the cranking pulse and the ASE amounts are untouched). The curve stays falling and ends at 100 %. Not seen on the car.
+#     Revert: 130 / 109 / 105 at 60 / 100.5 / 136 F.
+wue = get_array('wueBins'); tt = get_array('tempTable')
+assert tt == [-40.0, -20.0, 0.0, 18.0, 35.2, 60.0, 100.5, 136.0, 158.0, 171.6], tt
+assert wue == [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0], wue
+wue[tt.index(60.0)] = 118.0
+wue[tt.index(100.5)] = 105.0
+wue[tt.index(136.0)] = 104.0
+set_array('wueBins', wue)
+
+# 70. Tune comment for tune 19a (documentation only; the ECU never reads it): step 68's text plus the warm-up trim.
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19a: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim, warm-up fuel 1-9 % lower at 60-136 F"', t, count=1)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

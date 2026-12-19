@@ -83,10 +83,10 @@ for k in expected:
         if lo is None:
             check(False, "%s: could not read INI limits" % k); continue
         check(all(lo <= v <= hi for v in nums), "%s within INI limits [%g, %g]: %s" % (k, lo, hi, nums[:12]))
-# Steps 65-67 (tune 18c) change three constants that the older checks below were written for: from here until the step 65-68 block, cn holds the
-# tune-17d values of RevLimNormal2, RevLimRpm1 and advanceTable1 (the same peeling step 58 and step 64 use for the VE table); _fin keeps the real ones.
+# Steps 65-67 (tune 18c) and step 69 (tune 19a) change four constants that the older checks below were written for: from here until the step 65-70 blocks,
+# cn holds the tune-17d values of RevLimNormal2, RevLimRpm1, advanceTable1 and wueBins (the same peeling step 58 and step 64 use for the VE table); _fin keeps the real ones.
 _p17d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
-_fin = {k: cn[k] for k in ('RevLimNormal2', 'RevLimRpm1', 'advanceTable1')}
+_fin = {k: cn[k] for k in ('RevLimNormal2', 'RevLimRpm1', 'advanceTable1', 'wueBins')}
 check(os.path.exists(_p17d_pl), "steps 65-67: the 17d file the older checks are peeled back to is present")
 if os.path.exists(_p17d_pl):
     _c17pl = consts(_p17d_pl)[1]
@@ -390,7 +390,9 @@ check(float(cn['tpsThresh'][1]) == 10.0 and cn['tpsProportion'][1].split() == co
       "step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)")
 _ae = {'15': [0, 0.0], '3': [0, 0.0]}; _nz = []
 for _p in sorted(glob.glob(os.path.join(os.path.dirname(INI), '..', 'DataLogs', '*.mlg'))):
-    _bn = os.path.basename(_p); _g = '15' if _bn <= '2026-11-29_99' else ('3' if _bn >= '2026-12-14' else None)
+    # the 3 %/s group is the logs recorded under the 3 %/s trigger: 12-14 to the 12-15 12:27 log on 15h. From the 12:53 log on (15i, step 52) the trigger is 10 %/s, so those logs
+    # must not add time to the 3 %/s rate (they did once the 12-19 log joined the folder: 247 blips in 7756 s = 1.91/min against 2.04/min before, a false FAIL)
+    _bn = os.path.basename(_p); _g = '15' if _bn <= '2026-11-29_99' else ('3' if '2026-12-14' <= _bn < '2026-12-15_12.53' else None)
     try: _L = mlglib.load(_p)
     except Exception: continue
     if not _L['rows'] or 'TPSADC' not in _L['names'] or 'Fuel: Accel enrich' not in _L['names']: continue
@@ -1368,12 +1370,96 @@ if os.path.exists(_pcar65):
     _skip = {k for k in cn if 'noMsqSave' in ini_line(k)} | {'UNALLOCATED_TOP_15', 'logFieldOffset', 'logFieldLength'}
     _dk = sorted(k for k in cn if k not in _fin and k not in _skip and not _same(cn[k][1], _cc[k][1]))
     _dk += sorted(k for k in _fin if not _same(_fin[k][1], _cc[k][1]))
-    check(set(cn) == set(_cc) and sorted(_dk) == ['advanceTable1', 'veTable1'], "steps 64-68: against the tune in the car only veTable1 (8 cruise cells) and advanceTable1 (9 cells) differ in settings, every other constant is numerically identical (found %s; left out as not settings: %s)" % (sorted(_dk), sorted(_skip)))
+    check(set(cn) == set(_cc) and sorted(_dk) == ['advanceTable1', 'veTable1', 'wueBins'], "steps 64-69: against the tune in the car only veTable1 (8 cruise cells), advanceTable1 (9 cells) and wueBins (3 points, step 69) differ in settings, every other constant is numerically identical (found %s; left out as not settings: %s)" % (sorted(_dk), sorted(_skip)))
     _c17s = consts(_p17d65)[1]
     check(all(cn[k][1].split() == _c17s[k][1].split() for k in ('logFieldOffset', 'logFieldLength')) and not all(_same(cn[k][1], _cc[k][1]) for k in ('logFieldOffset', 'logFieldLength')),
           "step 61 on the car: the build carries step 61's 30-field SD log list (as 17d) while the tune in the car still has AMP's 21 fields: loading this file changes the SD card log format")
 else:
     print("   steps 65-68: the tune in the car is not present, skipped")
+# steps 69-70: warm-up fuel trim (the owner 12-19: "Build trim" after the warm-up idle review; tune 19a). cn holds the 17d wueBins (peeled above); _fin has the build's.
+_tt69 = arr(cn, 'tempTable'); _wo69 = arr(cn, 'wueBins'); _wn69 = [float(x) for x in _fin['wueBins'][1].split()]
+check(_tt69 == [-40.0, -20.0, 0.0, 18.0, 35.2, 60.0, 100.5, 136.0, 158.0, 171.6] and _wo69 == [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0],
+      "step 69: the warm-up curve and its temperature axis are read as they stood before the step: %s at %s" % (_wo69, _tt69))
+check(_wn69 == [172.0, 168.0, 162.0, 155.0, 148.0, 118.0, 105.0, 104.0, 102.0, 100.0], "step 69: warm-up curve is 118 / 105 / 104 %% at 60 / 100.5 / 136 F (was 130 / 109 / 105): %s" % _wn69)
+check([i for i in range(10) if _wn69[i] != _wo69[i]] == [5, 6, 7] and all(0.90 <= _wn69[i] / _wo69[i] < 1.0 for i in (5, 6, 7)),
+      "step 69: only the 60, 100.5 and 136 F points changed, each cut by under 10 %% (the 35.2 F point and everything above 136 F are untouched)")
+check(all(b <= a for a, b in zip(_wn69, _wn69[1:])) and _wn69[-1] == 100.0 and min(_wn69) >= 100.0, "step 69: the warm-up curve still falls with temperature, ends at 100 % and never goes below 100 %")
+_p18c69 = os.path.join(_tdir65, 'NB2_tune_2026-12-18c_steps14-41+44-62+64-68.msq')
+if os.path.exists(_p18c69):
+    _c18 = consts(_p18c69)[1]
+    _d18 = sorted([k for k in _fin if _fin[k][1].split() != _c18[k][1].split()] + [k for k in cn if k not in _fin and cn[k][1].split() != _c18[k][1].split()])
+    check(_d18 == ['wueBins'], "step 69: against tune 18c only wueBins differs (found %s)" % _d18)
+else:
+    check(False, "step 69: the 18c file is present to compare against")
+_tc69 = re.search(r'tuneComment="([^"]*)"', sn).group(1)
+check(_tc69.startswith('19a:') and 'warm-up fuel 1-9 % lower at 60-136 F' in _tc69 and len(_tc69) < 300, "step 70: the tune comment names 19a and the warm-up trim: %s" % _tc69)
+def _wue69(tab, c):
+    a, b, f = interp1(_tt69, c); return tab[a] * (1 - f) + tab[b] * f
+def _idle69(path):
+    # coldstart.py's warm-up idle: steady closed throttle after ASE, mixture factor measured/target x EGO/100 (below 1 = rich), each sample with its coolant temperature
+    Lx = mlglib.load(path); g = lambda q: mlglib.col(Lx, q)
+    t_, rpm_, mp_, tps_, afr_, tgt_, ego_, ae_, eng_, clt_ = (g(q) for q in ('Time', 'RPM', 'MAP', 'TPS', 'AFR', 'AFR 1 Target', 'EGO cor1', 'Fuel: Accel enrich', 'Engine', 'CLT'))
+    n_ = len(t_); ci_ = next(i for i in range(n_) if int(eng_[i]) & 2)
+    fi_ = next(i for i in range(ci_, n_) if rpm_[i] > 400 and not int(eng_[i]) & 2)
+    ae_end_ = next((i for i in range(fi_, n_) if not int(eng_[i]) & 4), None)
+    out_ = []
+    for i in range(8, n_ - 3):
+        if ae_end_ is None or i < ae_end_ + 30: continue
+        a_ = afr_[i + 3]
+        if tps_[i] > 1 or ae_[i] != 100 or int(eng_[i]) & 4 or not (abs(a_ - 7.4) > 0.06 and 9 < a_ < 19) or rpm_[i] < 600: continue
+        w_ = range(i - 8, i + 4)
+        if max(rpm_[k] for k in w_) - min(rpm_[k] for k in w_) > 120 or max(mp_[k] for k in w_) - min(mp_[k] for k in w_) > 4: continue
+        out_.append((clt_[i], a_ / tgt_[i] * ego_[i] / 100.0))
+    return out_
+def _starts69(path):
+    # per start (CLT under 120 F at the fire): median mixture/target in 0.3-2, 2-5, 5-10 and 10-20 s after the fire, as logged and with the new curve (the logged
+    # 'Warmup cor' is WUE + ASE, so the trim comes off it point for point)
+    Lx = mlglib.load(path); g = lambda q: mlglib.col(Lx, q)
+    t_, rpm_, afr_, tgt_, wue_, eng_, clt_ = (g(q) for q in ('Time', 'RPM', 'AFR', 'AFR 1 Target', 'Fuel: Warmup cor', 'Engine', 'CLT'))
+    n_ = len(t_); res_ = []; i = 0
+    while i < n_ and len(res_) < 4:
+        if int(eng_[i]) & 2:
+            j = i
+            while j < n_ and int(eng_[j]) & 2: j += 1
+            fi_ = next((k for k in range(i, min(n_, i + 400)) if rpm_[k] > 400 and not int(eng_[k]) & 2), None)
+            if fi_ is not None and clt_[fi_] < 120:
+                row_ = []
+                for a0, b0 in ((0.3, 2.0), (2.0, 5.0), (5.0, 10.0), (10.0, 20.0)):
+                    xs_ = [(afr_[k + 3] / tgt_[k], afr_[k + 3] / tgt_[k] * wue_[k] / (wue_[k] - (_wue69(_wo69, clt_[k]) - _wue69(_wn69, clt_[k]))))
+                           for k in range(fi_, min(n_ - 3, fi_ + 400)) if a0 <= t_[k] - t_[fi_] < b0 and abs(afr_[k + 3] - 7.4) > 0.06 and 9 < afr_[k + 3] < 19]
+                    if len(xs_) > 8: row_.append((S.median(x[0] for x in xs_), S.median(x[1] for x in xs_)))
+                res_.append((clt_[fi_], row_))
+            i = j
+        else: i += 1
+    return res_
+_COLD69 = ('2026-12-14_10.45.18', '2026-12-15_12.13.47', '2026-12-16_15.26.32', '2026-12-18_16.04.50', '2026-12-19_09.01.57')   # engine cold-soaked at the crank (CLT 37-52 F)
+_WARM69 = ('2026-12-14_20.57.06', '2026-12-14_21.00.46', '2026-12-15_12.27.53', '2026-12-15_12.53.07', '2026-12-15_16.34.47')   # cranked at CLT 55-106 F after a recent run
+_lg69 = {nm: os.path.join(_dl58, nm + '.mlg') for nm in _COLD69 + _WARM69}
+check(all(os.path.exists(p) for p in _lg69.values()), "step 69: the ten evidence logs (five cold starts, five warm-engine starts) are present")
+if all(os.path.exists(p) for p in _lg69.values()):
+    _pool = {}
+    for _grp, _names in (('cold', _COLD69), ('warm', _WARM69)):
+        for nm in _names:
+            for _clt, _f in _idle69(_lg69[nm]):
+                _pool.setdefault((_grp, int(_clt // 10 * 10)), []).append((_f, _f * _wue69(_wo69, _clt) / _wue69(_wn69, _clt)))
+    _md = lambda g, b, i: S.median(x[i] for x in _pool[(g, b)])
+    _n69 = lambda g, b: len(_pool.get((g, b), []))
+    check(all(_n69('cold', b) >= 1000 and _md('cold', b, 0) < 0.91 for b in (50, 60, 70, 80, 90, 100)),
+          "step 69 evidence: pooled over the five cold starts the warm-up idle mixture is rich at 50-109 F (open-loop factor medians %s, n >= 1000 per band)" % [round(_md('cold', b, 0), 3) for b in (50, 60, 70, 80, 90, 100)])
+    check(all(_md('cold', b, 0) < _md('cold', b, 1) <= 0.96 for b in (50, 60, 70, 80, 90, 100, 110, 120)),
+          "step 69 replay: with the new curve the cold-start warm-up idle moves toward target and stays on the rich side at 50-129 F (medians %s)" % [round(_md('cold', b, 1), 3) for b in (50, 60, 70, 80, 90, 100, 110, 120)])
+    check(all(_md('warm', b, 1) <= 1.03 for b in (70, 80, 90, 100, 110, 120, 130) if _n69('warm', b) >= 500),
+          "step 69 replay: engines cranked warm are never more than 3 %% lean at 70-139 F (medians %s)" % {b: round(_md('warm', b, 1), 3) for b in (70, 80, 90, 100, 110, 120, 130) if _n69('warm', b) >= 500})
+    check(all(_md('cold', b, 0) == _md('cold', b, 1) for b in (160, 170)) and all(_md('warm', b, 0) == _md('warm', b, 1) for b in (160, 170)),
+          "step 69: at 160 F and above nothing changes (the curve is identical from 158 F up)")
+    _sr69 = {nm: _starts69(_lg69[nm]) for nm in _lg69}
+    _coldw = [(nm, c, r) for nm in _COLD69 for c, r in _sr69[nm][:1]]
+    check(len(_coldw) == 5 and all(len(r) == 4 for _, _, r in _coldw) and all(x[1] <= 1.02 for _, _, r in _coldw for x in r),
+          "step 69 replay: the five cold starts stay on the rich side or on target in the first 20 s after the fire (worst median %.3f, was %.3f)" % (max(x[1] for _, _, r in _coldw for x in r), max(x[0] for _, _, r in _coldw for x in r)))
+    _warmw = [x for nm in _WARM69 for c, r in _sr69[nm] for x in r]
+    check(len(_warmw) >= 20 and all(x[1] <= 1.05 for x in _warmw),
+          "step 69 replay: warm-engine starts (CLT 55-115 F at the fire) are at most 5 %% lean in any window of the first 20 s (worst %.3f; the lean hump the B2 steps fought was 1.10-1.13)" % max(x[1] for x in _warmw))
+    check(all(a[1] >= a[0] and a[1] - a[0] < 0.08 for _, _, r in _coldw for a in r), "step 69 replay: the trim moves each start window by under 0.08 of target (small step)")
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

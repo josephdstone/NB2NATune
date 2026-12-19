@@ -1,6 +1,6 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-18c_steps14-41+44-62+64-68.msq
+PASS XML parses: NB2_tune_2026-12-19a_steps14-41+44-62+64-70.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
@@ -60,7 +60,7 @@ PASS vvt_opt5_add1 = "Off" is a valid option in the INI
 PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
 PASS vvt_startdelay within INI limits [1, 25.5]: [25.5]
 PASS vvt_timing1 within INI limits [-360, 720]: [0.0, 0.0, 9.5, 11.0, 13.0, 10.8, 4.3, 0.0, 0.0, 0.0, 13.9, 14.6]
-PASS wueBins within INI limits [100, 255]: [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0]
+PASS wueBins within INI limits [100, 255]: [172.0, 168.0, 162.0, 155.0, 148.0, 118.0, 105.0, 104.0, 102.0, 100.0]
 PASS steps 65-67: the 17d file the older checks are peeled back to is present
 PASS CLT rev-limit curve rises and ends at the 7000 rpm hard limit
 PASS accel enrichment amounts rise with TPSdot
@@ -126,7 +126,7 @@ PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just ab
    step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.05 % of 103863 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
 PASS step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)
-   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 247 in 7275 s (2.04/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 11 of 248020 samples >= 10
+   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 11 of 254998 samples >= 10
 PASS step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot
    step 52: 12-14 14:54 drive, roll-ons 3-10 %/s that lose AE: mixture/target with AE 0.934 (n=171), without 0.942 (n=54)
 PASS step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean
@@ -279,7 +279,7 @@ PASS step 55 result: on 4+ of 5 15l starts the sample after the catch was still 
 PASS step 56: AFR safety On, MAP above 70 kPa and 2500 rpm for 0.5 s, kill spark 0 s (catalyst), resume below TPS 20 % / MAP 95 / rpm 7500: {'maxafr_opt1_on': '"On"', 'maxafr_opt1_load': '"MAP"', 'maxafr_en_load': '70.0', 'maxafr_en_rpm': '2500.0', 'maxafr_en_time': '0.5', 'maxafr_spkcut_time': '0.00', 'maxafr_ret_tps': '20.0', 'maxafr_ret_map': '95.0', 'maxafr_ret_rpm': '7500.0'}
 PASS step 56: no other feature shares the shutdown (fuel pressure, EGT, oil pressure, water injection safeties all Off)
 PASS step 56: difference table unchanged; its lowest load row (85 kPa, used for all unboosted MAP) allows target + 1.0 AFR at every rpm; resume rpm above the rev limit
-   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on 0.24 s (2026-12-18_16.04.50.mlg); 11-29 12:11 lean-tune drive 5.20 s (2026-11-29_12.11.55.mlg)
+   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on 0.24 s (2026-12-19_09.01.57.mlg); 11-29 12:11 lean-tune drive 5.20 s (2026-11-29_12.11.55.mlg)
 PASS step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped
 PASS step 57: knock Safe Mode, internal input, 1 sensor, debug off, up to 105 kPa: {'knk_option': '"Safe Mode"', 'knk_pin_out': '"Off"', 'knk_option_an': '"Internal"', 'knock_conf_num': '"1"', 'knock_conf_debug': '"Off"', 'knk_maxmap': '105.0'}
 PASS step 57: the tachometer keeps the Tach Out pin and the knock window output no longer points at it
@@ -314,8 +314,8 @@ PASS step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm =
 PASS step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa
 PASS step 45: 700 rpm column (step 35) untouched
 PASS step 46: use_prediction 1st Deriv Prediction -> No Prediction
-   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 22, 26, 31, 38, 40, 41, 41, 42, 42, 42, 43, 43, 43, 43, 43, 44, 44, 44, 45, 46, 47, 71, 77, 81, 82, 82, 85, 87, 88, 88, 88, 88, 88, 91, 91, 92, 93, 95, 95, 98, 99, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20), (1.67, 26), (1.85, 51)]; idle median 0.0 %
-PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 46 of 52 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
+   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 22, 26, 31, 38, 40, 41, 41, 41, 42, 42, 42, 43, 43, 43, 43, 43, 44, 44, 44, 45, 46, 47, 48, 71, 77, 81, 82, 82, 85, 87, 88, 88, 88, 88, 88, 91, 91, 92, 93, 95, 95, 98, 99, 101, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20), (1.67, 26), (1.85, 51), (1.6, 25)]; idle median 0.0 %
+PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 49 of 55 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
 PASS step 47: idle cells 30/35 kPa x 900/1200 = [45.8, 46.4, 46.8, 47.8], 50 kPa x 1200 = 62.1
 PASS step 47: idle cells raised 2.5-3.5 %
 PASS step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa
@@ -373,9 +373,23 @@ PASS step 67: spark still rises with rpm from 700 to 2600 at 95 kPa: [9.5, 10.7,
 PASS step 67: spark still rises with rpm from 700 to 2600 at 100 kPa: [5.5, 7.5, 10.5, 12.7, 15.6, 19.4]
 PASS steps 65-68: every knock and launch setting is the 17d value (found differing: [])
 PASS steps 65-68: knock retard ON (Safe Mode, max 10 deg, window 1500-6000 rpm) and launch control ON (4000 rpm) in the build
-PASS step 68: the tune comment says what the file is (6500 rpm, launch ON, knock retard ON): 18c: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim
-PASS steps 64-68: against the tune in the car only veTable1 (8 cruise cells) and advanceTable1 (9 cells) differ in settings, every other constant is numerically identical (found ['advanceTable1', 'veTable1']; left out as not settings: ['UNALLOCATED_TOP_15', 'logFieldLength', 'logFieldOffset', 'ltt_loads', 'ltt_rpms', 'ltt_table1', 'portusage', 'portusage_a', 'portusage_ad0h', 'portusage_ad0l', 'portusage_b', 'portusage_canadc', 'portusage_canadc_src', 'portusage_canin', 'portusage_canin_src', 'portusage_canout', 'portusage_canout1_src', 'portusage_canout2_src', 'portusage_canpwm', 'portusage_canpwm_src', 'portusage_e', 'portusage_h', 'portusage_j', 'portusage_k', 'portusage_loop', 'portusage_m', 'portusage_p', 'portusage_pwmscl', 'portusage_s', 'portusage_t', 'qfrtfielddata'])
+PASS step 68: the tune comment says what the file is (6500 rpm, launch ON, knock retard ON): 19a: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim, warm-up fuel 1-9 % lower at 60-136 F
+PASS steps 64-69: against the tune in the car only veTable1 (8 cruise cells), advanceTable1 (9 cells) and wueBins (3 points, step 69) differ in settings, every other constant is numerically identical (found ['advanceTable1', 'veTable1', 'wueBins']; left out as not settings: ['UNALLOCATED_TOP_15', 'logFieldLength', 'logFieldOffset', 'ltt_loads', 'ltt_rpms', 'ltt_table1', 'portusage', 'portusage_a', 'portusage_ad0h', 'portusage_ad0l', 'portusage_b', 'portusage_canadc', 'portusage_canadc_src', 'portusage_canin', 'portusage_canin_src', 'portusage_canout', 'portusage_canout1_src', 'portusage_canout2_src', 'portusage_canpwm', 'portusage_canpwm_src', 'portusage_e', 'portusage_h', 'portusage_j', 'portusage_k', 'portusage_loop', 'portusage_m', 'portusage_p', 'portusage_pwmscl', 'portusage_s', 'portusage_t', 'qfrtfielddata'])
 PASS step 61 on the car: the build carries step 61's 30-field SD log list (as 17d) while the tune in the car still has AMP's 21 fields: loading this file changes the SD card log format
+PASS step 69: the warm-up curve and its temperature axis are read as they stood before the step: [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0] at [-40.0, -20.0, 0.0, 18.0, 35.2, 60.0, 100.5, 136.0, 158.0, 171.6]
+PASS step 69: warm-up curve is 118 / 105 / 104 % at 60 / 100.5 / 136 F (was 130 / 109 / 105): [172.0, 168.0, 162.0, 155.0, 148.0, 118.0, 105.0, 104.0, 102.0, 100.0]
+PASS step 69: only the 60, 100.5 and 136 F points changed, each cut by under 10 %% (the 35.2 F point and everything above 136 F are untouched)
+PASS step 69: the warm-up curve still falls with temperature, ends at 100 % and never goes below 100 %
+PASS step 69: against tune 18c only wueBins differs (found ['wueBins'])
+PASS step 70: the tune comment names 19a and the warm-up trim: 19a: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim, warm-up fuel 1-9 % lower at 60-136 F
+PASS step 69: the ten evidence logs (five cold starts, five warm-engine starts) are present
+PASS step 69 evidence: pooled over the five cold starts the warm-up idle mixture is rich at 50-109 F (open-loop factor medians [0.814, 0.821, 0.828, 0.869, 0.897, 0.903], n >= 1000 per band)
+PASS step 69 replay: with the new curve the cold-start warm-up idle moves toward target and stays on the rich side at 50-129 F (medians [0.883, 0.9, 0.897, 0.927, 0.941, 0.936, 0.945, 0.944])
+PASS step 69 replay: engines cranked warm are never more than 3 % lean at 70-139 F (medians {70: 0.972, 80: 0.997, 90: 1.002, 100: 1.023, 110: 1.018, 120: 1.013, 130: 1.003})
+PASS step 69: at 160 F and above nothing changes (the curve is identical from 158 F up)
+PASS step 69 replay: the five cold starts stay on the rich side or on target in the first 20 s after the fire (worst median 1.003, was 0.973)
+PASS step 69 replay: warm-engine starts (CLT 55-115 F at the fire) are at most 5 % lean in any window of the first 20 s (worst 1.036; the lean hump the B2 steps fought was 1.10-1.13)
+PASS step 69 replay: the trim moves each start window by under 0.08 of target (small step)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 
