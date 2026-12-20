@@ -42,7 +42,10 @@ cols = [r.split(';') for r in nrows]
 check(hashlib.sha256(base).hexdigest() == 'ccdb004d9c9b1738487bb4003c5ecf1dfb1951f95ea0cd69056799d49d67a5dd',
       'base is CANchecked S-MS3.TRI as downloaded (sha256)')
 check(len(brows) == 56 and len(nrows) == 69, 'base has 56 rows, the new file 69 (13 appended)')
-check(new.startswith(base), 'the first 56 rows are byte-identical to the base (page positions keep)')
+_spd_old = b'0;61A;0;0;2;1;0;0;1;Speed;0.1;0;0;0;0;0;0;0;-1;250;255;0;0;0;0;3;\n'
+_spd_new = b'0;61A;0;0;2;1;0;0;1;Speed;0.22369;0;0;0;0;0;0;0;-1;250;255;0;0;0;0;0;\n'
+check(base.count(_spd_old) == 1 and new.startswith(base.replace(_spd_old, _spd_new)) and _spd_new in new and _spd_old not in new,
+      'the first 56 rows are byte-identical to the base except the Speed row (initCalc 0.1 -> 0.22369 = mph, sensor type 3 -> 0), page positions keep')
 check(b'\r' not in new and new.endswith(b'\n') and all(b < 128 for b in new), 'LF line ends, ASCII, final newline')
 check(all(len(c) == 27 and c[26] == '' for c in cols), 'every row has 26 data columns and a trailing semicolon')
 check(all(c[0] == '0' and c[2] == '0' for c in cols[56:]), 'new rows: header 0, big-endian')
@@ -87,6 +90,11 @@ check(R['AFR'][1] == '60F' and R['AFR'][25] == '0' and cols[9][9] == 'Lambda1' a
 # the photo: 265.96 = 181 x 0.09996 x 14.7 = 181 x 0.0068 x 14.7 x 14.7 (the display converted twice)
 check(round(181 * 0.09996 * 14.7, 2) == 265.96 and round(181 * 0.0068 * 14.7, 1) == 18.1,
       'photo arithmetic: 181 x 0.09996 x 14.7 = 265.96; 181 x 0.0068 x 14.7 = 18.1')
+# Speed: group 42 byte 0 = VSS1 in 0.1 m/s (CAN document: ms-1, x10); the INI's msToPrefUnitsScale is 0.22369 per count in mph (0.36 in km/h)
+check(near(decode(R['Speed'], put([0] * 8, 0, 2, 100)), 22.369) and near(decode(R['Speed'], put([0] * 8, 0, 2, 268)), 59.95, 0.01) and R['Speed'][25] == '0',
+      'Speed: raw 100 (10 m/s) -> 22.4 mph, raw 268 -> 59.9 mph, sensor type 0 (the gauge does not convert it again)')
+_ini_t = open(ini_p, encoding='latin-1').read()
+check('{ prefSpeedUnits == 0 ?  0.22369 :  0.36 }' in _ini_t and 'vss1             = scalar, U16,  336' in _ini_t, 'INI: VSS1 is U16 at 336 with msToPrefUnitsScale 0.22369 (mph) / 0.36 (km/h)')
 # VVT
 for deg, raw in ((39.0, 390), (-3.4, -34), (24.6, 246), (0.0, 0)):
     check(near(decode(R['VVT Angle'], put([0] * 8, 0, 2, raw)), deg), 'VVT Angle: raw %d -> %.1f deg' % (raw, deg))

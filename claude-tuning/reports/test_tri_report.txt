@@ -1,6 +1,6 @@
 PASS base is CANchecked S-MS3.TRI as downloaded (sha256)
 PASS base has 56 rows, the new file 69 (13 appended)
-PASS the first 56 rows are byte-identical to the base (page positions keep)
+PASS the first 56 rows are byte-identical to the base except the Speed row (initCalc 0.1 -> 0.22369 = mph, sensor type 3 -> 0), page positions keep
 PASS LF line ends, ASCII, final newline
 PASS every row has 26 data columns and a trailing semicolon
 PASS new rows: header 0, big-endian
@@ -13,6 +13,8 @@ PASS AFR: raw 181 -> 18.1, the number TunerStudio shows
 PASS AFR Target: raw 147 -> 14.7
 PASS 'AFR' is type 0 (no unit conversion); the shipped 'Lambda1' row (type 4) is unchanged
 PASS photo arithmetic: 181 x 0.09996 x 14.7 = 265.96; 181 x 0.0068 x 14.7 = 18.1
+PASS Speed: raw 100 (10 m/s) -> 22.4 mph, raw 268 -> 59.9 mph, sensor type 0 (the gauge does not convert it again)
+PASS INI: VSS1 is U16 at 336 with msToPrefUnitsScale 0.22369 (mph) / 0.36 (km/h)
 PASS VVT Angle: raw 390 -> 39.0 deg
 PASS VVT Angle: raw -34 -> -3.4 deg
 PASS VVT Angle: raw 246 -> 24.6 deg
@@ -50,18 +52,18 @@ PASS INI indicator {status2 & 8} matches the mask of 'Launch Active'
 PASS INI indicator {status3 & 1} matches the mask of 'Fuel Cut'
 PASS INI labels: status: Launch Armed / Launch Active / Fuel Cut
 PASS tune 19b: broadcast master On, base identifier 1520 (the ids in the new rows are 1520 + group)
-PASS tune 19b: group 1 (id 0x5F1) is on at "20Hz"
-PASS tune 19b: group 4 (id 0x5F4) is on at "10Hz"
-PASS tune 19b: group 10 (id 0x5FA) is on at "5Hz"
-PASS tune 19b: group 31 (id 0x60F) is on at "20Hz"
-PASS tune 19b: group 44 (id 0x61C) is on at "10Hz"
-PASS tune 19b: group 45 (id 0x61D) is on at "10Hz"
-PASS tune 19b: group 46 (id 0x61E) is on at "10Hz"
-PASS tune 19b: group 48 (id 0x620) is on at "10Hz"
-PASS found 5 logs 12-16..12-19
-PASS logs: status2 bit 2 (armed) 6852, bit 3 (active) 87, status3 bit 0 (fuel cut) 7167 samples
+PASS tune 19d: group 1 (id 0x5F1) is on at "10Hz"
+PASS tune 19d: group 4 (id 0x5F4) is on at "10Hz"
+PASS tune 19d: group 10 (id 0x5FA) is on at "5Hz"
+PASS tune 19d: group 31 (id 0x60F) is on at "50Hz"
+PASS tune 19d: group 44 (id 0x61C) is on at "10Hz"
+PASS tune 19d: group 45 (id 0x61D) is on at "10Hz"
+PASS tune 19d: group 46 (id 0x61E) is on at "10Hz"
+PASS tune 19d: group 48 (id 0x620) is on at "10Hz"
+PASS found 7 logs 12-16..12-19
+PASS logs: status2 bit 2 (armed) 6904, bit 3 (active) 87, status3 bit 0 (fuel cut) 7167 samples
 PASS logs: all 58 samples where the launch limiter acts (SPK: Launch Timing > 0) have the armed bit set
 PASS logs: knock level (max 71.1) and VVT duty (max 94.1) sit inside the 0-100 scale
 
-64 PASS, 0 FAIL
+66 PASS, 0 FAIL
 ALL CHECKS PASSED

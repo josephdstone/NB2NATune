@@ -69,6 +69,13 @@ def row(r):
 def main(src, dst):
     base = open(src, 'rb').read()
     assert base.endswith(b'\n') and b'\r' not in base
+    # Speed (group 42 byte 0 = VSS1, the CAN document's unit is 0.1 m/s: INI `msToPrefUnitsScale` is 0.22369 per raw count in mph, 0.36 in km/h). The shipped row has
+    # initCalc 0.1 (m/s) and sensor type 3 (speed): the gauge then showed a speed far too low (the owner 12-20) and its gear calculation read neutral. Fixed in place so the
+    # pages keep pointing at it: initCalc 0.22369 (mph) and sensor type 0, which the gauge does not convert (the AFR row showed that type 0 is left alone).
+    old_speed = b'0;61A;0;0;2;1;0;0;1;Speed;0.1;0;0;0;0;0;0;0;-1;250;255;0;0;0;0;3;\n'
+    new_speed = b'0;61A;0;0;2;1;0;0;1;Speed;0.22369;0;0;0;0;0;0;0;-1;250;255;0;0;0;0;0;\n'
+    assert base.count(old_speed) == 1
+    base = base.replace(old_speed, new_speed)
     out = base + ''.join(row(r) for r in NEW).encode('ascii')
     open(dst, 'wb').write(out)
     print('wrote', dst, len(out), 'bytes,', out.count(b'\n'), 'rows')
