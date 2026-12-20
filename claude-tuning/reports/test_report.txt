@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-18c_steps14-41+44-62+64-68.msq
+PASS XML parses: NB2_tune_2026-12-19d_steps14-41+44-62+64-76.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimNormal2', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimNormal2', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'can_outpc_gp00', 'can_outpc_gp00_master', 'can_outpc_gp01', 'can_outpc_gp02', 'can_outpc_gp03', 'can_outpc_gp04', 'can_outpc_gp06', 'can_outpc_gp10', 'can_outpc_gp31', 'can_outpc_gp42', 'can_outpc_gp44', 'can_outpc_gp45', 'can_outpc_gp46', 'can_outpc_gp48', 'can_outpc_gp52', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimNormal2 within INI limits [0, 20000]: [6500.0]
@@ -23,6 +23,21 @@ PASS aseCntTable within INI limits [0, 2500]: [520.0, 520.0, 520.0, 500.0, 270.0
 PASS asePctTable within INI limits [0, 400]: [47.0, 43.0, 39.0, 37.0, 35.0, 38.0, 38.0, 28.0, 29.0, 31.0]
 PASS baro_default within INI limits [60, 150]: [81.0]
 PASS baro_lower within INI limits [60, 150]: [60.0]
+PASS can_outpc_gp00 = "20Hz" is a valid option in the INI
+PASS can_outpc_gp00_master = "On" is a valid option in the INI
+PASS can_outpc_gp01 = "10Hz" is a valid option in the INI
+PASS can_outpc_gp02 = "20Hz" is a valid option in the INI
+PASS can_outpc_gp03 = "20Hz" is a valid option in the INI
+PASS can_outpc_gp04 = "10Hz" is a valid option in the INI
+PASS can_outpc_gp06 = "5Hz" is a valid option in the INI
+PASS can_outpc_gp10 = "5Hz" is a valid option in the INI
+PASS can_outpc_gp31 = "50Hz" is a valid option in the INI
+PASS can_outpc_gp42 = "5Hz" is a valid option in the INI
+PASS can_outpc_gp44 = "10Hz" is a valid option in the INI
+PASS can_outpc_gp45 = "10Hz" is a valid option in the INI
+PASS can_outpc_gp46 = "10Hz" is a valid option in the INI
+PASS can_outpc_gp48 = "10Hz" is a valid option in the INI
+PASS can_outpc_gp52 = "5Hz" is a valid option in the INI
 PASS cl_idle_timing_advance_deltas within INI limits [-90, 90]: [10.0, 3.0, 1.5, 0.5, -0.5, -1.5, -3.0, -5.0]
 PASS crankPctTable within INI limits [1, 10000]: [309.0, 289.0, 260.0, 224.0, 188.0, 131.0, 115.0, 100.0, 87.0, 81.0]
 PASS crankingRPM within INI limits [200, 3000]: [400.0]
@@ -60,7 +75,7 @@ PASS vvt_opt5_add1 = "Off" is a valid option in the INI
 PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
 PASS vvt_startdelay within INI limits [1, 25.5]: [25.5]
 PASS vvt_timing1 within INI limits [-360, 720]: [0.0, 0.0, 9.5, 11.0, 13.0, 10.8, 4.3, 0.0, 0.0, 0.0, 13.9, 14.6]
-PASS wueBins within INI limits [100, 255]: [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0]
+PASS wueBins within INI limits [100, 255]: [172.0, 168.0, 162.0, 155.0, 148.0, 118.0, 105.0, 104.0, 102.0, 100.0]
 PASS steps 65-67: the 17d file the older checks are peeled back to is present
 PASS CLT rev-limit curve rises and ends at the 7000 rpm hard limit
 PASS accel enrichment amounts rise with TPSdot
@@ -126,7 +141,7 @@ PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just ab
    step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.05 % of 103863 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
 PASS step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)
-   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 247 in 7275 s (2.04/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 11 of 248020 samples >= 10
+   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 11 of 263807 samples >= 10
 PASS step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot
    step 52: 12-14 14:54 drive, roll-ons 3-10 %/s that lose AE: mixture/target with AE 0.934 (n=171), without 0.942 (n=54)
 PASS step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean
@@ -279,8 +294,8 @@ PASS step 55 result: on 4+ of 5 15l starts the sample after the catch was still 
 PASS step 56: AFR safety On, MAP above 70 kPa and 2500 rpm for 0.5 s, kill spark 0 s (catalyst), resume below TPS 20 % / MAP 95 / rpm 7500: {'maxafr_opt1_on': '"On"', 'maxafr_opt1_load': '"MAP"', 'maxafr_en_load': '70.0', 'maxafr_en_rpm': '2500.0', 'maxafr_en_time': '0.5', 'maxafr_spkcut_time': '0.00', 'maxafr_ret_tps': '20.0', 'maxafr_ret_map': '95.0', 'maxafr_ret_rpm': '7500.0'}
 PASS step 56: no other feature shares the shutdown (fuel pressure, EGT, oil pressure, water injection safeties all Off)
 PASS step 56: difference table unchanged; its lowest load row (85 kPa, used for all unboosted MAP) allows target + 1.0 AFR at every rpm; resume rpm above the rev limit
-   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on 0.24 s (2026-12-18_16.04.50.mlg); 11-29 12:11 lean-tune drive 5.20 s (2026-11-29_12.11.55.mlg)
-PASS step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm), and the 11-29 lean drive would have tripped
+   step 56: longest lean run past target + 1.0 AFR: logs 12-14 on 0.27 s (2026-12-19_09.33.39.mlg); 11-29 12:11 lean-tune drive 5.20 s (2026-11-29_12.11.55.mlg)
+PASS step 56 replay: no false trip on any log since 12-14 (incl. the 14:54 pulls to 7035 rpm; longest run 0.27 s against the 0.5 s wait), and the 11-29 lean drive would have tripped
 PASS step 57: knock Safe Mode, internal input, 1 sensor, debug off, up to 105 kPa: {'knk_option': '"Safe Mode"', 'knk_pin_out': '"Off"', 'knk_option_an': '"Internal"', 'knock_conf_num': '"1"', 'knock_conf_debug': '"Off"', 'knk_maxmap': '105.0'}
 PASS step 57: the tachometer keeps the Tach Out pin and the knock window output no longer points at it
 PASS step 57: every other knock setting is still AMP's/the source's: []
@@ -314,8 +329,8 @@ PASS step 45 (+ step 47 at 50 kPa x 1200): 8 cells at 50-80 kPa x 900/1200 rpm =
 PASS step 45: fuel (VE x MAP) still rises with MAP at 700-1400 rpm, 40-100 kPa
 PASS step 45: 700 rpm column (step 35) untouched
 PASS step 46: use_prediction 1st Deriv Prediction -> No Prediction
-   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 22, 26, 31, 38, 40, 41, 41, 42, 42, 42, 43, 43, 43, 43, 43, 44, 44, 44, 45, 46, 47, 71, 77, 81, 82, 82, 85, 87, 88, 88, 88, 88, 88, 91, 91, 92, 93, 95, 95, 98, 99, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20), (1.67, 26), (1.85, 51)]; idle median 0.0 %
-PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 46 of 52 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
+   step 46: prediction error at the fire when rpm more than doubles in one sample: [11, 12, 22, 24, 26, 31, 38, 40, 41, 41, 41, 42, 42, 42, 42, 42, 43, 43, 43, 43, 43, 44, 44, 44, 44, 45, 46, 47, 48, 71, 77, 81, 82, 82, 85, 87, 88, 88, 88, 88, 88, 91, 91, 92, 93, 93, 95, 95, 98, 99, 100, 101, 103, 121, 121, 124, 125, 127, 127, 127, 127] %; gentler fires (jump, error): [(1.32, 13), (1.99, 20), (1.67, 26), (1.85, 51), (1.6, 25), (1.51, 37), (1.25, 24)]; idle median 0.0 %
+PASS step 46: fires that more than double rpm show a timing prediction error of 40 % or more in 54 of 61 (the 14:54 start spread its jump over 3 samples: 12 %), idle about 0
 PASS step 47: idle cells 30/35 kPa x 900/1200 = [45.8, 46.4, 46.8, 47.8], 50 kPa x 1200 = 62.1
 PASS step 47: idle cells raised 2.5-3.5 %
 PASS step 47: fuel (VE x MAP) still rises with MAP at 900/1200 rpm, 25-50 kPa
@@ -336,7 +351,7 @@ PASS step 50: 2026-12-17_15.14.13: the clutch signal marks gear changes again (7
 PASS step 50: 2026-12-17_15.14.13: normal driving would never have met the launch limiter (0 samples)
 PASS step 64: 8 cruise cells (45-70 kPa x 2600-3700 rpm) set, each cut 5-8 % (inside the 8 % cap): [64.4, 65.5, 61.9, 68.0, 67.2, 75.8, 71.6, 78.5]
 PASS step 64: against tune 17d only these 8 veTable1 cells differ (found [(5, 6), (6, 5), (6, 6), (7, 5), (7, 6), (8, 5), (8, 6), (8, 7)])
-PASS step 64: no other constant differs from tune 17d (found [])
+PASS step 64: no other constant differs from tune 17d apart from step 71's CAN broadcast (found [])
 PASS step 64: fuel (VE x MAP) still rises with MAP at 2000-3700 rpm, 40-80 kPa
    step 64: 12-18 cruise (n=3323), mixture/target median 0.937 -> predicted 0.982; the changed region 50-70 kPa x 2600-3700 rpm (n=1403) 0.937 -> 0.996 (5-95 % 0.929-1.024)
 PASS step 64 replay: 12-18 cruise in the changed region moves from about 0.94 to about 1.00 with no lean overshoot (95th pct under 1.06)
@@ -373,9 +388,49 @@ PASS step 67: spark still rises with rpm from 700 to 2600 at 95 kPa: [9.5, 10.7,
 PASS step 67: spark still rises with rpm from 700 to 2600 at 100 kPa: [5.5, 7.5, 10.5, 12.7, 15.6, 19.4]
 PASS steps 65-68: every knock and launch setting is the 17d value (found differing: [])
 PASS steps 65-68: knock retard ON (Safe Mode, max 10 deg, window 1500-6000 rpm) and launch control ON (4000 rpm) in the build
-PASS step 68: the tune comment says what the file is (6500 rpm, launch ON, knock retard ON): 18c: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim
-PASS steps 64-68: against the tune in the car only veTable1 (8 cruise cells) and advanceTable1 (9 cells) differ in settings, every other constant is numerically identical (found ['advanceTable1', 'veTable1']; left out as not settings: ['UNALLOCATED_TOP_15', 'logFieldLength', 'logFieldOffset', 'ltt_loads', 'ltt_rpms', 'ltt_table1', 'portusage', 'portusage_a', 'portusage_ad0h', 'portusage_ad0l', 'portusage_b', 'portusage_canadc', 'portusage_canadc_src', 'portusage_canin', 'portusage_canin_src', 'portusage_canout', 'portusage_canout1_src', 'portusage_canout2_src', 'portusage_canpwm', 'portusage_canpwm_src', 'portusage_e', 'portusage_h', 'portusage_j', 'portusage_k', 'portusage_loop', 'portusage_m', 'portusage_p', 'portusage_pwmscl', 'portusage_s', 'portusage_t', 'qfrtfielddata'])
+PASS step 68: the tune comment says what the file is (6500 rpm, launch ON, knock retard ON): 19a: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim, warm-up fuel 1-9 % lower at 60-136 F
+PASS steps 64-75: against the tune in the car only veTable1 (8 cruise cells), advanceTable1 (9 cells), wueBins (3 points, step 69) and the 15 CAN broadcast constants (steps 71-75) differ in settings, every other constant is numerically identical (found ['advanceTable1', 'veTable1', 'wueBins'] + 15 CAN constants; left out as not settings: ['UNALLOCATED_TOP_15', 'logFieldLength', 'logFieldOffset', 'ltt_loads', 'ltt_rpms', 'ltt_table1', 'portusage', 'portusage_a', 'portusage_ad0h', 'portusage_ad0l', 'portusage_b', 'portusage_canadc', 'portusage_canadc_src', 'portusage_canin', 'portusage_canin_src', 'portusage_canout', 'portusage_canout1_src', 'portusage_canout2_src', 'portusage_canpwm', 'portusage_canpwm_src', 'portusage_e', 'portusage_h', 'portusage_j', 'portusage_k', 'portusage_loop', 'portusage_m', 'portusage_p', 'portusage_pwmscl', 'portusage_s', 'portusage_t', 'qfrtfielddata'])
 PASS step 61 on the car: the build carries step 61's 30-field SD log list (as 17d) while the tune in the car still has AMP's 21 fields: loading this file changes the SD card log format
+PASS step 69: the warm-up curve and its temperature axis are read as they stood before the step: [172.0, 168.0, 162.0, 155.0, 148.0, 130.0, 109.0, 105.0, 102.0, 100.0] at [-40.0, -20.0, 0.0, 18.0, 35.2, 60.0, 100.5, 136.0, 158.0, 171.6]
+PASS step 69: warm-up curve is 118 / 105 / 104 % at 60 / 100.5 / 136 F (was 130 / 109 / 105): [172.0, 168.0, 162.0, 155.0, 148.0, 118.0, 105.0, 104.0, 102.0, 100.0]
+PASS step 69: only the 60, 100.5 and 136 F points changed, each cut by under 10 %% (the 35.2 F point and everything above 136 F are untouched)
+PASS step 69: the warm-up curve still falls with temperature, ends at 100 % and never goes below 100 %
+PASS step 69: against tune 18c only wueBins differs, apart from step 71's CAN broadcast (found ['wueBins'])
+PASS step 70: the tune comment names 19a and the warm-up trim: 19a: 6500 rpm limit, launch control ON (clutch, 4000 rpm), knock retard ON (Safe Mode, max 10 deg), spark 1-2 deg lower at 65 kPa and up from 2000 rpm, 2 deg more at 1500-2000 rpm and 75-95 kPa, cruise fuel trim, warm-up fuel 1-9 % lower at 60-136 F
+PASS step 69: the ten evidence logs (five cold starts, five warm-engine starts) are present
+PASS step 69 evidence: pooled over the five cold starts the warm-up idle mixture is rich at 50-109 F (open-loop factor medians [0.814, 0.821, 0.828, 0.869, 0.897, 0.903], n >= 1000 per band)
+PASS step 69 replay: with the new curve the cold-start warm-up idle moves toward target and stays on the rich side at 50-129 F (medians [0.883, 0.9, 0.897, 0.927, 0.941, 0.936, 0.945, 0.944])
+PASS step 69 replay: engines cranked warm are never more than 3 % lean at 70-139 F (medians {70: 0.972, 80: 0.997, 90: 1.002, 100: 1.023, 110: 1.018, 120: 1.013, 130: 1.003})
+PASS step 69: at 160 F and above nothing changes (the curve is identical from 158 F up)
+PASS step 69 replay: the five cold starts stay on the rich side or on target in the first 20 s after the fire (worst median 1.003, was 0.973)
+PASS step 69 replay: warm-engine starts (CLT 55-115 F at the fire) are at most 5 % lean in any window of the first 20 s (worst 1.036; the lean hump the B2 steps fought was 1.10-1.13)
+PASS step 69 replay: the trim moves each start window by under 0.08 of target (small step)
+PASS step 71: the 19b file is present (steps 71-72 are checked on it)
+PASS step 71: 47 of the 64 CAN data groups are on (20 Hz: [0, 1, 2, 3, 31]), the 17 that can only hold zeros are off [19, 20, 21, 24, 25, 26, 27, 32, 35, 36, 37, 39, 40, 41, 49, 61, 62]
+PASS step 71: realtime broadcasting is on, base identifier 1520 (0x5F0), CAN master On, 500k, 29-bit MegaSquirt CAN Off (as the guide and the gauge need)
+PASS step 71: the 16 identifiers the CANchecked MS3 files read (0x5F0-0x624 = base 1520 + groups 0 1 2 3 4 6 13 14 15 17 22 23 31 33 42 52) are all being broadcast
+PASS step 71: 340 frames per second, at most 8.8 % of the 500 kbit/s bus (8-byte standard frame, 130 bits with stuffing)
+PASS step 71: every rate used is an option the INI accepts for the groups ("Off", "1Hz", "2Hz", "5Hz", "10Hz", "20Hz", "50Hz", "100Hz")
+PASS step 71: the OEM-style broadcasts and the simplified dash broadcast stay off, and GPS, CAN PWM inputs and nitrous (the groups left off) are off in the tune
+PASS step 71: against tune 19a only the CAN broadcast constants differ (48 constants: the master switch and 47 group rates)
+PASS step 72: the tune comment names 19b and the CAN broadcast: 19b: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 47 groups) for the CANchecked gauge
+PASS step 71: the INI's main-loop-time gauge marks 1000 us as its warning level and 6000 us as danger
+PASS step 71 baseline: 'CAN error count' and 'CAN error bits' are 0 in all 32430 samples of the three logs before any CAN data was sent
+PASS step 71 baseline: 'Mainloop time' median 458 us at rpm 0, 902 us at 500-1500 rpm, 944 us at 1500-3000 rpm, maximum 1186 us (the figures the post-change log is compared against)
+PASS step 73: the 19c file is present (steps 73-74 are checked on it)
+PASS step 73: exactly the 21 groups the gauge file reads are on ([0, 1, 2, 3, 4, 6, 10, 13, 14, 15, 17, 22, 23, 31, 33, 42, 44, 45, 46, 48, 52]), the other 43 are off
+PASS step 73: every rate used is an option the INI accepts ("Off", "1Hz", "2Hz", "5Hz", "10Hz", "20Hz", "50Hz", "100Hz")
+PASS step 73: 201 frames per second (19b: 340), 5.2 % of the 500 kbit/s bus
+PASS step 73: master On, base 1520, CAN on, 500k, 29-bit CAN Off, CAN writes to realtime data Off, CAN tuning Off
+PASS step 73: the 16 groups CANchecked's own S-MS3.TRI reads are all on
+PASS step 73: against tune 19b only 32 CAN group rates differ (26 groups nothing reads go off, 6 rates change: 32 found)
+PASS step 74: the tune comment names 19c and the 21 groups: 19c: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 21 groups the gauge reads, AFR 50 Hz)
+PASS step 75: exactly 14 groups are on ([0, 1, 2, 3, 4, 6, 10, 31, 42, 44, 45, 46, 48, 52]), at the 19c rates
+PASS step 75: the groups dropped (13 14 15 generic sensors, 17 boost control, 22 23 EGT, 33 gear) have their source off in the tune: nothing real is removed
+PASS step 75: 190 frames per second (19c 201, 19b 340)
+PASS step 75: against tune 19c only the 7 dropped group rates differ (found ['can_outpc_gp13', 'can_outpc_gp14', 'can_outpc_gp15', 'can_outpc_gp17', 'can_outpc_gp22', 'can_outpc_gp23', 'can_outpc_gp33'])
+PASS step 75: master On, base 1520, 500k unchanged
+PASS step 76: the tune comment names 19d and the 14 groups: 19d: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 14 groups with data, AFR 50 Hz)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 
