@@ -1171,6 +1171,39 @@ for _g in _off75:
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="19d: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 14 groups with data, AFR 50 Hz)"', t)
 assert _kc == 1
 
+# 77. COLD REV LIMIT REMOVED (tune 20a). The owner 12-20: "When the engine is cold the redline is about 4k rpm ... Let's go ahead and get rid of that cold rev limit.
+#     That isn't needed. This is a stock Miata engine." The coolant-based hard limit `RevLimRpm1` (step 4, fuel cut) was 4000/4500/5000/5500/6000/6500/6500/6500 rpm
+#     at 32/68/100/120/140/160/180/200 F; logs 12-18 16:04: highest rpm 4368 below 100 F coolant, 5183 at 100-130 F, 6495 above 130 F (the curve at work).
+#     Now every point is 6500 = `RevLimNormal2` (step 65), so the only limit left is the normal one. `RevLimCLTbased` stays On with a flat curve (no option change).
+#     Cost: no cold-engine protection from the limiter; the owner's decision. Revert: 4000/4500/5000/5500/6000/6500/6500/6500.
+assert get_array('RevLimRpm1') == [4000.0, 4500.0, 5000.0, 5500.0, 6000.0, 6500.0, 6500.0, 6500.0]
+assert get_array('RevLimNormal2') == [6500.0]
+set_array('RevLimRpm1', [6500.0] * 8)
+
+# 78. FLAT-FOOT SHIFTING ON (tune 20a). The owner 12-20: "enable flat foot shifting". `launch_opt_on` "Launch" -> "Launch/Flatshift" (INI: "Flat shift is used on manual
+#     gearboxes for full throttle shifts with a clutch switch to engage the limiter"). It uses the same clutch input as launch (`launch_opt_pins` Digital Switched In 1,
+#     AMP MM0105: clutch signal; the 12-14 14:54 log shows it dropping at 128 of 149 gear changes), the same throttle arm (`launch_tps` 20 %), limiter type (`launchlimopt`
+#     fuel cut, catalyst-safe like step 4) and soft zone (`launch_sft_zone` 200 rpm). Flat shift settings (INI dialog "Flat Shift ..."), which were AMP defaults:
+#       `flats_minvss` 29.97 -> 10.07 mph (45 x 0.22369): "Disable Flat-Shift When VSS1 Below". At 30 mph a 1-2 shift (6000 rpm in 1st is about 28 mph, 211 rpm per mph) could never flat-shift.
+#         10 mph is above the launch lock-out (4.92 mph) so launch and flat shift do not overlap; 10 mph is my choice, not a sourced value.
+#       `flats_hrd` 4200 -> 6000 rpm: the rpm held while the clutch is down and the throttle is open. 4200 would have cut the engine at every shift above 4200 rpm. 6000 is 500 rpm under
+#         the 6500 limiter; the 12-18 log shows the retard ramp starts about 6400, so 6000 is just under it. My choice, adjust in 250 rpm steps from logs.
+#       `flats_arm` 3000 rpm (above idle, separates a flat shift from launch) and `flats_deg` 5 deg (retard in the soft zone) stay.
+#     It acts only with the clutch down, TPS above 20 %, VSS1 above 10 mph and rpm above 3000: normal part-throttle shifts never meet it, and below 5800 rpm the limiter does nothing
+#     but retard inside its 200 rpm soft zone. Not seen on the car: check "Launch in" lights with the clutch pedal down and that rpm is held at 6000 on a full-throttle shift.
+#     Needs a power cycle. Revert: launch_opt_on "Launch", flats_minvss 29.97446, flats_hrd 4200.
+for _n, _old in (('flats_minvss', '29.97446'), ('flats_hrd', '4200.0'), ('flats_arm', '3000.0'), ('flats_deg', '5.0')):
+    _m = re.search(r'<constant[^>]*\bname="%s"[^>]*>([^<]*)</constant>' % _n, t); assert _m and _m.group(1) == _old, (_n, _m and _m.group(1))
+if os.environ.get('NB2_LAUNCH') != '0':
+    assert re.search(r'<constant[^>]*\bname="launch_opt_on"[^>]*>"Launch"</constant>', t)
+    set_scalar('launch_opt_on', '"Launch/Flatshift"')
+    set_scalar('flats_minvss', '10.06605')
+    set_scalar('flats_hrd', '6000.0')
+
+# 79. Tune comment for tune 20a (documentation only; the ECU never reads it).
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="20a: 6500 rpm limit at every coolant temperature, launch ON, flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
