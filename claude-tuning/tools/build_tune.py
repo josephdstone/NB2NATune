@@ -1216,6 +1216,17 @@ set_scalar('launch_hrd_lim', '4500.0')
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="20b: 6500 rpm limit at every coolant temperature, launch ON (4500 rpm), flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
 assert _kc == 1
 
+# 82. LAUNCH LIMIT 4500 -> 5000 rpm (tune 20c). The owner 12-20, after 20b: "on the launch as i'm aggressively pulling the clutch. just seems too low of a rpm". The bog is
+#     at the clutch dump, so the limit is under the rpm the engine needs to pull the car away. 5000 rpm is AMP's own base value (step 50 replaced it with 4000 as a cautious start).
+#     No launch log exists: the owner's report only; 5000 is not a measured optimum. Soft zone 200 rpm (retard to 3 deg from 4800), fuel cut, unchanged. Still under the flat 6500
+#     curve and the 6000 rpm flat-shift limit. A harder clutch dump at 5000 loads the clutch and gearbox more (the owner's call). Revert: 4500 (20b) or 4000 (20a).
+assert get_array('launch_hrd_lim') == [4500.0]
+set_scalar('launch_hrd_lim', '5000.0')
+
+# 83. Tune comment for tune 20c (documentation only; the ECU never reads it).
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="20c: 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

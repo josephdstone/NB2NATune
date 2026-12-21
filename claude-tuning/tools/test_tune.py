@@ -1587,13 +1587,23 @@ check(set(_cf) == set(_c19d) and _d77 == sorted(['RevLimRpm1', 'launch_opt_on', 
 _tc79 = re.search(r'tuneComment="([^"]*)"', _sf).group(1)
 check(_tc79.startswith('20a:') and 'flat shift ON' in _tc79 and len(_tc79) < 300, "step 79: the tune comment names 20a and flat shift: %s" % _tc79)
 # steps 80-81: launch limit 4000 -> 4500 rpm (tune 20b), checked on the real final file against 20a.
-_cg = consts(NEW)[1]; _sg = open(NEW, 'rb').read().decode('latin-1'); _c20a = consts(_p20a)[1]
+_p20b = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-20b_steps14-41+44-62+64-81.msq')
+check(os.path.exists(_p20b), 'steps 80-81: the 20b file is present (they are checked on it)')
+_cg = consts(_p20b)[1]; _sg = open(_p20b, 'rb').read().decode('latin-1'); _c20a = consts(_p20a)[1]
 check(float(_cg['launch_hrd_lim'][1]) == 4500.0 and float(_cg['launch_sft_zone'][1]) == 200.0 and float(_cg['launch_hrd_lim'][1]) < min(float(x) for x in _cg['RevLimRpm1'][1].split()) and float(_cg['launch_hrd_lim'][1]) < float(_cg['flats_hrd'][1]),
       "step 80: launch hard limit 4500 rpm (was 4000), soft zone 200 rpm, under the rev-limit curve and the flat-shift limit: %s" % _cg['launch_hrd_lim'][1])
 _d80 = sorted(k for k in _cg if _cg[k][1].split() != _c20a[k][1].split())
 check(set(_cg) == set(_c20a) and _d80 in (['launch_hrd_lim'], ['launch_hrd_lim', 'tuneComment']), "step 80-81: against tune 20a only launch_hrd_lim differs (found %s)" % _d80)
 _tc81 = re.search(r'tuneComment="([^"]*)"', _sg).group(1)
 check(_tc81.startswith('20b:') and '4500' in _tc81 and len(_tc81) < 300, "step 81: the tune comment names 20b and the 4500 rpm launch limit: %s" % _tc81)
+# steps 82-83: launch limit 4500 -> 5000 rpm (tune 20c), checked on the real final file against 20b.
+_ch = consts(NEW)[1]; _sh = open(NEW, 'rb').read().decode('latin-1'); _c20b = consts(_p20b)[1]
+check(float(_ch['launch_hrd_lim'][1]) == 5000.0 and float(_ch['launch_sft_zone'][1]) == 200.0 and float(_ch['launch_hrd_lim'][1]) < min(float(x) for x in _ch['RevLimRpm1'][1].split()) and float(_ch['launch_hrd_lim'][1]) < float(_ch['flats_hrd'][1]) and _ch['launchlimopt'][1].strip() == '"Fuel Cut"',
+      "step 82: launch hard limit 5000 rpm (AMP's base value; 20b 4500), soft zone 200 rpm, fuel cut, under the rev-limit curve and the flat-shift limit: %s" % _ch['launch_hrd_lim'][1])
+_d82 = sorted(k for k in _ch if _ch[k][1].split() != _c20b[k][1].split())
+check(set(_ch) == set(_c20b) and _d82 in (['launch_hrd_lim'], ['launch_hrd_lim', 'tuneComment']), "step 82-83: against tune 20b only launch_hrd_lim differs (found %s)" % _d82)
+_tc83 = re.search(r'tuneComment="([^"]*)"', _sh).group(1)
+check(_tc83.startswith('20c:') and '5000' in _tc83 and len(_tc83) < 300, "step 83: the tune comment names 20c and the 5000 rpm launch limit: %s" % _tc83)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

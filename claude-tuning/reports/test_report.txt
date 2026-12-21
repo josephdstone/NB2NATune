@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-20b_steps14-41+44-62+64-81.msq
+PASS XML parses: NB2_tune_2026-12-20c_steps14-41+44-62+64-83.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimNormal2', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'can_outpc_gp00', 'can_outpc_gp00_master', 'can_outpc_gp01', 'can_outpc_gp02', 'can_outpc_gp03', 'can_outpc_gp04', 'can_outpc_gp06', 'can_outpc_gp10', 'can_outpc_gp31', 'can_outpc_gp42', 'can_outpc_gp44', 'can_outpc_gp45', 'can_outpc_gp46', 'can_outpc_gp48', 'can_outpc_gp52', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'flats_hrd', 'flats_minvss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_hrd_lim', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimNormal2', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'can_outpc_gp00', 'can_outpc_gp00_master', 'can_outpc_gp01', 'can_outpc_gp02', 'can_outpc_gp03', 'can_outpc_gp04', 'can_outpc_gp06', 'can_outpc_gp10', 'can_outpc_gp31', 'can_outpc_gp42', 'can_outpc_gp44', 'can_outpc_gp45', 'can_outpc_gp46', 'can_outpc_gp48', 'can_outpc_gp52', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'flats_hrd', 'flats_minvss', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'taeBins', 'tpsThresh', 'use_prediction', 'veTable1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimNormal2 within INI limits [0, 20000]: [6500.0]
@@ -48,7 +48,6 @@ PASS knk_option = "Safe Mode" is a valid option in the INI
 PASS knk_pin_out = "Off" is a valid option in the INI
 PASS knock_thresholds within INI limits [0, 100]: [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]
 PASS launch_debounce within INI limits [0.001, 0.02]: [0.01]
-PASS launch_hrd_lim within INI limits [0, 20000]: [4500.0]
 PASS launch_maxvss within INI limits [0, 300]: [4.92118]
 PASS launch_opt_bank = "Off" is a valid option in the INI
 PASS launch_opt_on = "Launch/Flatshift" is a valid option in the INI
@@ -442,9 +441,13 @@ PASS step 78: flat-shift limit 6000 rpm (under the 6500 limiter), disabled below
 PASS step 78: 'Launch/Flatshift' is the INI's own option name for launch_opt_on
 PASS step 77-78: against tune 19d only the rev-limit curve and three launch/flat-shift constants differ (found ['RevLimRpm1', 'flats_hrd', 'flats_minvss', 'launch_opt_on'])
 PASS step 79: the tune comment names 20a and flat shift: 20a: 6500 rpm limit at every coolant temperature, launch ON, flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)
+PASS steps 80-81: the 20b file is present (they are checked on it)
 PASS step 80: launch hard limit 4500 rpm (was 4000), soft zone 200 rpm, under the rev-limit curve and the flat-shift limit: 4500.0
 PASS step 80-81: against tune 20a only launch_hrd_lim differs (found ['launch_hrd_lim'])
 PASS step 81: the tune comment names 20b and the 4500 rpm launch limit: 20b: 6500 rpm limit at every coolant temperature, launch ON (4500 rpm), flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)
+PASS step 82: launch hard limit 5000 rpm (AMP's base value; 20b 4500), soft zone 200 rpm, fuel cut, under the rev-limit curve and the flat-shift limit: 5000.0
+PASS step 82-83: against tune 20b only launch_hrd_lim differs (found ['launch_hrd_lim'])
+PASS step 83: the tune comment names 20c and the 5000 rpm launch limit: 20c: 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

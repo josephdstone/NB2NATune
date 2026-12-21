@@ -104,6 +104,8 @@ Start feel against the stock ECU stays the owner's call; the gate only catches w
 
 - **12-20 the owner on 20a: "increase the launch control rpm. it bogs a bit at its current settings" -> tune 20b** (`NB2_tune_2026-12-20b_steps14-41+44-62+64-81.msq`, steps 80-81): `launch_hrd_lim` 4000 -> 4500 rpm, nothing else. No launch log yet; 4500 is my choice (step 50's rule: bog -> up in 250 rpm steps). Next: 5000 if it still bogs, 4250 if it spins the wheels.
 
+- **12-20 the owner: bog is at the clutch dump ("aggressively pulling the clutch ... too low of a rpm") -> tune 20c** (`NB2_tune_2026-12-20c_steps14-41+44-62+64-83.msq`, steps 82-83): `launch_hrd_lim` 4500 -> 5000 rpm (AMP's base value), nothing else. No launch log yet. Next: 5500 if it still bogs, 4750 if it spins the wheels.
+
 ## Closed
 - B4 (P1) knock monitoring: closed 12-17. Knock retard on since step 59 (tune 16c); 0 retard in the 12-17 session (normal driving and 16 full-throttle pulls); noise peaks at 0.90 of the threshold near 5700 rpm.
 - B10 (P1) timing mark 6 deg: The owner did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.

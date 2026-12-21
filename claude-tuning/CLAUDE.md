@@ -162,6 +162,8 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 79 | header `tuneComment` (documentation only) | "19d: ..." -> "20a: 6500 rpm limit at every coolant temperature, launch ON, flat shift ON ..." | Names the file. The ECU never reads it | tune 20a |
 | 80 | `launch_hrd_lim` | 4000 -> 4500 rpm (soft zone 200 rpm, retard to 3 deg, fuel cut: unchanged) | The owner 12-20 on 20a: "increase the launch control rpm. it bogs a bit at its current settings". Step 50's rule: bog -> up in 250 rpm steps; no launch log exists, so this is the report only. +500 rpm is my choice, not measured; if it still bogs try 5000, if it spins the wheels go down 250. Under the flat 6500 curve and the 6000 flat-shift limit. Revert: 4000 | tune 20b |
 | 81 | header `tuneComment` (documentation only) | "20a: ..." -> "20b: ... launch ON (4500 rpm) ..." | Names the file. The ECU never reads it | tune 20b |
+| 82 | `launch_hrd_lim` | 4500 -> 5000 rpm (AMP's base value; soft zone, retard and fuel cut unchanged) | The owner 12-20: "on the launch as i'm aggressively pulling the clutch. just seems too low of a rpm" (the bog is at the clutch dump). No launch log; 5000 is not a measured optimum. Harder dump at 5000 loads clutch and gearbox more. Revert: 4500 / 4000 | tune 20c |
+| 83 | header `tuneComment` (documentation only) | "20b: ..." -> "20c: ... launch ON (5000 rpm) ..." | Names the file. The ECU never reads it | tune 20c |
 
 
 ## Measured state after the changes (11-28 evening)
