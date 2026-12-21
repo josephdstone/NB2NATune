@@ -89,12 +89,12 @@ _p17d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12
 _fin = {k: cn[k] for k in ('RevLimNormal2', 'RevLimRpm1', 'advanceTable1', 'wueBins')}
 # Steps 77-79 (tune 20a) change RevLimRpm1 again and three flat-shift constants: the older checks below see the tune-19d values (_fin), the step 77-79 block at the end checks the real ones.
 _p19d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-19d_steps14-41+44-62+64-76.msq')
-_fin20 = {k: cn[k] for k in ('RevLimRpm1', 'launch_opt_on', 'flats_minvss', 'flats_hrd')}
+_fin20 = {k: cn[k] for k in ('RevLimRpm1', 'launch_opt_on', 'flats_minvss', 'flats_hrd', 'launch_hrd_lim')}
 check(os.path.exists(_p19d_pl), "steps 77-79: the 19d file the older checks are peeled back to is present")
 if os.path.exists(_p19d_pl):
     _c19d_pl = consts(_p19d_pl)[1]
     for k in _fin20: _fin[k] = _c19d_pl[k]
-for k in ('launch_opt_on', 'flats_minvss', 'flats_hrd'): _fin.setdefault(k, cn[k])
+for k in ('launch_opt_on', 'flats_minvss', 'flats_hrd', 'launch_hrd_lim'): _fin.setdefault(k, cn[k])
 check(os.path.exists(_p17d_pl), "steps 65-67: the 17d file the older checks are peeled back to is present")
 if os.path.exists(_p17d_pl):
     _c17pl = consts(_p17d_pl)[1]
@@ -1568,7 +1568,9 @@ check(cn['can_outpc_gp00_master'][1].strip() == '"On"' and float(cn['can_outpc_m
 _tc75 = re.search(r'tuneComment="([^"]*)"', sn).group(1)
 check(_tc75.startswith('19d:') and '14 groups' in _tc75 and len(_tc75) < 300, "step 76: the tune comment names 19d and the 14 groups: %s" % _tc75)
 # steps 77-79: cold rev limit removed and flat-foot shifting on (tune 20a). _cf is the real final file, _c19d the tune before.
-_cf = consts(NEW)[1]; _sf = open(NEW, 'rb').read().decode('latin-1'); _c19d = consts(_p19d_pl)[1]
+_p20a = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-20a_steps14-41+44-62+64-79.msq')
+check(os.path.exists(_p20a), 'steps 77-79: the 20a file is present (they are checked on it)')
+_cf = consts(_p20a)[1]; _sf = open(_p20a, 'rb').read().decode('latin-1'); _c19d = consts(_p19d_pl)[1]
 _rf = [float(x) for x in _cf['RevLimRpm1'][1].split()]
 check(_rf == [6500.0] * 8 and float(_cf['RevLimNormal2'][1]) == 6500.0, "step 77: the coolant rev-limit curve is flat at 6500 rpm, the normal limit (was 4000-6500 by coolant temperature): %s" % _rf)
 check(_cf['RevLimOption_fuelcut'][1].strip() == '"On"' and float(_cf['launch_hrd_lim'][1]) == 4000.0, "step 77: the limiter is still a fuel cut and the launch limit is untouched")
@@ -1584,6 +1586,14 @@ check(set(_cf) == set(_c19d) and _d77 == sorted(['RevLimRpm1', 'launch_opt_on', 
       "step 77-78: against tune 19d only the rev-limit curve and three launch/flat-shift constants differ (found %s)" % _d77)
 _tc79 = re.search(r'tuneComment="([^"]*)"', _sf).group(1)
 check(_tc79.startswith('20a:') and 'flat shift ON' in _tc79 and len(_tc79) < 300, "step 79: the tune comment names 20a and flat shift: %s" % _tc79)
+# steps 80-81: launch limit 4000 -> 4500 rpm (tune 20b), checked on the real final file against 20a.
+_cg = consts(NEW)[1]; _sg = open(NEW, 'rb').read().decode('latin-1'); _c20a = consts(_p20a)[1]
+check(float(_cg['launch_hrd_lim'][1]) == 4500.0 and float(_cg['launch_sft_zone'][1]) == 200.0 and float(_cg['launch_hrd_lim'][1]) < min(float(x) for x in _cg['RevLimRpm1'][1].split()) and float(_cg['launch_hrd_lim'][1]) < float(_cg['flats_hrd'][1]),
+      "step 80: launch hard limit 4500 rpm (was 4000), soft zone 200 rpm, under the rev-limit curve and the flat-shift limit: %s" % _cg['launch_hrd_lim'][1])
+_d80 = sorted(k for k in _cg if _cg[k][1].split() != _c20a[k][1].split())
+check(set(_cg) == set(_c20a) and _d80 in (['launch_hrd_lim'], ['launch_hrd_lim', 'tuneComment']), "step 80-81: against tune 20a only launch_hrd_lim differs (found %s)" % _d80)
+_tc81 = re.search(r'tuneComment="([^"]*)"', _sg).group(1)
+check(_tc81.startswith('20b:') and '4500' in _tc81 and len(_tc81) < 300, "step 81: the tune comment names 20b and the 4500 rpm launch limit: %s" % _tc81)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

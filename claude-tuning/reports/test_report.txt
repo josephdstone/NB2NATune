@@ -1,6 +1,6 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-20a_steps14-41+44-62+64-79.msq
+PASS XML parses: NB2_tune_2026-12-20b_steps14-41+44-62+64-81.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
@@ -48,7 +48,7 @@ PASS knk_option = "Safe Mode" is a valid option in the INI
 PASS knk_pin_out = "Off" is a valid option in the INI
 PASS knock_thresholds within INI limits [0, 100]: [26.0, 26.0, 26.0, 26.0, 36.0, 41.0, 61.0, 65.0, 73.0, 100.0]
 PASS launch_debounce within INI limits [0.001, 0.02]: [0.01]
-PASS launch_hrd_lim within INI limits [0, 20000]: [4000.0]
+PASS launch_hrd_lim within INI limits [0, 20000]: [4500.0]
 PASS launch_maxvss within INI limits [0, 300]: [4.92118]
 PASS launch_opt_bank = "Off" is a valid option in the INI
 PASS launch_opt_on = "Launch/Flatshift" is a valid option in the INI
@@ -434,6 +434,7 @@ PASS step 75: 190 frames per second (19c 201, 19b 340)
 PASS step 75: against tune 19c only the 7 dropped group rates differ (found ['can_outpc_gp13', 'can_outpc_gp14', 'can_outpc_gp15', 'can_outpc_gp17', 'can_outpc_gp22', 'can_outpc_gp23', 'can_outpc_gp33'])
 PASS step 75: master On, base 1520, 500k unchanged
 PASS step 76: the tune comment names 19d and the 14 groups: 19d: 6500 rpm limit, launch ON, knock retard ON (max 10 deg), spark and cruise fuel trims, warm-up fuel 1-9 % lower, CAN realtime broadcast ON (500k, base 1520, 14 groups with data, AFR 50 Hz)
+PASS steps 77-79: the 20a file is present (they are checked on it)
 PASS step 77: the coolant rev-limit curve is flat at 6500 rpm, the normal limit (was 4000-6500 by coolant temperature): [6500.0, 6500.0, 6500.0, 6500.0, 6500.0, 6500.0, 6500.0, 6500.0]
 PASS step 77: the limiter is still a fuel cut and the launch limit is untouched
 PASS step 78: flat shift on with launch, clutch input Digital Switched In 1, fuel-cut limiter, throttle arm 20 %
@@ -441,6 +442,9 @@ PASS step 78: flat-shift limit 6000 rpm (under the 6500 limiter), disabled below
 PASS step 78: 'Launch/Flatshift' is the INI's own option name for launch_opt_on
 PASS step 77-78: against tune 19d only the rev-limit curve and three launch/flat-shift constants differ (found ['RevLimRpm1', 'flats_hrd', 'flats_minvss', 'launch_opt_on'])
 PASS step 79: the tune comment names 20a and flat shift: 20a: 6500 rpm limit at every coolant temperature, launch ON, flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)
+PASS step 80: launch hard limit 4500 rpm (was 4000), soft zone 200 rpm, under the rev-limit curve and the flat-shift limit: 4500.0
+PASS step 80-81: against tune 20a only launch_hrd_lim differs (found ['launch_hrd_lim'])
+PASS step 81: the tune comment names 20b and the 4500 rpm launch limit: 20b: 6500 rpm limit at every coolant temperature, launch ON (4500 rpm), flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

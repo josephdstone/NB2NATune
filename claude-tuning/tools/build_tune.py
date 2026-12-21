@@ -1204,6 +1204,18 @@ if os.environ.get('NB2_LAUNCH') != '0':
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="20a: 6500 rpm limit at every coolant temperature, launch ON, flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
 assert _kc == 1
 
+# 80. LAUNCH LIMIT 4000 -> 4500 rpm (tune 20b). The owner 12-20: "increase the launch control rpm. it bogs a bit at its current settings". Step 50 set 4000 rpm as a
+#     starting point and said: "adjust in 250 rpm steps from launch logs (bog: up; wheelspin: down)". No launch log exists, so this is the owner's report only: +500 rpm
+#     (two steps) because a bog means the engine sits below its torque on the limiter. 4500 is my choice, not a measured value. The soft zone (200 rpm) now starts at 4300 rpm
+#     with spark retarded to 3 deg, as before. Still under the flat 6500 curve (step 77), so it never raises a limit. Flat shift (step 78) has its own limit and is untouched.
+#     Revert: 4000. If it still bogs, go to 5000 (AMP's original); if it spins the wheels, back down 250.
+assert get_array('launch_hrd_lim') == [4000.0]
+set_scalar('launch_hrd_lim', '4500.0')
+
+# 81. Tune comment for tune 20b (documentation only; the ECU never reads it).
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="20b: 6500 rpm limit at every coolant temperature, launch ON (4500 rpm), flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
