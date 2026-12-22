@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimNormal2', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'flats_minvss', 'flats_hrd', 'spk_mode0', 'timing_flags') if cn[k][1].strip() != co[k][1].strip()] + [k for k in cn if k.startswith('can_outpc_gp') and cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'flats_minvss', 'flats_hrd', 'flats_arm', 'maxafr_en_time', 'spk_mode0', 'timing_flags') if cn[k][1].strip() != co[k][1].strip()] + [k for k in cn if k.startswith('can_outpc_gp') and cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -89,12 +89,12 @@ _p17d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12
 _fin = {k: cn[k] for k in ('RevLimNormal2', 'RevLimRpm1', 'advanceTable1', 'wueBins')}
 # Steps 77-79 (tune 20a) change RevLimRpm1 again and three flat-shift constants: the older checks below see the tune-19d values (_fin), the step 77-79 block at the end checks the real ones.
 _p19d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-19d_steps14-41+44-62+64-76.msq')
-_fin20 = {k: cn[k] for k in ('RevLimRpm1', 'launch_opt_on', 'flats_minvss', 'flats_hrd', 'launch_hrd_lim')}
+_fin20 = {k: cn[k] for k in ('RevLimRpm1', 'launch_opt_on', 'flats_minvss', 'flats_hrd', 'launch_hrd_lim', 'flats_arm', 'maxafr_en_time')}
 check(os.path.exists(_p19d_pl), "steps 77-79: the 19d file the older checks are peeled back to is present")
 if os.path.exists(_p19d_pl):
     _c19d_pl = consts(_p19d_pl)[1]
     for k in _fin20: _fin[k] = _c19d_pl[k]
-for k in ('launch_opt_on', 'flats_minvss', 'flats_hrd', 'launch_hrd_lim'): _fin.setdefault(k, cn[k])
+for k in ('launch_opt_on', 'flats_minvss', 'flats_hrd', 'launch_hrd_lim', 'flats_arm', 'maxafr_en_time'): _fin.setdefault(k, cn[k])
 check(os.path.exists(_p17d_pl), "steps 65-67: the 17d file the older checks are peeled back to is present")
 if os.path.exists(_p17d_pl):
     _c17pl = consts(_p17d_pl)[1]
@@ -1579,7 +1579,6 @@ check(_cf['launch_opt_on'][1].strip() == '"Launch/Flatshift"' and _cf['launch_op
 _fh = float(_cf['flats_hrd'][1]); _fm = float(_cf['flats_minvss'][1]); _fa = float(_cf['flats_arm'][1])
 check(_fh == 6000.0 and _fh < float(_cf['RevLimNormal2'][1]) and abs(_fm - 45 * 0.22369) < 0.001 and _fm > float(_cf['launch_maxvss'][1]) and _fa == 3000.0 and float(_cf['flats_deg'][1]) == 5.0,
       "step 78: flat-shift limit %.0f rpm (under the 6500 limiter), disabled below %.2f mph (above the launch lock-out %.2f mph), arming %.0f rpm" % (_fh, _fm, float(_cf['launch_maxvss'][1]), _fa))
-_ft = [float(x) for x in (re.search(r'^\s*launchvss_minvss', ini_t, re.M) and ['1']) or []]
 check(re.search(r'launch_opt_on\s*=\s*bits,\s*U08,\s*287,\s*\[6:7\],\s*"Off",\s*"Launch",\s*"INVALID",\s*"Launch/Flatshift"', ini_t) is not None, "step 78: 'Launch/Flatshift' is the INI's own option name for launch_opt_on")
 _d77 = sorted(k for k in _cf if _cf[k][1].split() != _c19d[k][1].split())
 check(set(_cf) == set(_c19d) and _d77 == sorted(['RevLimRpm1', 'launch_opt_on', 'flats_minvss', 'flats_hrd', 'tuneComment']) or _d77 == sorted(['RevLimRpm1', 'launch_opt_on', 'flats_minvss', 'flats_hrd']),
@@ -1597,13 +1596,40 @@ check(set(_cg) == set(_c20a) and _d80 in (['launch_hrd_lim'], ['launch_hrd_lim',
 _tc81 = re.search(r'tuneComment="([^"]*)"', _sg).group(1)
 check(_tc81.startswith('20b:') and '4500' in _tc81 and len(_tc81) < 300, "step 81: the tune comment names 20b and the 4500 rpm launch limit: %s" % _tc81)
 # steps 82-83: launch limit 4500 -> 5000 rpm (tune 20c), checked on the real final file against 20b.
-_ch = consts(NEW)[1]; _sh = open(NEW, 'rb').read().decode('latin-1'); _c20b = consts(_p20b)[1]
+_p20c = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-20c_steps14-41+44-62+64-83.msq')
+check(os.path.exists(_p20c), 'steps 82-83: the 20c file is present (they are checked on it)')
+_ch = consts(_p20c)[1]; _sh = open(_p20c, 'rb').read().decode('latin-1'); _c20b = consts(_p20b)[1]
 check(float(_ch['launch_hrd_lim'][1]) == 5000.0 and float(_ch['launch_sft_zone'][1]) == 200.0 and float(_ch['launch_hrd_lim'][1]) < min(float(x) for x in _ch['RevLimRpm1'][1].split()) and float(_ch['launch_hrd_lim'][1]) < float(_ch['flats_hrd'][1]) and _ch['launchlimopt'][1].strip() == '"Fuel Cut"',
       "step 82: launch hard limit 5000 rpm (AMP's base value; 20b 4500), soft zone 200 rpm, fuel cut, under the rev-limit curve and the flat-shift limit: %s" % _ch['launch_hrd_lim'][1])
 _d82 = sorted(k for k in _ch if _ch[k][1].split() != _c20b[k][1].split())
 check(set(_ch) == set(_c20b) and _d82 in (['launch_hrd_lim'], ['launch_hrd_lim', 'tuneComment']), "step 82-83: against tune 20b only launch_hrd_lim differs (found %s)" % _d82)
 _tc83 = re.search(r'tuneComment="([^"]*)"', _sh).group(1)
 check(_tc83.startswith('20c:') and '5000' in _tc83 and len(_tc83) < 300, "step 83: the tune comment names 20c and the 5000 rpm launch limit: %s" % _tc83)
+# steps 84-86: re-evaluation (tune 21a): flat shift corrected, AFR safety wait lengthened. Checked on the real final file against 20c and the logs.
+_ci = consts(NEW)[1]; _si = open(NEW, 'rb').read().decode('latin-1'); _c20c = consts(_p20c)[1]
+_f84 = {k: float(_ci[k][1]) for k in ('flats_hrd', 'flats_minvss', 'flats_arm', 'launch_hrd_lim', 'launch_maxvss', 'launch_sft_zone', 'maxafr_en_time')}
+_land = [6400.0 * b / a for a, b in ((211, 124), (124, 85), (85, 64))]
+check(_f84['flats_hrd'] == 5200.0 and _f84['flats_hrd'] - _f84['launch_sft_zone'] > max(_land), "step 84: flat-shift soft zone starts at %.0f rpm, above the landing rpm of a 6400 rpm 1-2, 2-3 and 3-4 shift (%s)" % (_f84['flats_hrd'] - _f84['launch_sft_zone'], [round(x) for x in _land]))
+check(_f84['flats_arm'] == 4875.0 == 0.75 * float(_ci['RevLimNormal2'][1]) and abs(_f84['flats_minvss'] / 0.22369 - 90) < 0.01, "step 84: arming rpm 3/4 of the 6500 limit (AMP manual), minimum speed %.2f mph" % _f84['flats_minvss'])
+_L84 = mlglib.load(os.path.join(_dl58, '2026-12-18_16.04.50.mlg')); _cl = lambda n: mlglib.col(_L84, n)
+_t84, _v84, _pe84, _r84 = _cl('Time'), _cl('VSS1'), _cl('porteh'), _cl('RPM')
+_sl = [v for x, v, p in zip(_t84, _v84, _pe84) if 333 < x < 335.3 and not (int(p) >> 2) & 1]
+check(10.07 < max(_sl) < _f84['flats_minvss'], "step 84: on the logged launch (12-18, 333 s) the clutch switch was still pressed at %.1f mph: past the old 10 mph minimum, under the new one" % max(_sl))
+_la = min(r for x, r in zip(_t84, _r84) if 334.0 < x < 335.0)
+check(2600 < _la < 2800, "step 82 evidence: that launch left the 4000 rpm limiter and sagged to %.0f rpm" % _la)
+_wl = []
+for _nm in ('2026-12-18_16.04.50', '2026-12-19_09.01.57', '2026-12-19_09.33.39'):
+    _Lw = mlglib.load(os.path.join(_dl58, _nm + '.mlg')); _st = None
+    for x, s6, s2 in zip(mlglib.col(_Lw, 'Time'), mlglib.col(_Lw, 'Status6'), mlglib.col(_Lw, 'Status2')):
+        _on = int(s6) & 4 and int(s2) & 8
+        if _on and _st is None: _st = x
+        if not _on and _st is not None: _wl.append(x - _st); _st = None
+    check(not any(int(x) & 8 for x in mlglib.col(_Lw, 'Status6')), "step 85: %s has no AFR-safety shutdown" % _nm)
+check(0.4 < max(_wl) < 0.6 and _f84['maxafr_en_time'] == 1.5 and _f84['maxafr_en_time'] > 2 * max(_wl), "step 85: the AFR warning stayed on up to %.2f s on the launch limiter (old wait 0.5 s); the new wait is %.1f s" % (max(_wl), _f84['maxafr_en_time']))
+_d84 = sorted(k for k in _ci if _ci[k][1].split() != _c20c[k][1].split() and k != 'tuneComment')
+check(set(_ci) == set(_c20c) and _d84 == ['flats_arm', 'flats_hrd', 'flats_minvss', 'maxafr_en_time'], "steps 84-86: against tune 20c only those four settings differ (found %s)" % _d84)
+_tc86 = re.search(r'tuneComment="([^"]*)"', _si).group(1)
+check(_tc86.startswith('21a:') and '5200' in _tc86 and len(_tc86) < 300, "step 86: the tune comment names 21a: %s" % _tc86)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

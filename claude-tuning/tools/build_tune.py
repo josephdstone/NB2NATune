@@ -1227,6 +1227,29 @@ set_scalar('launch_hrd_lim', '5000.0')
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="20c: 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (6000 rpm, above 10 mph), knock retard ON (max 10 deg), spark and cruise fuel trims, CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
 assert _kc == 1
 
+# 84-86. RE-EVALUATION (tune 21a). The owner 12-21: "reevaluate this tune". Three of the values set in steps 56 and 78 do not survive a check against the owner's own logs and AMP's manual.
+# 84. FLAT SHIFT CORRECTED: step 78 set 6000 rpm, 10 mph and left the arming rpm at 3000.
+#     `flats_hrd` 6000 -> 5200. The engine has to FALL to the next gear's rpm during a shift. Logged shifts from above 4500 rpm (12-16, 12-17, 12-18; clutch low about 0.5-1.6 s) land at about 3300-4700 rpm, and from
+#       6400 rpm the gear ratios (211/124/85/64 rpm per mph) give 3760 / 4390 / 4820. Holding 6000 means releasing the clutch 1300-2200 rpm too high. 5200 keeps the 200 rpm soft zone (from 5000) above every
+#       landing rpm of 1-2, 2-3 and 3-4, so the limiter is not cutting while the clutch bites (the clutch switch stays "pressed" while it slips: 12-18 335 s, still low at 13 mph). AMP's 4200 would cut there.
+#     `flats_minvss` 10.07 -> 20.13 mph (90 x 0.22369). On the logged 12-18 launch the switch was still "pressed" past 10 mph, so 10 mph could switch flat shift on in the middle of a launch. The logged high-rpm 1-2 shifts are at 26-32 mph.
+#     `flats_arm` 3000 -> 4875 rpm: AMP MS3Pro 1.6.1 manual 7.8.11.1: "set the flat shift arming rpm to say 3/4 or your max rpms" (0.75 x 6500).
+#     Not seen on the car. Revert: 6000 / 10.06605 / 3000, or launch_opt_on "Launch" for no flat shift.
+for _n, _old, _new in (('flats_hrd', 6000.0, '5200.0'), ('flats_minvss', 10.06605, '20.13210'), ('flats_arm', 3000.0, '4875.0')):
+    assert get_array(_n) == [_old], (_n, get_array(_n))
+    set_scalar(_n, _new)
+
+# 85. AFR SAFETY WAIT 0.5 -> 1.5 s. The launch and flat-shift limiters cut FUEL, and with no fuel the wideband reads 18 at 80 kPa: exactly what the AFR safety (step 56: above 70 kPa and 2500 rpm, target + 1.0,
+#     for 0.5 s) treats as a dangerous lean condition; it then kills spark and fuel until the throttle is under 20 %. Logs 12-18 16:04, 12-19 09:01 and 09:33: the "AFR Warn" status bit came on in all launch-limiter
+#     holds and stayed on up to 0.51 s at a time, against the 0.5 s limit (no shutdown yet). A flat shift from 6300 to 5200 rpm is about 0.65 s of continuous fuel cut (rpm falls about 1700 rpm/s in the logged cuts), so 0.5 s would
+#     be expected to trip. 1.5 s still catches a failing pump or regulator, 1 s later than before. Revert: 0.5.
+assert get_array('maxafr_en_time') == [0.5]
+set_scalar('maxafr_en_time', '1.5')
+
+# 86. Tune comment for tune 21a (documentation only; the ECU never reads it).
+t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="21a: 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (5200 rpm, above 20 mph), AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

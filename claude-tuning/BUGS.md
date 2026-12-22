@@ -106,6 +106,14 @@ Start feel against the stock ECU stays the owner's call; the gate only catches w
 
 - **12-20 the owner: bog is at the clutch dump ("aggressively pulling the clutch ... too low of a rpm") -> tune 20c** (`NB2_tune_2026-12-20c_steps14-41+44-62+64-83.msq`, steps 82-83): `launch_hrd_lim` 4500 -> 5000 rpm (AMP's base value), nothing else. No launch log yet. Next: 5500 if it still bogs, 4750 if it spins the wheels.
 
+## 12-21 re-evaluation of 20c (the owner: "reevaluate this tune") -> tune 21a (steps 84-86)
+- **Corrections to earlier notes:** steps 80-83 said "no launch log exists": wrong. 12-18 16:04 at 333 s is a real launch on the 4000 rpm limit: off the limiter at about 3700 rpm, sag to 2677 rpm at 334.6 s, AFR 12.7-13.7 (target 12.8-13.0), spark 27 deg, no retard, throttle eased 78 -> 49 %. The bog is too little rpm, not fuel or spark, so raising the limit (5000) is the right direction. Also, the 4000 rpm "redline" at standstill with the clutch in and over 20 % throttle was the LAUNCH limiter (launch-active bit set at 61-70 F on 12-18, and at 139-171 F), on top of the coolant curve.
+- **Fixed in 21a:** flat shift 6000 -> 5200 rpm, minimum 10 -> 20 mph, arming 3000 -> 4875; AFR safety wait 0.5 -> 1.5 s (evidence in the steps table).
+- **Full throttle fuel:** 12-18 replay 0.975-1.005 at 80 kPa x 3100-6000 rpm, 1.032 at 6500 (3 % lean of target, small weight). No change.
+- **B11 left over (not changed):** needed VE against 20c, logged VE1 used, three drives pooled: 40 kPa x 2000/2600/3100 0.904/0.949/0.895, 45 kPa 0.911/0.928/0.935, 50 x 2000 0.920, 60 x 2000 0.904 = 5-10 % rich at light cruise. 50-80 kPa x 2600-3700 is 0.95-1.01. `veweighted.py` ignores which tune ran, so do not pool logs from different tunes in it.
+- **B4 watch:** 3 knock-retard events (3 deg each) on 18c, 12-19 09:01 at 464, 488 and 497 s: stationary full-throttle snaps, 2150-3060 rpm, 77-81 kPa, CLT 158 F, not recorded before. So step 67's cut did not stop it. The one snap on 19a (09:33) had none. Loaded pulls 12-16 to 12-18 above 3000 rpm stay under 0.95 of the threshold. Not shown whether it is real knock.
+- **What the car runs is unknown:** the last file synced from the laptop is CurrentTune.msq of 12-19 16:19 (= 19c). Nothing from the laptop has reached Drive since, so 19d to 20c cannot be confirmed as loaded.
+
 ## Closed
 - B4 (P1) knock monitoring: closed 12-17. Knock retard on since step 59 (tune 16c); 0 retard in the 12-17 session (normal driving and 16 full-throttle pulls); noise peaks at 0.90 of the threshold near 5700 rpm.
 - B10 (P1) timing mark 6 deg: The owner did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.
