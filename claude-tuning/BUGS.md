@@ -114,6 +114,9 @@ Start feel against the stock ECU stays the owner's call; the gate only catches w
 - **B4 watch:** 3 knock-retard events (3 deg each) on 18c, 12-19 09:01 at 464, 488 and 497 s: stationary full-throttle snaps, 2150-3060 rpm, 77-81 kPa, CLT 158 F, not recorded before. So step 67's cut did not stop it. The one snap on 19a (09:33) had none. Loaded pulls 12-16 to 12-18 above 3000 rpm stay under 0.95 of the threshold. Not shown whether it is real knock.
 - **What the car runs is unknown:** the last file synced from the laptop is CurrentTune.msq of 12-19 16:19 (= 19c). Nothing from the laptop has reached Drive since, so 19d to 20c cannot be confirmed as loaded.
 
+- **12-21 "Fix what needs fixed" -> tune 21b (steps 87-88):** the B11 light-cruise cells above are trimmed (10 cells, 30-60 kPa x 2000-3100 rpm); only `veTable1` differs from 21a. B11 stays open until a drive on 21b reads within 3 % there.
+- **B4, the three parked events of 12-19 09:01 looked at sample by sample:** cylinder 2 carries the signal (26-44 against 9-26 on 1, 3, 4) in all three, from the tip-in on. Not shown whether it is knock or noise (one sensor; the owner does not pull plug 2). Spark not changed; retard acted (3 deg).
+
 ## Closed
 - B4 (P1) knock monitoring: closed 12-17. Knock retard on since step 59 (tune 16c); 0 retard in the 12-17 session (normal driving and 16 full-throttle pulls); noise peaks at 0.90 of the threshold near 5700 rpm.
 - B10 (P1) timing mark 6 deg: The owner did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.

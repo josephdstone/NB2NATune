@@ -85,6 +85,9 @@ for k in expected:
         check(all(lo <= v <= hi for v in nums), "%s within INI limits [%g, %g]: %s" % (k, lo, hi, nums[:12]))
 # Steps 65-67 (tune 18c) and step 69 (tune 19a) change four constants that the older checks below were written for: from here until the step 65-70 blocks,
 # cn holds the tune-17d values of RevLimNormal2, RevLimRpm1, advanceTable1 and wueBins (the same peeling step 58 and step 64 use for the VE table); _fin keeps the real ones.
+_p21a = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-21a_steps14-41+44-62+64-86.msq')
+check(os.path.exists(_p21a), "step 87: the 21a file is present (older fuel checks see its VE table)")
+cn['veTable1'] = consts(_p21a)[1]['veTable1']
 _p17d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
 _fin = {k: cn[k] for k in ('RevLimNormal2', 'RevLimRpm1', 'advanceTable1', 'wueBins')}
 # Steps 77-79 (tune 20a) change RevLimRpm1 again and three flat-shift constants: the older checks below see the tune-19d values (_fin), the step 77-79 block at the end checks the real ones.
@@ -1606,7 +1609,7 @@ check(set(_ch) == set(_c20b) and _d82 in (['launch_hrd_lim'], ['launch_hrd_lim',
 _tc83 = re.search(r'tuneComment="([^"]*)"', _sh).group(1)
 check(_tc83.startswith('20c:') and '5000' in _tc83 and len(_tc83) < 300, "step 83: the tune comment names 20c and the 5000 rpm launch limit: %s" % _tc83)
 # steps 84-86: re-evaluation (tune 21a): flat shift corrected, AFR safety wait lengthened. Checked on the real final file against 20c and the logs.
-_ci = consts(NEW)[1]; _si = open(NEW, 'rb').read().decode('latin-1'); _c20c = consts(_p20c)[1]
+_ci = consts(_p21a)[1]; _si = open(_p21a, 'rb').read().decode('latin-1'); _c20c = consts(_p20c)[1]
 _f84 = {k: float(_ci[k][1]) for k in ('flats_hrd', 'flats_minvss', 'flats_arm', 'launch_hrd_lim', 'launch_maxvss', 'launch_sft_zone', 'maxafr_en_time')}
 _land = [6400.0 * b / a for a, b in ((211, 124), (124, 85), (85, 64))]
 check(_f84['flats_hrd'] == 5200.0 and _f84['flats_hrd'] - _f84['launch_sft_zone'] > max(_land), "step 84: flat-shift soft zone starts at %.0f rpm, above the landing rpm of a 6400 rpm 1-2, 2-3 and 3-4 shift (%s)" % (_f84['flats_hrd'] - _f84['launch_sft_zone'], [round(x) for x in _land]))
@@ -1630,6 +1633,34 @@ _d84 = sorted(k for k in _ci if _ci[k][1].split() != _c20c[k][1].split() and k !
 check(set(_ci) == set(_c20c) and _d84 == ['flats_arm', 'flats_hrd', 'flats_minvss', 'maxafr_en_time'], "steps 84-86: against tune 20c only those four settings differ (found %s)" % _d84)
 _tc86 = re.search(r'tuneComment="([^"]*)"', _si).group(1)
 check(_tc86.startswith('21a:') and '5200' in _tc86 and len(_tc86) < 300, "step 86: the tune comment names 21a: %s" % _tc86)
+# steps 87-88: light-cruise fuel, third pass (tune 21b), checked on the real final file against 21a, with a replay of each drive.
+_cj = consts(NEW)[1]; _c21a = consts(_p21a)[1]
+_d87 = sorted(k for k in _cj if _cj[k][1].split() != _c21a[k][1].split() and k != 'tuneComment')
+check(set(_cj) == set(_c21a) and _d87 == ['veTable1'], "step 87: against tune 21a only veTable1 differs (found %s)" % _d87)
+_vn, _vo = arr(_cj, 'veTable1'), arr(_c21a, 'veTable1'); _fr87, _fm87 = arr(_cj, 'frpm_table1'), arr(_cj, 'fmap_table1')
+_x87 = {(_fm87[i // 16], _fr87[i % 16]): _vn[i] / _vo[i] for i in range(256) if _vn[i] != _vo[i]}
+check(len(_x87) == 10 and all(0.919 <= q <= 1.051 for q in _x87.values()) and max(k[0] for k in _x87) <= 60, "step 87: 10 cells, all at 60 kPa or below, cut at most 8 %% and raised at most 5 %%: %s" % {k: round(v, 3) for k, v in _x87.items()})
+check(all(_vn[(r + 1) * 16 + c] * _fm87[r + 1] > _vn[r * 16 + c] * _fm87[r] for c in range(16) for r in range(15) if {(_fm87[r], _fr87[c]), (_fm87[r + 1], _fr87[c])} & set(_x87)), "step 87: fuel (VE x MAP) still rises with MAP at every changed cell")
+def _b87(b, v):
+    for i in range(len(b) - 1):
+        if b[i] <= v <= b[i + 1]: return i, i + 1, 1 - (v - b[i]) / (b[i + 1] - b[i])
+def _k87(T, m, r):
+    a, b, x = _b87(_fm87, m); c, d, y = _b87(_fr87, r)
+    return x * (y * T[a * 16 + c] + (1 - y) * T[a * 16 + d]) + (1 - x) * (y * T[b * 16 + c] + (1 - y) * T[b * 16 + d])
+for _nm in ('2026-12-16_15.26.32', '2026-12-18_16.04.50'):
+    _Lv = mlglib.load(os.path.join(_dl58, _nm + '.mlg')); _g = lambda n: mlglib.col(_Lv, n)
+    _r, _a, _tg, _e, _w, _ae, _cl2, _m, _tp, _v, _pw = [_g(n) for n in ('RPM', 'AFR', 'AFR 1 Target', 'EGO cor1', 'Fuel: Warmup cor', 'Fuel: Accel enrich', 'CLT', 'MAP', 'TPS', 'VE1', 'PW')]
+    _qo, _qn = [], []
+    for i in range(8, len(_r) - 3):
+        if not (_cl2[i] > 165 and _w[i] == 100 and _ae[i] == 100 and _tp[i] > 1 and 9 < _a[i + 3] < 17.5 and 1500 < _r[i] < 4000 and 27 < _m[i] < 75 and min(_pw[i - 8:i + 4]) > 1): continue
+        if max(_r[i - 8:i + 4]) - min(_r[i - 8:i + 4]) > 120 or max(_m[i - 8:i + 4]) - min(_m[i - 8:i + 4]) > 4: continue
+        _o, _n = _k87(_vo, _m[i], _r[i]), _k87(_vn, _m[i], _r[i])
+        if abs(_n / _o - 1) < 0.02: continue
+        _need = _v[i] * _a[i + 3] / _tg[i] * _e[i] / 100; _qo.append(_need / _o); _qn.append(_need / _n)
+    check(len(_qo) > 80 and abs(S.median(_qn) - 1) < abs(S.median(_qo) - 1) and 0.96 <= S.median(_qn) <= 1.02 and sorted(_qn)[int(.95 * len(_qn))] < 1.09,
+          "step 87 replay %s, samples the trim moves (n=%d): mixture/target %.3f -> %.3f, 95th percentile %.3f" % (_nm, len(_qo), S.median(_qo), S.median(_qn), sorted(_qn)[int(.95 * len(_qn))]))
+_tc88 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+check(_tc88.startswith('21b:') and len(_tc88) < 300, "step 88: the tune comment names 21b: %s" % _tc88)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

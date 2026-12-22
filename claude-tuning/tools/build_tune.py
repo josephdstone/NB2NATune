@@ -1250,6 +1250,22 @@ set_scalar('maxafr_en_time', '1.5')
 t, _kc = re.subn(r'tuneComment="[^"]*"', 'tuneComment="21a: 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (5200 rpm, above 20 mph), AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)"', t)
 assert _kc == 1
 
+# 87. LIGHT-CRUISE FUEL, THIRD PASS (tune 21b; B11). The owner 12-21: "Fix what needs fixed". Needed VE = logged VE1 x AFR/target x EGO from the 12-16, 12-17 and 12-18 drives (warm, steady, throttle open, no accel
+#     enrichment, wideband shifted 3 samples; 4,575 samples), fitted to the table with the same bilinear weights the ECU uses, against 21a: 40-45 kPa x 2000-3100 rpm, 50 and 60 kPa x 2000 rpm and 35 kPa x 3100 rpm are
+#     6-11 % rich; 30 kPa x 2600 rpm is 5-9 % lean. Each change is the fitted value, cut at most 8 % and raised at most 5 %. Left alone: cells under 60 samples of weight (70 kPa x 2000, 30 kPa x 2000), 50-70 kPa x 2600-3700
+#     (within 3 %), idle, 80 kPa and up (full throttle), 15/25 kPa coast. Revert: the old values below.
+_ve87 = get_array('veTable1'); _r87 = get_array('frpm_table1'); _m87 = get_array('fmap_table1')
+_ch87 = {(30, 2600): (47.6, 50.0), (35, 3100): (56.8, 53.4), (40, 2000): (63.3, 59.2), (40, 2600): (67.1, 62.9), (40, 3100): (67.6, 62.2), (45, 2000): (69.2, 64.2), (45, 2600): (70.8, 65.3),
+         (45, 3100): (64.4, 60.7), (50, 2000): (66.2, 60.9), (60, 2000): (73.3, 67.4)}
+for (_m, _r), (_o, _n) in _ch87.items():
+    _i = _m87.index(float(_m)) * 16 + _r87.index(float(_r)); assert _ve87[_i] == _o, (_m, _r, _ve87[_i])
+    _ve87[_i] = _n
+set_array('veTable1', _ve87)
+
+# 88. Tune comment for tune 21b (documentation only; the ECU never reads it).
+t, _kc = re.subn(r'tuneComment="21a: ', 'tuneComment="21b: light-cruise fuel trim, ', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

@@ -1,6 +1,6 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-21a_steps14-41+44-62+64-86.msq
+PASS XML parses: NB2_tune_2026-12-21b_steps14-41+44-62+64-88.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
@@ -79,6 +79,7 @@ PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
 PASS vvt_startdelay within INI limits [1, 25.5]: [25.5]
 PASS vvt_timing1 within INI limits [-360, 720]: [0.0, 0.0, 9.5, 11.0, 13.0, 10.8, 4.3, 0.0, 0.0, 0.0, 13.9, 14.6]
 PASS wueBins within INI limits [100, 255]: [172.0, 168.0, 162.0, 155.0, 148.0, 118.0, 105.0, 104.0, 102.0, 100.0]
+PASS step 87: the 21a file is present (older fuel checks see its VE table)
 PASS steps 77-79: the 19d file the older checks are peeled back to is present
 PASS steps 65-67: the 17d file the older checks are peeled back to is present
 PASS CLT rev-limit curve rises and ends at the 7000 rpm hard limit
@@ -461,6 +462,12 @@ PASS step 85: 2026-12-19_09.33.39 has no AFR-safety shutdown
 PASS step 85: the AFR warning stayed on up to 0.51 s on the launch limiter (old wait 0.5 s); the new wait is 1.5 s
 PASS steps 84-86: against tune 20c only those four settings differ (found ['flats_arm', 'flats_hrd', 'flats_minvss', 'maxafr_en_time'])
 PASS step 86: the tune comment names 21a: 21a: 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (5200 rpm, above 20 mph), AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
+PASS step 87: against tune 21a only veTable1 differs (found ['veTable1'])
+PASS step 87: 10 cells, all at 60 kPa or below, cut at most 8 % and raised at most 5 %: {(30.0, 2600.0): 1.05, (35.0, 3100.0): 0.94, (40.0, 2000.0): 0.935, (40.0, 2600.0): 0.937, (40.0, 3100.0): 0.92, (45.0, 2000.0): 0.928, (45.0, 2600.0): 0.922, (45.0, 3100.0): 0.943, (50.0, 2000.0): 0.92, (60.0, 2000.0): 0.92}
+PASS step 87: fuel (VE x MAP) still rises with MAP at every changed cell
+PASS step 87 replay 2026-12-16_15.26.32, samples the trim moves (n=1005): mixture/target 0.932 -> 0.988, 95th percentile 1.032
+PASS step 87 replay 2026-12-18_16.04.50, samples the trim moves (n=216): mixture/target 0.946 -> 0.991, 95th percentile 1.070
+PASS step 88: the tune comment names 21b: 21b: light-cruise fuel trim, 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (5200 rpm, above 20 mph), AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 
