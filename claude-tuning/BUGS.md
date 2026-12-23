@@ -117,6 +117,15 @@ Start feel against the stock ECU stays the owner's call; the gate only catches w
 - **12-21 "Fix what needs fixed" -> tune 21b (steps 87-88):** the B11 light-cruise cells above are trimmed (10 cells, 30-60 kPa x 2000-3100 rpm); only `veTable1` differs from 21a. B11 stays open until a drive on 21b reads within 3 % there.
 - **B4, the three parked events of 12-19 09:01 looked at sample by sample:** cylinder 2 carries the signal (26-44 against 9-26 on 1, 3, 4) in all three, from the tip-in on. Not shown whether it is knock or noise (one sensor; the owner does not pull plug 2). Spark not changed; retard acted (3 deg).
 
+## 12-23 cold start review (`2026-12-23_16.22.36.mlg`, 317 s, VSS 0; the owner pasted 341 composite rows = 311.3-315 s of this log)
+- **The tune in the car is 21b with two settings changed after loading:** `flats_arm` 4875 -> 3000 and `knk_hirpm` 6000 -> 6500 (21b loaded 12-21 22:55, both present in the 12-22 02:41 restore point). Carry `knk_hirpm` 6500 forward: 163 logged samples at 6000-6500 rpm full throttle read at most 0.94 of the threshold, none over. `flats_arm`: the INI help says "a few hundred RPM above idle", AMP's manual says about 3/4 of max rpm; ask before changing it again.
+- **Start, CLT 37 F:** cranked 122-127 rpm at 8.8-9.2 V, fire 1.40 s (S1 FAIL; 12-14 at 37 F 1.47 s). B3/B6 pattern. It did not stall (the owner confirms).
+- **B14 reopened, cause narrowed: one sync loss at 38.1 s, 1.3 s after the fire, reason 32 ("Miata 99-00 - 0 cams seen", AMP manual), rpm 0 for one sample.** The gap with one cam tooth has that tooth only 3.8 deg (3.5-4.1) before the crank tooth in the pasted rows, cam angle -0.1. All composite logs with the 4-tooth wheel: median about 4 deg, 1st percentile 0-1.7 deg. At the loss the cam read -3.4 deg (near its lowest, -3.5), which leaves about 0.5 deg. A cam tooth landing after its crank tooth would give exactly reason 32. Not seen directly: the start of the 12-23 composite capture is not on Drive. Cranked past `vvt_startdelay` again (SecL 37), 83 % duty with target 0. No tune change made.
+- **Pasted rows:** sync 1 on all 341, crank gaps 110/70/110/70 deg (each within 0.3), cam pattern 2-1 every cycle, 1006-1069 rpm. 4-tooth wheel, so the 36-2 wheel is not on.
+- **Launch limiter at 5000 works:** 304.35-304.62 s, parked, held 4770-5042 rpm, AFR warning on, no shutdown, knock retard 0 all log.
+- **Step 69 warm-up check:** open-loop AFR/target 0.81-0.88 at 45-81 F, below the 0.88-1.00 expected. Still rich on a 37 F start. Not changed.
+- `startcheck.py` S2 corrected: a one-sample rpm 0 with the engine still turning is reported as a signal drop, not a stall.
+
 ## Closed
 - B4 (P1) knock monitoring: closed 12-17. Knock retard on since step 59 (tune 16c); 0 retard in the 12-17 session (normal driving and 16 full-throttle pulls); noise peaks at 0.90 of the threshold near 5700 rpm.
 - B10 (P1) timing mark 6 deg: The owner did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.

@@ -24,7 +24,10 @@ for a in sys.argv[1:]:
                 p1 = [r[m] for m in range(j, n) if 0.9 <= t[m] - t[j] <= 1.1]
                 f = []
                 if t[j] - t[i] > 1.0: f.append("S1 slow fire %.2fs" % (t[j] - t[i]))
-                if any(r[m] == 0 for m in w): f.append("S2 STALL")
+                # a cam/crank sync drop logs rpm 0 for a sample while the engine still turns (12-23, 38.1 s: 1883 -> 0 -> 1726): a stall is rpm 0 with no reading above 600 within 0.3 s after it
+                z = [m for m in w if r[m] == 0]
+                if any(not any(r[k] > 600 for k in range(m, n) if t[k] - t[m] <= 0.3) for m in z): f.append("S2 STALL")
+                elif z: f.append("S2 rpm signal drop, engine kept running")
                 if any(0 < r[m] < 400 for m in w if t[m] - t[j] > 0.1): f.append("S3 dip %.0f" % min(r[m] for m in w if r[m] > 0 and t[m] - t[j] > 0.1))
                 if p1 and sum(p1) / len(p1) < 850: f.append("S4 rpm@1s %.0f" % (sum(p1) / len(p1)))
                 if max(r[m] for m in w) >= (1600 if clt[i] >= 150 else 2200): f.append("S5 flare %.0f" % max(r[m] for m in w))
