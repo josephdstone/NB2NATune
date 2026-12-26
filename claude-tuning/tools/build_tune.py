@@ -1315,6 +1315,14 @@ if os.environ.get('NB2_WHEEL36', '2') not in ('0', '1'):
     t, _kc = re.subn(r'tuneComment="26a: ', 'tuneComment="26b 36-TOOTH WHEEL ONLY, road tune: ', t)
     assert _kc == 1
 
+    # 95. FLAT-FOOT SHIFTING OFF (tune 26c). The owner 12-26: "turn off flat foot shift". `launch_opt_on` "Launch/Flatshift" -> "Launch"; launch control unchanged (5000 rpm, standing still). The flat-shift values stay stored and are inert.
+    #     On 26b it worked (22:09 drive, 14 activations, up to 1.14 s): a preference, not a fault. With the clutch in and the foot down the engine now runs to the 6500 rpm limiter. Needs a power cycle. Revert: "Launch/Flatshift".
+    assert re.search(r'<constant[^>]*\bname="launch_opt_on"[^>]*>"Launch/Flatshift"</constant>', t)
+    set_scalar('launch_opt_on', '"Launch"')
+    # 96. Tune comment for tune 26c (documentation only; the ECU never reads it).
+    t, _kc = re.subn(r'tuneComment="26b (.*?)flat shift ON \(5200 rpm, above 20 mph\)', r'tuneComment="26c \1flat shift OFF', t)
+    assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

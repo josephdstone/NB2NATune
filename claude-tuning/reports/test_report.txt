@@ -1,6 +1,6 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-26b_WHEEL36_steps14-41+44-94.msq
+PASS XML parses: NB2_tune_2026-12-26c_WHEEL36_steps14-41+44-96.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
@@ -51,7 +51,7 @@ PASS knock_thresholds within INI limits [0, 100]: [26.0, 26.0, 26.0, 26.0, 36.0,
 PASS launch_debounce within INI limits [0.001, 0.02]: [0.01]
 PASS launch_maxvss within INI limits [0, 300]: [4.92118]
 PASS launch_opt_bank = "Off" is a valid option in the INI
-PASS launch_opt_on = "Launch/Flatshift" is a valid option in the INI
+PASS launch_opt_on = "Launch" is a valid option in the INI
 PASS launch_opt_retard = "Off" is a valid option in the INI
 PASS launchlimopt = "Fuel Cut" is a valid option in the INI
 PASS logFieldLength within INI limits [0, 255]: [2.0, 2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
@@ -151,7 +151,7 @@ PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just ab
    step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.05 % of 103863 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
 PASS step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)
-   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 14 of 276510 samples >= 10
+   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 14 of 281431 samples >= 10
 PASS step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot
    step 52: 12-14 14:54 drive, roll-ons 3-10 %/s that lose AE: mixture/target with AE 0.934 (n=171), without 0.942 (n=54)
 PASS step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean
@@ -494,6 +494,11 @@ PASS step 93 replay 2026-12-16_15.26.32, samples the trim moves (n=153): mean fu
 PASS step 93 replay 2026-12-18_16.04.50, samples the trim moves (n=39): mean fuel error 5.2 % -> 3.3 %
 PASS step 93 replay 2026-12-25_16.35.30, samples the trim moves (n=159): mean fuel error 6.4 % -> 3.8 %
 PASS step 94: the tune comment: 26b 36-TOOTH WHEEL ONLY, road tune: light-cruise fuel trim, 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (5200 rpm, above 20 mph), AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
+PASS step 95: against tune 26b only launch_opt_on differs: launch at 5000 rpm stays, flat shift off (found ['launch_opt_on'])
+PASS step 95: 2026-12-18_16.04.50 (driven with "Launch"): flat shift never acted and launch never acted above 10 mph
+PASS step 95: 2026-12-19_09.01.57 (driven with "Launch"): flat shift never acted and launch never acted above 10 mph
+PASS step 95: 2026-12-19_09.33.39 (driven with "Launch"): flat shift never acted and launch never acted above 10 mph
+PASS step 96: the tune comment: 26c 36-TOOTH WHEEL ONLY, road tune: light-cruise fuel trim, 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift OFF, AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

@@ -175,6 +175,8 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 92 | `spk_mode0`, `triggerOffset`, `vvt_min_ang1`, `vvt_max_ang1` (now the DEFAULT build; `NB2_WHEEL36=1` = 26a set-up file, `=0` = old 4-tooth wheel) | "Miata 36-2"; 10.0 -> 5.0; 264.6 -> 263.6; 310.1 -> 309.1 (against 21b); spark table and VVT control back on | The owner 12-26: "started like oem, moved the timing by 5 degrees. Lets finish this tune up for the road now". Offset from CurrentTune, set with the timing light. Rest cam angle 263.6 at that offset (log 12-25 21:58, n 847); 45.5 deg span kept. Same log: fire 0.98 and 0.93 s, lost sync 0. The 3000 rpm light reading is not in the log and was not reported | tune 26b |
 | 93 | `veTable1`, 4 cruise cells | 30x2600 50.0->52.5; 40x3100 62.2->59.4; 60x2000 67.4->64.4; 70x3700 78.5->75.4 (kPa x rpm) | B11 leftovers, 12-16 + 12-18 + 12-25 drives: needed/table 1.067 / 0.950 / 0.954 / 0.937 (n 116 / 124 / 141 / 98). Replay mean fuel error 4.8->2.2, 5.2->3.3, 6.4->3.8 % on the samples it moves | tune 26b |
 | 94 | header `tuneComment` (documentation only) | "26a ..." -> "26b 36-TOOTH WHEEL ONLY, road tune ..." | Names the file. The ECU never reads it | tune 26b |
+| 95 | `launch_opt_on` | "Launch/Flatshift" -> "Launch" (flat shift off; launch 5000 rpm unchanged, off above 4.92 mph) | The owner 12-26: "turn off flat foot shift". It worked on 26b (14 activations on 12-25 22:09); a preference | tune 26c |
+| 96 | header `tuneComment` (documentation only) | "26b ..." -> "26c ... flat shift OFF ..." | Names the file. The ECU never reads it | tune 26c |
 
 
 ## Measured state after the changes (11-28 evening)

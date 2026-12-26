@@ -1665,8 +1665,9 @@ if _wheel:
           "step 90: cam held at rest (VVT test mode, 0 % duty) and min/max angle 0/0 so the gauge shows the raw rest angle (AMP manual 7.6.14)")
 _tc91 = re.search(r'tuneComment="([^"]*)"', open(_p26a, 'rb').read().decode('latin-1')).group(1)
 check(_tc91.startswith('26a 36-TOOTH WHEEL ONLY' if _wheel else '26a:') and ('NOT FOR DRIVING' in _tc91) == _wheel and len(_tc91) < 400, "step 91: the tune comment: %s" % _tc91)
-# steps 92-94: tune 26b, the road tune for the 36-tooth wheel, on the real final file against 21b and against the first log on the new wheel.
-_cm = consts(NEW)[1]
+# steps 92-94: tune 26b, the road tune for the 36-tooth wheel, on its own saved file, against 21b and against the first log on the new wheel.
+_p26b = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-26b_WHEEL36_steps14-41+44-94.msq')
+_cm = consts(_p26b)[1]
 _d92 = sorted(k for k in _cm if _cm[k][1].split() != _c21b[k][1].split() and k != 'tuneComment')
 check(set(_cm) == set(_c21b) and _d92 == sorted(['flats_arm', 'knk_hirpm', 'spk_mode0', 'triggerOffset', 'vvt_min_ang1', 'vvt_max_ang1', 'veTable1']), "steps 89-94: against tune 21b only the intended settings differ (found %s)" % _d92)
 _d92a = sorted(k for k in _cm if _cm[k][1].split() != _ck[k][1].split() and k != 'tuneComment')
@@ -1692,8 +1693,17 @@ for _nm in ('2026-12-16_15.26.32', '2026-12-18_16.04.50', '2026-12-25_16.35.30')
         if abs(_n / _o - 1) < 0.02: continue
         _need = _v[i] * _a[i + 3] / _tg[i] * _e[i] / 100; _qo.append(abs(_need / _o - 1)); _qn.append(abs(_need / _n - 1))
     check(len(_qo) > 30 and S.mean(_qn) < S.mean(_qo), "step 93 replay %s, samples the trim moves (n=%d): mean fuel error %.1f %% -> %.1f %%" % (_nm, len(_qo), 100 * S.mean(_qo), 100 * S.mean(_qn)))
-_tc94 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+_tc94 = re.search(r'tuneComment="([^"]*)"', open(_p26b, 'rb').read().decode('latin-1')).group(1)
 check(_tc94.startswith('26b 36-TOOTH WHEEL ONLY, road tune') and 'NOT FOR DRIVING' not in _tc94 and len(_tc94) < 400, "step 94: the tune comment: %s" % _tc94)
+# steps 95-96: tune 26c on the real final file, against 26b.
+_cn95 = consts(NEW)[1]
+_d95 = sorted(k for k in _cn95 if _cn95[k][1].split() != _cm[k][1].split() and k != 'tuneComment')
+check(set(_cn95) == set(_cm) and _d95 == ['launch_opt_on'] and _val(_cn95, 'launch_opt_on') == 'Launch' and float(_val(_cn95, 'launch_hrd_lim')) == 5000.0, "step 95: against tune 26b only launch_opt_on differs: launch at 5000 rpm stays, flat shift off (found %s)" % _d95)
+for _nm in ('2026-12-18_16.04.50', '2026-12-19_09.01.57', '2026-12-19_09.33.39'):
+    _Lv = mlglib.load(os.path.join(_dl58, _nm + '.mlg')); _s2 = mlglib.col(_Lv, 'Status2'); _mph = mlglib.col(_Lv, 'VSS1')
+    check(not any(int(x) & 16 for x in _s2) and max([v for v, x in zip(_mph, _s2) if int(x) & 8] or [0]) < 10, "step 95: %s (driven with \"Launch\"): flat shift never acted and launch never acted above 10 mph" % _nm)
+_tc96 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+check(_tc96.startswith('26c 36-TOOTH WHEEL ONLY, road tune') and 'flat shift OFF' in _tc96 and 'flat shift ON' not in _tc96, "step 96: the tune comment: %s" % _tc96)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
