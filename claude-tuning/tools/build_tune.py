@@ -1266,6 +1266,31 @@ set_array('veTable1', _ve87)
 t, _kc = re.subn(r'tuneComment="21a: ', 'tuneComment="21b: light-cruise fuel trim, ', t)
 assert _kc == 1
 
+# 89. MATCH THE CAR (tune 26a). The owner 12-26: "build the 36 tooth wheel tune". CurrentTune of 12-23 and 12-25 is 21b with two settings changed after loading: `flats_arm` 3000 (step 84 had 4875; the clutch is pressed at about
+#     4800 rpm in the logged shifts, so 4875 could miss a flat shift) and `knk_hirpm` 6500 (knock control up to the limiter). Both are carried so loading a new file does not undo them. Revert: 4875 / 6000.
+for _n, _old, _new in (('flats_arm', 4875.0, '3000.0'), ('knk_hirpm', 6000.0, '6500.0')):
+    assert get_array(_n) == [_old], (_n, get_array(_n))
+    set_scalar(_n, _new)
+
+# 90. FLYIN' MIATA 36-2 WHEEL, second commissioning file (only with NB2_WHEEL36=1, on top of step 63's decoder and fixed 10 deg). Two corrections to step 63:
+#     `triggerOffset` 10.0 -> 0.0: the MegaSquirt hardware guides (MS3X/V3.0 1.3 and MS3base/V3.57 1.4, both section 6.37 "Miata 36-2") say "Trigger angle/offset = 0 (adjust with strobe)". Owner reports for the Flyin' Miata wheel
+#       in this mode (miataturbo.net thread 110082, read as search extracts only) ended at about 2.2 and 0.2. The 10 belongs to the 4-tooth wheel. 0 is a START value: the timing light decides.
+#     VVT held at rest: `vvt_opt1_tst` "Off" -> "VVT1" with `vvt_test_duty` 0, and `vvt_min_ang1` / `vvt_max_ang1` 264.6 / 310.1 -> 0 / 0. This is AMP manual 7.6.14's own set-up ("Leave the min/max cam angles as zero for now ... Use the test
+#       mode ... observe the swing"). The old range was measured on the old decoder; if the rest angle differs, the controller would chase a wrong number. With 0/0 the "VVT 1 angle" gauge shows the raw rest angle to enter afterwards.
+#     `ICIgnCapture` stays "Falling Edge". Sources conflict: AMP's manual says "Rising Edge" for this mode, but it says the same for "Miata 99-05", where AMP's own MM0105 base tune and this car run on "Falling Edge" with the same sensor and input;
+#       the hardware guide says use the edge that is stable. The light at idle and 3000 rpm shows a wrong edge (drift). Not seen on the car.
+#     Afterwards (next tune): measured offset, "Use Table", test mode "Off", min = rest angle, max = rest + 45.5 (the span measured on this engine). Revert: 10.0 / "Off" / 264.6 / 310.1.
+if os.environ.get('NB2_WHEEL36') == '1':
+    assert get_array('triggerOffset') == [10.0] and get_array('vvt_min_ang1') == [264.6] and get_array('vvt_max_ang1') == [310.1] and get_array('vvt_test_duty') == [0.0]
+    set_scalar('triggerOffset', '0.0')
+    set_scalar('vvt_opt1_tst', '"VVT1"')
+    set_scalar('vvt_min_ang1', '0.0')
+    set_scalar('vvt_max_ang1', '0.0')
+
+# 91. Tune comment for tune 26a (documentation only; the ECU never reads it).
+t, _kc = re.subn(r'tuneComment="21b: ', 'tuneComment="26a 36-TOOTH WHEEL ONLY, fixed 10 deg for timing light, NOT FOR DRIVING: ' if os.environ.get('NB2_WHEEL36') == '1' else 'tuneComment="26a: ', t)
+assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

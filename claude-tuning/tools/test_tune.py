@@ -39,7 +39,7 @@ check(cn['tempUnits'][1].strip() in opts, "tempUnits value %s is an option the f
 check('"%Baro"' in re.search(r'^\s*algorithmUnits\s*=.*$', ini_t, re.M).group(0), "'%Baro' is the exact unit label the INI uses for % baro load")
 changed = sorted(k for k in cn if cn[k][1].replace('\u00c2\u00b0', '\u00b0').split() != co[k][1].replace('\u00c2\u00b0', '\u00b0').split())
 expected = sorted(['baro_lower', 'baro_default', 'afrload', 'vvt_opt7_yaxis', 'afrTable1', 'RevLimNormal2', 'RevLimOption_spkcut',
-                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'flats_minvss', 'flats_hrd', 'flats_arm', 'maxafr_en_time', 'spk_mode0', 'timing_flags') if cn[k][1].strip() != co[k][1].strip()] + [k for k in cn if k.startswith('can_outpc_gp') and cn[k][1].strip() != co[k][1].strip()])
+                   'RevLimOption_fuelcut', 'RevLimCLTbased', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'taeBins', 'vvt_timing1', 'veTable1', 'wueBins', 'asePctTable', 'aseCntTable', 'ac_idleup_delay', 'engine_state_flags_use_vss', 'pwmidle_dp_adder', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'tpsThresh', 'vvt_opt5_add1', 'advanceTable1', 'cl_idle_timing_advance_deltas', 'pwmidle_dp_adder_steps', 'crankingRPM', 'matTemps', 'matRetard', 'pwmidle_cl_opts_initval_clt', 'crankPctTable', 'use_prediction', 'maxafr_opt1_on', 'maxafr_en_load', 'maxafr_spkcut_time', 'maxafr_ret_rpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'vvt_startdelay', 'logFieldOffset', 'logFieldLength', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps'] +[k for k in ('altcrank', 'feature7_batchcrank', 'launch_opt_on', 'launchlimopt', 'launch_opt_bank', 'launch_opt_retard', 'launch_hrd_lim', 'launch_maxvss', 'launch_debounce', 'flats_minvss', 'flats_hrd', 'flats_arm', 'maxafr_en_time', 'knk_hirpm', 'spk_mode0', 'timing_flags', 'triggerOffset', 'vvt_opt1_tst', 'vvt_min_ang1', 'vvt_max_ang1') if cn[k][1].strip() != co[k][1].strip()] + [k for k in cn if k.startswith('can_outpc_gp') and cn[k][1].strip() != co[k][1].strip()])
 check(changed == expected, "only the intended constants changed: %s" % changed)
 # outside the changed constants the file text is identical
 def strip(s, d):
@@ -88,6 +88,10 @@ for k in expected:
 _p21a = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-21a_steps14-41+44-62+64-86.msq')
 check(os.path.exists(_p21a), "step 87: the 21a file is present (older fuel checks see its VE table)")
 cn['veTable1'] = consts(_p21a)[1]['veTable1']
+# Steps 89-91 (tune 26a): the older checks see the 21b values of the settings those steps change; the step 63 + 89-91 block at the end checks the real file.
+_p21b = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-21b_steps14-41+44-62+64-88.msq')
+check(os.path.exists(_p21b), "steps 89-91: the 21b file is present")
+for k in ('knk_hirpm', 'spk_mode0', 'timing_flags', 'triggerOffset', 'vvt_opt1_tst', 'vvt_min_ang1', 'vvt_max_ang1'): cn[k] = consts(_p21b)[1][k]
 _p17d_pl = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
 _fin = {k: cn[k] for k in ('RevLimNormal2', 'RevLimRpm1', 'advanceTable1', 'wueBins')}
 # Steps 77-79 (tune 20a) change RevLimRpm1 again and three flat-shift constants: the older checks below see the tune-19d values (_fin), the step 77-79 block at the end checks the real ones.
@@ -1189,25 +1193,7 @@ else:
         check(len(_per) >= 100 and len(_chg) >= 0.8 * len(_sh) and sum(_mv) / len(_mv) < 0.1, "step 50: %s: the clutch signal marks gear changes again (%d of %d short moving gaps change the gear ratio)" % (_nm, len(_chg), len(_sh)))
         check(_hit == 0, "step 50: %s: normal driving would never have met the launch limiter (%d samples)" % (_nm, _hit))
 
-# step 63: Flyin' Miata 36-2 crank wheel, commissioning file (only when the build ran with NB2_WHEEL36=1)
-if cn['spk_mode0'][1].strip() != co['spk_mode0'][1].strip():
-    _p17d = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-17d_steps14-41+44-62.msq')
-    check(os.path.exists(_p17d), "step 63: the 17d file it is built on is present")
-    if os.path.exists(_p17d):
-        _, _c17 = consts(_p17d)
-        _diff63 = sorted(k for k in cn if k != 'veTable1' and cn[k][1].split() != _c17[k][1].split())   # veTable1 differences vs 17d are step 64's, checked there
-        check(_diff63 == ['spk_mode0', 'timing_flags'], "step 63: against tune 17d only spk_mode0 and timing_flags differ (found %s)" % _diff63)
-    check(co['spk_mode0'][1].strip() == '"Miata 99-05"' and cn['spk_mode0'][1].strip() == '"Miata 36-2"', "step 63: decoder \"Miata 99-05\" -> \"Miata 36-2\" (the Flyin' Miata wheel mode; not HD32-2, which is a Harley decoder with no cam sensor)")
-    _m63 = re.search(r'^\s*spk_mode0\s*=\s*bits[^;\n]*?\[0:5\],([^;\n]*)', ini, re.M)
-    _o63 = [x.strip().strip('"') for x in _m63.group(1).split(',')]
-    check(_o63.index('Miata 36-2') == 55 and 'HD32-2' in _o63, "step 63: \"Miata 36-2\" is option 55 of spk_mode0 in the INI")
-    check(not re.search(r'spk_mode0\s*==\s*55\b', ini), "step 63: the INI shows no extra setting that belongs to decoder 55 (the tooth fields belong to \"Toothed wheel\", mode 4)")
-    check(cn['timing_flags'][1].strip() == '"Fixed timing"' and float(cn['fixed_timing'][1]) == 10.0 and float(cn['crank_timing'][1]) == 10.0,
-          "step 63: fixed timing 10.0 deg and cranking timing 10.0 deg until the trigger offset is checked with a timing light")
-    check(float(cn['triggerOffset'][1]) == 10.0 and cn['ICIgnCapture'][1].strip() == '"Falling Edge"',
-          "step 63: trigger offset 10.0 and capture edge \"Falling Edge\" are the 4-tooth wheel's values, kept as PLACEHOLDERS (no source gives the 36-2 numbers; see the build comment)")
-    check(float(cn['vvt_min_ang1'][1]) == float(co['vvt_min_ang1'][1]) and float(cn['vvt_startdelay'][1]) == 25.5,
-          "step 63: cam sensor range and start delay untouched (the cam rest angle must be re-read after the swap)")
+# step 63 is checked together with steps 89-91 at the end, on the real final file
 # step 64: B11 cruise VE, second pass (12-18 16:04 drive; the car ran 17d's VE table)
 _c64 = {(5, 6): (69.9, 64.4), (6, 5): (69.4, 65.5), (6, 6): (66.1, 61.9), (7, 5): (71.7, 68.0), (7, 6): (71.6, 67.2), (8, 5): (80.4, 75.8), (8, 6): (76.7, 71.6), (8, 7): (84.0, 78.5)}
 _v64 = [float(v) for v in cn['veTable1'][1].split()]
@@ -1634,7 +1620,7 @@ check(set(_ci) == set(_c20c) and _d84 == ['flats_arm', 'flats_hrd', 'flats_minvs
 _tc86 = re.search(r'tuneComment="([^"]*)"', _si).group(1)
 check(_tc86.startswith('21a:') and '5200' in _tc86 and len(_tc86) < 300, "step 86: the tune comment names 21a: %s" % _tc86)
 # steps 87-88: light-cruise fuel, third pass (tune 21b), checked on the real final file against 21a, with a replay of each drive.
-_cj = consts(NEW)[1]; _c21a = consts(_p21a)[1]
+_cj = consts(_p21b)[1]; _c21a = consts(_p21a)[1]
 _d87 = sorted(k for k in _cj if _cj[k][1].split() != _c21a[k][1].split() and k != 'tuneComment')
 check(set(_cj) == set(_c21a) and _d87 == ['veTable1'], "step 87: against tune 21a only veTable1 differs (found %s)" % _d87)
 _vn, _vo = arr(_cj, 'veTable1'), arr(_c21a, 'veTable1'); _fr87, _fm87 = arr(_cj, 'frpm_table1'), arr(_cj, 'fmap_table1')
@@ -1659,8 +1645,25 @@ for _nm in ('2026-12-16_15.26.32', '2026-12-18_16.04.50'):
         _need = _v[i] * _a[i + 3] / _tg[i] * _e[i] / 100; _qo.append(_need / _o); _qn.append(_need / _n)
     check(len(_qo) > 80 and abs(S.median(_qn) - 1) < abs(S.median(_qo) - 1) and 0.96 <= S.median(_qn) <= 1.02 and sorted(_qn)[int(.95 * len(_qn))] < 1.09,
           "step 87 replay %s, samples the trim moves (n=%d): mixture/target %.3f -> %.3f, 95th percentile %.3f" % (_nm, len(_qo), S.median(_qo), S.median(_qn), sorted(_qn)[int(.95 * len(_qn))]))
-_tc88 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+_tc88 = re.search(r'tuneComment="([^"]*)"', open(_p21b, 'rb').read().decode('latin-1')).group(1)
 check(_tc88.startswith('21b:') and len(_tc88) < 300, "step 88: the tune comment names 21b: %s" % _tc88)
+# steps 63 + 89-91: tune 26a on the real final file, against 21b. With NB2_WHEEL36=1 it is the 36-tooth-wheel commissioning file.
+_ck = consts(NEW)[1]; _c21b = consts(_p21b)[1]; _val = lambda d, k: d[k][1].strip().strip('"')
+_wheel = _val(_ck, 'spk_mode0') == 'Miata 36-2'
+_d89 = sorted(k for k in _ck if _ck[k][1].split() != _c21b[k][1].split() and k != 'tuneComment')
+check(('WHEEL36' in os.path.basename(NEW)) == _wheel, "step 90: the file name says WHEEL36 exactly when the 36-tooth decoder is set")
+check(set(_ck) == set(_c21b) and _d89 == sorted(['flats_arm', 'knk_hirpm'] + (['spk_mode0', 'timing_flags', 'triggerOffset', 'vvt_opt1_tst', 'vvt_min_ang1', 'vvt_max_ang1'] if _wheel else [])), "steps 89-91: against tune 21b only the intended settings differ (found %s)" % _d89)
+check(float(_val(_ck, 'flats_arm')) == 3000.0 and float(_val(_ck, 'knk_hirpm')) == 6500.0 == float(_val(_ck, 'RevLimNormal2')), "step 89: flat-shift arming 3000 rpm and knock control up to 6500 rpm, as in the car since 12-23")
+if _wheel:
+    _o63 = [x.strip().strip('"') for x in re.search(r'^\s*spk_mode0\s*=\s*bits[^;\n]*?\[0:5\],([^;\n]*)', ini, re.M).group(1).split(',')]
+    check(_o63.index('Miata 36-2') == 55 and _val(_c21b, 'spk_mode0') == 'Miata 99-05', "step 63: decoder \"Miata 99-05\" -> \"Miata 36-2\" (option 55 of the INI)")
+    check(not re.search(r'spk_mode0\s*==\s*55\b', ini), "step 63: the INI shows no extra setting that belongs to decoder 55")
+    check(_val(_ck, 'timing_flags') == 'Fixed timing' and float(_val(_ck, 'fixed_timing')) == 10.0 == float(_val(_ck, 'crank_timing')), "step 63: fixed timing 10.0 deg and cranking timing 10.0 deg for the timing light")
+    check(float(_val(_ck, 'triggerOffset')) == 0.0 and _val(_ck, 'ICIgnCapture') == 'Falling Edge', "step 90: trigger offset 0 (hardware guide 6.37 start value), capture edge \"Falling Edge\" as the car runs now")
+    check(_val(_ck, 'vvt_opt1_tst') == 'VVT1' and float(_val(_ck, 'vvt_test_duty')) == 0.0 and float(_val(_ck, 'vvt_min_ang1')) == 0.0 == float(_val(_ck, 'vvt_max_ang1')) and _val(_ck, 'vvt_opt1_on') == '1',
+          "step 90: cam held at rest (VVT test mode, 0 % duty) and min/max angle 0/0 so the gauge shows the raw rest angle (AMP manual 7.6.14)")
+_tc91 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+check(_tc91.startswith('26a 36-TOOTH WHEEL ONLY' if _wheel else '26a:') and ('NOT FOR DRIVING' in _tc91) == _wheel and len(_tc91) < 400, "step 91: the tune comment: %s" % _tc91)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)
