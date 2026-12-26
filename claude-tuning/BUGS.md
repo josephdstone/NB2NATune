@@ -126,6 +126,17 @@ Start feel against the stock ECU stays the owner's call; the gate only catches w
 - **Step 69 warm-up check:** open-loop AFR/target 0.81-0.88 at 45-81 F, below the 0.88-1.00 expected. Still rich on a 37 F start. Not changed.
 - `startcheck.py` S2 corrected: a one-sample rpm 0 with the engine still turning is reported as a signal drop, not a stall.
 
+## 12-25 cold start, drive and two hot starts (`2026-12-25_16.35.30.mlg` 1499 s, `_17.04.21.mlg` 136 s, composites `16.35.34` and `17.04.13`; `_17.02.57.mlg` has no data rows)
+- **Tune in the car: 21b with `flats_arm` 3000 and `knk_hirpm` 6500, unchanged since 12-23.** Next build must carry both. **`flats_arm`: keep 3000; step 84's 4875 is withdrawn.** The owner flat-foots shifts from about 4800 rpm (570.7 s, 3rd-4th from 4815). With 4875 those presses would not arm flat shift and only the 6500 limiter would be left.
+- **Starts:** 50 F: 154 rpm crank, 10.3 V minimum, fire 1.33 s (S1 FAIL over 1.0; B3/B6), no sync loss, no stall. 203 F and 189 F: fire 0.63 and 0.67 s, PASS, no stall; AFR/target 0.69-0.70 at 0.3-1 s, then 1.06 at 2-5 s (B2 pattern).
+- **Knock retard 0 for the whole drive** (13 full-throttle stretches, up to 6587 rpm). Knock-window top 6500 active.
+- **B11 / step 87 checked on an independent drive: PASS.** Needed VE / table, 1,102 steady samples: median 0.981; 40-45 kPa x 2600 0.991-0.994, 35 x 2600-3100 0.988-1.007, 45 x 3100 0.975, 50 x 2000 0.966, 40 x 3100 0.941, 60 x 2000 0.950 (n 19). Left over: 30 x 2600 1.080 (n 42), 70 x 3700 0.937 (n 93), 70 x 2000 0.863 (n 20).
+- **Full throttle, 80 kPa:** 0.988 / 1.035 / 1.038 / 1.008 / 0.996 / 1.019 at 3700 / 4300 / 4900 / 5400 / 6000 / 6500 rpm (up to 3.8 % lean of target; 12-18 read 0.990 / 1.005 / 0.999 at 3700 / 4300 / 4900). Not changed.
+- **Launch at 5000 (steps 82-83):** four tries used the limiter. 206 s hooked and sagged to 2788 rpm at 13 mph (12-18 on 4000: 2677). 898 s and 1176 s spun the wheels (speed signal 38 then 8 mph; 16 then 6.5 mph) and stayed above 3400 and 3150 rpm. 1139 s: the throttle was lifted. Two of three full launches already spin, so do not raise it.
+- **Flat shift (steps 78, 84) acts, first time seen: 27 activations at 27-60 mph.** Limit held about 5100-5300 rpm. On part-rev shifts the engine RISES to it: 570.7 s 4815 -> 5236, next gear needed 3612, so the clutch takes about 1600 rpm. AFR safety: no shutdown (step 85); warning seen in shifts and overrun.
+- **B14 correction:** composite "sync drops" counted before (36 drops about 1.0 s apart on 12-14, and others) are padding: the CSV writes blank rows (tooth time 0, sync 0) to fill a 341-row page. With them removed, 1 real drop in 14 captures (12-02, 2.15 s). The narrow cam gap stands: one-cam tooth to crank tooth about 4 deg, lowest 0.26-1.3 deg just after starts. No loss in these 3 starts; the 12-23 loss remains the only one since 12-14 in the datalogs.
+- **Cold CEL:** all ECU CEL channels 0 again.
+
 ## Closed
 - B4 (P1) knock monitoring: closed 12-17. Knock retard on since step 59 (tune 16c); 0 retard in the 12-17 session (normal driving and 16 full-throttle pulls); noise peaks at 0.90 of the threshold near 5700 rpm.
 - B10 (P1) timing mark 6 deg: The owner did the TDC check 12-14 and says timing is good; `triggerOffset` stays 10 (crank_timing 10). Closed on his word; no mark reading recorded.
