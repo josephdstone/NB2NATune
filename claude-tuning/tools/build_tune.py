@@ -1279,6 +1279,7 @@ for _n, _old, _new in (('flats_arm', 4875.0, '3000.0'), ('knk_hirpm', 6000.0, '6
 #       mode ... observe the swing"). The old range was measured on the old decoder; if the rest angle differs, the controller would chase a wrong number. With 0/0 the "VVT 1 angle" gauge shows the raw rest angle to enter afterwards.
 #     `ICIgnCapture` stays "Falling Edge". Sources conflict: AMP's manual says "Rising Edge" for this mode, but it says the same for "Miata 99-05", where AMP's own MM0105 base tune and this car run on "Falling Edge" with the same sensor and input;
 #       the hardware guide says use the edge that is stable. The light at idle and 3000 rpm shows a wrong edge (drift). Not seen on the car.
+#       Resolved 12-26: Flyin' Miata's instructions (04-95400 p. 3) use Rising at the sensor for the NB crank and cam; the MS3Pro inverts (AMP manual 4.3, 5.3; cam line rests low at the processor in the 12-25 composite log), so that is "Falling Edge" here.
 #     Afterwards (next tune): measured offset, "Use Table", test mode "Off", min = rest angle, max = rest + 45.5 (the span measured on this engine). Revert: 10.0 / "Off" / 264.6 / 310.1.
 if os.environ.get('NB2_WHEEL36') == '1':
     assert get_array('triggerOffset') == [10.0] and get_array('vvt_min_ang1') == [264.6] and get_array('vvt_max_ang1') == [310.1] and get_array('vvt_test_duty') == [0.0]
