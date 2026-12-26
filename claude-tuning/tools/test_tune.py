@@ -1647,11 +1647,12 @@ for _nm in ('2026-12-16_15.26.32', '2026-12-18_16.04.50'):
           "step 87 replay %s, samples the trim moves (n=%d): mixture/target %.3f -> %.3f, 95th percentile %.3f" % (_nm, len(_qo), S.median(_qo), S.median(_qn), sorted(_qn)[int(.95 * len(_qn))]))
 _tc88 = re.search(r'tuneComment="([^"]*)"', open(_p21b, 'rb').read().decode('latin-1')).group(1)
 check(_tc88.startswith('21b:') and len(_tc88) < 300, "step 88: the tune comment names 21b: %s" % _tc88)
-# steps 63 + 89-91: tune 26a on the real final file, against 21b. With NB2_WHEEL36=1 it is the 36-tooth-wheel commissioning file.
-_ck = consts(NEW)[1]; _c21b = consts(_p21b)[1]; _val = lambda d, k: d[k][1].strip().strip('"')
+# steps 63 + 89-91: tune 26a on its own saved file (the 36-tooth-wheel set-up file), against 21b.
+_p26a = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-26a_WHEEL36_steps14-41+44-91.msq')
+_ck = consts(_p26a)[1]; _c21b = consts(_p21b)[1]; _val = lambda d, k: d[k][1].strip().strip('"')
 _wheel = _val(_ck, 'spk_mode0') == 'Miata 36-2'
 _d89 = sorted(k for k in _ck if _ck[k][1].split() != _c21b[k][1].split() and k != 'tuneComment')
-check(('WHEEL36' in os.path.basename(NEW)) == _wheel, "step 90: the file name says WHEEL36 exactly when the 36-tooth decoder is set")
+check(_wheel, "step 90: the file name says WHEEL36 exactly when the 36-tooth decoder is set")
 check(set(_ck) == set(_c21b) and _d89 == sorted(['flats_arm', 'knk_hirpm'] + (['spk_mode0', 'timing_flags', 'triggerOffset', 'vvt_opt1_tst', 'vvt_min_ang1', 'vvt_max_ang1'] if _wheel else [])), "steps 89-91: against tune 21b only the intended settings differ (found %s)" % _d89)
 check(float(_val(_ck, 'flats_arm')) == 3000.0 and float(_val(_ck, 'knk_hirpm')) == 6500.0 == float(_val(_ck, 'RevLimNormal2')), "step 89: flat-shift arming 3000 rpm and knock control up to 6500 rpm, as in the car since 12-23")
 if _wheel:
@@ -1662,8 +1663,37 @@ if _wheel:
     check(float(_val(_ck, 'triggerOffset')) == 0.0 and _val(_ck, 'ICIgnCapture') == 'Falling Edge', "step 90: trigger offset 0 (hardware guide 6.37 start value), capture edge \"Falling Edge\" as the car runs now")
     check(_val(_ck, 'vvt_opt1_tst') == 'VVT1' and float(_val(_ck, 'vvt_test_duty')) == 0.0 and float(_val(_ck, 'vvt_min_ang1')) == 0.0 == float(_val(_ck, 'vvt_max_ang1')) and _val(_ck, 'vvt_opt1_on') == '1',
           "step 90: cam held at rest (VVT test mode, 0 % duty) and min/max angle 0/0 so the gauge shows the raw rest angle (AMP manual 7.6.14)")
-_tc91 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+_tc91 = re.search(r'tuneComment="([^"]*)"', open(_p26a, 'rb').read().decode('latin-1')).group(1)
 check(_tc91.startswith('26a 36-TOOTH WHEEL ONLY' if _wheel else '26a:') and ('NOT FOR DRIVING' in _tc91) == _wheel and len(_tc91) < 400, "step 91: the tune comment: %s" % _tc91)
+# steps 92-94: tune 26b, the road tune for the 36-tooth wheel, on the real final file against 21b and against the first log on the new wheel.
+_cm = consts(NEW)[1]
+_d92 = sorted(k for k in _cm if _cm[k][1].split() != _c21b[k][1].split() and k != 'tuneComment')
+check(set(_cm) == set(_c21b) and _d92 == sorted(['flats_arm', 'knk_hirpm', 'spk_mode0', 'triggerOffset', 'vvt_min_ang1', 'vvt_max_ang1', 'veTable1']), "steps 89-94: against tune 21b only the intended settings differ (found %s)" % _d92)
+_d92a = sorted(k for k in _cm if _cm[k][1].split() != _ck[k][1].split() and k != 'tuneComment')
+check(_d92a == sorted(['timing_flags', 'triggerOffset', 'vvt_opt1_tst', 'vvt_min_ang1', 'vvt_max_ang1', 'veTable1']), "step 92: against the 26a set-up file only timing mode, offset, VVT and the fuel cells differ (found %s)" % _d92a)
+check(_val(_cm, 'timing_flags') == 'Use Table' and _val(_cm, 'spk_mode0') == 'Miata 36-2' and float(_val(_cm, 'triggerOffset')) == 5.0 and _val(_cm, 'ICIgnCapture') == 'Falling Edge', "step 92: spark table back on, 36-2 decoder, offset 5.0 from the timing light, Falling Edge")
+check(_val(_cm, 'vvt_opt1_tst') == 'Off' and _val(_cm, 'vvt_opt1_on') == '1' and abs(float(_val(_cm, 'vvt_max_ang1')) - float(_val(_cm, 'vvt_min_ang1')) - 45.5) < 0.01, "step 92: VVT control on (test mode off), 45.5 deg span kept")
+_Lw = mlglib.load(os.path.join(_dl58, '2026-12-25_21.58.11.mlg'))
+_wa, _wr = mlglib.col(_Lw, 'VVT angle 1'), mlglib.col(_Lw, 'RPM')
+_rest = [x for x, y in zip(_wa, _wr) if x > 261 and y > 800][5:]
+check(len(_rest) > 500 and abs(S.median(_rest) - float(_val(_cm, 'vvt_min_ang1'))) < 0.15, "step 92: the minimum cam angle is the logged rest angle at offset 5.0 (median %.1f, n %d)" % (S.median(_rest), len(_rest)))
+check(max(mlglib.col(_Lw, 'Lost sync count')) == 0, "step 92: no lost sync in the first log on the new wheel")
+_vm = arr(_cm, 'veTable1'); _x93 = {(_fm87[i // 16], _fr87[i % 16]): round(_vm[i] / _vn[i], 3) for i in range(256) if _vm[i] != _vn[i]}
+check(set(_x93) == {(30.0, 2600.0), (40.0, 3100.0), (60.0, 2000.0), (70.0, 3700.0)} and all(0.95 <= q <= 1.0501 for q in _x93.values()), "step 93: four cells, each moved at most 5 %%: %s" % _x93)
+check(all(_vm[(r + 1) * 16 + c] * _fm87[r + 1] > _vm[r * 16 + c] * _fm87[r] for c in range(16) for r in range(15) if {(_fm87[r], _fr87[c]), (_fm87[r + 1], _fr87[c])} & set(_x93)), "step 93: fuel (VE x MAP) still rises with MAP at every changed cell")
+for _nm in ('2026-12-16_15.26.32', '2026-12-18_16.04.50', '2026-12-25_16.35.30'):
+    _Lv = mlglib.load(os.path.join(_dl58, _nm + '.mlg')); _g = lambda n: mlglib.col(_Lv, n)
+    _r, _a, _tg, _e, _w, _ae, _cl2, _m, _tp, _v, _pw = [_g(n) for n in ('RPM', 'AFR', 'AFR 1 Target', 'EGO cor1', 'Fuel: Warmup cor', 'Fuel: Accel enrich', 'CLT', 'MAP', 'TPS', 'VE1', 'PW')]
+    _qo, _qn = [], []
+    for i in range(8, len(_r) - 3):
+        if not (_cl2[i] > 165 and _w[i] == 100 and _ae[i] == 100 and _tp[i] > 1 and 9 < _a[i + 3] < 17.5 and 1500 < _r[i] < 4000 and 27 < _m[i] < 75 and min(_pw[i - 8:i + 4]) > 1): continue
+        if max(_r[i - 8:i + 4]) - min(_r[i - 8:i + 4]) > 120 or max(_m[i - 8:i + 4]) - min(_m[i - 8:i + 4]) > 4: continue
+        _o, _n = _k87(_vn, _m[i], _r[i]), _k87(_vm, _m[i], _r[i])
+        if abs(_n / _o - 1) < 0.02: continue
+        _need = _v[i] * _a[i + 3] / _tg[i] * _e[i] / 100; _qo.append(abs(_need / _o - 1)); _qn.append(abs(_need / _n - 1))
+    check(len(_qo) > 30 and S.mean(_qn) < S.mean(_qo), "step 93 replay %s, samples the trim moves (n=%d): mean fuel error %.1f %% -> %.1f %%" % (_nm, len(_qo), 100 * S.mean(_qo), 100 * S.mean(_qn)))
+_tc94 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+check(_tc94.startswith('26b 36-TOOTH WHEEL ONLY, road tune') and 'NOT FOR DRIVING' not in _tc94 and len(_tc94) < 400, "step 94: the tune comment: %s" % _tc94)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

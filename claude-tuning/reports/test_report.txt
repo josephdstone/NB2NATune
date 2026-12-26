@@ -1,13 +1,13 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-26a_WHEEL36_steps14-41+44-91.msq
+PASS XML parses: NB2_tune_2026-12-26b_WHEEL36_steps14-41+44-94.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
 PASS degree signs stored as single ISO-8859-1 bytes (46 found, 0 UTF-8 pairs)
 PASS tempUnits value "Coolant/MAT Tables in °F" is an option the firmware accepts
 PASS '%Baro' is the exact unit label the INI uses for % baro load
-PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimNormal2', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'can_outpc_gp00', 'can_outpc_gp00_master', 'can_outpc_gp01', 'can_outpc_gp02', 'can_outpc_gp03', 'can_outpc_gp04', 'can_outpc_gp06', 'can_outpc_gp10', 'can_outpc_gp31', 'can_outpc_gp42', 'can_outpc_gp44', 'can_outpc_gp45', 'can_outpc_gp46', 'can_outpc_gp48', 'can_outpc_gp52', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'flats_hrd', 'flats_minvss', 'knk_hirpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_en_time', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'spk_mode0', 'taeBins', 'timing_flags', 'tpsThresh', 'triggerOffset', 'use_prediction', 'veTable1', 'vvt_max_ang1', 'vvt_min_ang1', 'vvt_opt1_tst', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
+PASS only the intended constants changed: ['RevLimCLTbased', 'RevLimNormal2', 'RevLimOption_fuelcut', 'RevLimOption_spkcut', 'RevLimRpm1', 'TpsBypassCLTRevlim', 'ac_idleup_delay', 'advanceTable1', 'afrTable1', 'afrload', 'aseCntTable', 'asePctTable', 'baro_default', 'baro_lower', 'can_outpc_gp00', 'can_outpc_gp00_master', 'can_outpc_gp01', 'can_outpc_gp02', 'can_outpc_gp03', 'can_outpc_gp04', 'can_outpc_gp06', 'can_outpc_gp10', 'can_outpc_gp31', 'can_outpc_gp42', 'can_outpc_gp44', 'can_outpc_gp45', 'can_outpc_gp46', 'can_outpc_gp48', 'can_outpc_gp52', 'cl_idle_timing_advance_deltas', 'crankPctTable', 'crankingRPM', 'engine_state_flags_use_vss', 'flats_hrd', 'flats_minvss', 'knk_hirpm', 'knk_option', 'knk_pin_out', 'knock_thresholds', 'launch_debounce', 'launch_maxvss', 'launch_opt_bank', 'launch_opt_on', 'launch_opt_retard', 'launchlimopt', 'logFieldLength', 'logFieldOffset', 'matRetard', 'matTemps', 'maxafr_en_load', 'maxafr_en_time', 'maxafr_opt1_on', 'maxafr_ret_rpm', 'maxafr_spkcut_time', 'pwmidle_cl_initialvalues_duties', 'pwmidle_cl_initialvalues_steps', 'pwmidle_cl_opts_initval_clt', 'pwmidle_crank_dutyorsteps_duty', 'pwmidle_crank_dutyorsteps_steps', 'pwmidle_dp_adder', 'pwmidle_dp_adder_steps', 'spk_mode0', 'taeBins', 'tpsThresh', 'triggerOffset', 'use_prediction', 'veTable1', 'vvt_max_ang1', 'vvt_min_ang1', 'vvt_opt5_add1', 'vvt_opt7_yaxis', 'vvt_startdelay', 'vvt_timing1', 'wueBins']
 PASS every byte outside the edited values is identical (after the encoding fix and relabel)
 PASS RevLimCLTbased = "CLT based" is a valid option in the INI
 PASS RevLimNormal2 within INI limits [0, 20000]: [6500.0]
@@ -72,14 +72,12 @@ PASS pwmidle_dp_adder within INI limits [0, 20]: [7.84]
 PASS pwmidle_dp_adder_steps within INI limits [0, 51]: [20.0]
 PASS spk_mode0 = "Miata 36-2" is a valid option in the INI
 PASS taeBins within INI limits [0, 255]: [6.0, 17.0, 32.0, 40.0]
-PASS timing_flags = "Fixed timing" is a valid option in the INI
 PASS tpsThresh within INI limits [0, 3276]: [10.0]
-PASS triggerOffset within INI limits [-90, 380]: [0.0]
+PASS triggerOffset within INI limits [-90, 380]: [5.0]
 PASS use_prediction = "No Prediction" is a valid option in the INI
 PASS veTable1 within INI limits [0, 400]: [44.0, 44.0, 44.0, 39.8, 38.5, 36.9, 37.7, 39.1, 40.5, 42.8, 44.9, 45.2]
-PASS vvt_max_ang1 within INI limits [0, 720]: [0.0]
-PASS vvt_min_ang1 within INI limits [0, 720]: [0.0]
-PASS vvt_opt1_tst = "VVT1" is a valid option in the INI
+PASS vvt_max_ang1 within INI limits [0, 720]: [309.1]
+PASS vvt_min_ang1 within INI limits [0, 720]: [263.6]
 PASS vvt_opt5_add1 = "Off" is a valid option in the INI
 PASS vvt_opt7_yaxis = "% baro" is a valid option in the INI
 PASS vvt_startdelay within INI limits [1, 25.5]: [25.5]
@@ -153,7 +151,7 @@ PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just ab
    step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.05 % of 103863 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
 PASS step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)
-   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 14 of 274102 samples >= 10
+   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 14 of 276510 samples >= 10
 PASS step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot
    step 52: 12-14 14:54 drive, roll-ons 3-10 %/s that lose AE: mixture/target with AE 0.934 (n=171), without 0.942 (n=54)
 PASS step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean
@@ -484,6 +482,18 @@ PASS step 63: fixed timing 10.0 deg and cranking timing 10.0 deg for the timing 
 PASS step 90: trigger offset 0 (hardware guide 6.37 start value), capture edge "Falling Edge" as the car runs now
 PASS step 90: cam held at rest (VVT test mode, 0 % duty) and min/max angle 0/0 so the gauge shows the raw rest angle (AMP manual 7.6.14)
 PASS step 91: the tune comment: 26a 36-TOOTH WHEEL ONLY, fixed 10 deg for timing light, NOT FOR DRIVING: light-cruise fuel trim, 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (5200 rpm, above 20 mph), AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
+PASS steps 89-94: against tune 21b only the intended settings differ (found ['flats_arm', 'knk_hirpm', 'spk_mode0', 'triggerOffset', 'veTable1', 'vvt_max_ang1', 'vvt_min_ang1'])
+PASS step 92: against the 26a set-up file only timing mode, offset, VVT and the fuel cells differ (found ['timing_flags', 'triggerOffset', 'veTable1', 'vvt_max_ang1', 'vvt_min_ang1', 'vvt_opt1_tst'])
+PASS step 92: spark table back on, 36-2 decoder, offset 5.0 from the timing light, Falling Edge
+PASS step 92: VVT control on (test mode off), 45.5 deg span kept
+PASS step 92: the minimum cam angle is the logged rest angle at offset 5.0 (median 263.6, n 847)
+PASS step 92: no lost sync in the first log on the new wheel
+PASS step 93: four cells, each moved at most 5 %: {(30.0, 2600.0): 1.05, (40.0, 3100.0): 0.955, (60.0, 2000.0): 0.955, (70.0, 3700.0): 0.961}
+PASS step 93: fuel (VE x MAP) still rises with MAP at every changed cell
+PASS step 93 replay 2026-12-16_15.26.32, samples the trim moves (n=153): mean fuel error 4.8 % -> 2.2 %
+PASS step 93 replay 2026-12-18_16.04.50, samples the trim moves (n=39): mean fuel error 5.2 % -> 3.3 %
+PASS step 93 replay 2026-12-25_16.35.30, samples the trim moves (n=159): mean fuel error 6.4 % -> 3.8 %
+PASS step 94: the tune comment: 26b 36-TOOTH WHEEL ONLY, road tune: light-cruise fuel trim, 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift ON (5200 rpm, above 20 mph), AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

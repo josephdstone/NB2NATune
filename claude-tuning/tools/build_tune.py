@@ -1292,6 +1292,29 @@ if os.environ.get('NB2_WHEEL36') == '1':
 t, _kc = re.subn(r'tuneComment="21b: ', 'tuneComment="26a 36-TOOTH WHEEL ONLY, fixed 10 deg for timing light, NOT FOR DRIVING: ' if os.environ.get('NB2_WHEEL36') == '1' else 'tuneComment="26a: ', t)
 assert _kc == 1
 
+# 92-94. ROAD TUNE FOR THE 36-TOOTH WHEEL (tune 26b; now the DEFAULT build. NB2_WHEEL36=1 = the 26a set-up file, NB2_WHEEL36=0 = the old 4-tooth wheel). The owner 12-26: "started like oem, moved the timing by 5 degrees. Lets finish this
+#     tune up for the road now".
+# 92. WHEEL SETTINGS MEASURED ON THE CAR. `spk_mode0` "Miata 36-2"; `triggerOffset` 5.0 (CurrentTune 12-25 22:02, set with the timing light); `ICIgnCapture` "Falling Edge" unchanged. Timing back on the table (`timing_flags` stays "Use Table").
+#     VVT control back on (test mode "Off"): `vvt_min_ang1` 264.6 -> 263.6 = the rest angle on the new decoder with offset 5.0 (log 12-25 21:58, n 847, 5th-95th percentile 263.4-263.7; 258.6 before the offset was moved), `vvt_max_ang1`
+#       310.1 -> 309.1 (same 45.5 deg span as measured on this engine). The two starts in that log: fire 0.98 and 0.93 s, lost-sync count 0. Revert to the 4-tooth wheel only with the wheel itself.
+# 93. LEFTOVER CRUISE FUEL (B11). Needed VE / 21b table, warm steady cruise, 12-16 + 12-18 + 12-25: 30 kPa x 2600 1.067 (n 116, all three drives lean), 40 x 3100 0.950 (n 124, all three rich), 60 x 2000 0.954 (n 141, two drives), 70 x 3700 0.937
+#     (n 98, nearly all from 12-25, so cut 4 % only; its neighbour 60 x 3700 reads 0.947). Left alone: everything within 4 %, 30 x 2000 and 60 x 3700 (under 60 samples), 80 kPa and up. Revert: the old values below.
+if os.environ.get('NB2_WHEEL36', '2') not in ('0', '1'):
+    assert get_array('triggerOffset') == [10.0] and get_array('vvt_min_ang1') == [264.6] and get_array('vvt_max_ang1') == [310.1]
+    assert re.search(r'<constant[^>]*\bname="spk_mode0"[^>]*>([^<]*)<', t).group(1) == '"Miata 99-05"'
+    set_scalar('spk_mode0', '"Miata 36-2"')
+    set_scalar('triggerOffset', '5.0')
+    set_scalar('vvt_min_ang1', '263.6')
+    set_scalar('vvt_max_ang1', '309.1')
+    _ve93 = get_array('veTable1')
+    for (_m, _r), (_o, _n) in {(30, 2600): (50.0, 52.5), (40, 3100): (62.2, 59.4), (60, 2000): (67.4, 64.4), (70, 3700): (78.5, 75.4)}.items():
+        _i = _m87.index(float(_m)) * 16 + _r87.index(float(_r)); assert _ve93[_i] == _o, (_m, _r, _ve93[_i])
+        _ve93[_i] = _n
+    set_array('veTable1', _ve93)
+    # 94. Tune comment for tune 26b (documentation only; the ECU never reads it).
+    t, _kc = re.subn(r'tuneComment="26a: ', 'tuneComment="26b 36-TOOTH WHEEL ONLY, road tune: ', t)
+    assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')
