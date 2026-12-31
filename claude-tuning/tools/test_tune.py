@@ -1695,15 +1695,40 @@ for _nm in ('2026-12-16_15.26.32', '2026-12-18_16.04.50', '2026-12-25_16.35.30')
     check(len(_qo) > 30 and S.mean(_qn) < S.mean(_qo), "step 93 replay %s, samples the trim moves (n=%d): mean fuel error %.1f %% -> %.1f %%" % (_nm, len(_qo), 100 * S.mean(_qo), 100 * S.mean(_qn)))
 _tc94 = re.search(r'tuneComment="([^"]*)"', open(_p26b, 'rb').read().decode('latin-1')).group(1)
 check(_tc94.startswith('26b 36-TOOTH WHEEL ONLY, road tune') and 'NOT FOR DRIVING' not in _tc94 and len(_tc94) < 400, "step 94: the tune comment: %s" % _tc94)
-# steps 95-96: tune 26c on the real final file, against 26b.
-_cn95 = consts(NEW)[1]
+# steps 95-96: tune 26c on its own saved file, against 26b.
+_p26c = os.path.join(os.path.dirname(os.path.abspath(NEW)), 'NB2_tune_2026-12-26c_WHEEL36_steps14-41+44-96.msq')
+_cn95 = consts(_p26c)[1]
 _d95 = sorted(k for k in _cn95 if _cn95[k][1].split() != _cm[k][1].split() and k != 'tuneComment')
 check(set(_cn95) == set(_cm) and _d95 == ['launch_opt_on'] and _val(_cn95, 'launch_opt_on') == 'Launch' and float(_val(_cn95, 'launch_hrd_lim')) == 5000.0, "step 95: against tune 26b only launch_opt_on differs: launch at 5000 rpm stays, flat shift off (found %s)" % _d95)
 for _nm in ('2026-12-18_16.04.50', '2026-12-19_09.01.57', '2026-12-19_09.33.39'):
     _Lv = mlglib.load(os.path.join(_dl58, _nm + '.mlg')); _s2 = mlglib.col(_Lv, 'Status2'); _mph = mlglib.col(_Lv, 'VSS1')
     check(not any(int(x) & 16 for x in _s2) and max([v for v, x in zip(_mph, _s2) if int(x) & 8] or [0]) < 10, "step 95: %s (driven with \"Launch\"): flat shift never acted and launch never acted above 10 mph" % _nm)
-_tc96 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+_tc96 = re.search(r'tuneComment="([^"]*)"', open(_p26c, 'rb').read().decode('latin-1')).group(1)
 check(_tc96.startswith('26c 36-TOOTH WHEEL ONLY, road tune') and 'flat shift OFF' in _tc96 and 'flat shift ON' not in _tc96, "step 96: the tune comment: %s" % _tc96)
+# steps 97-98: tune 26d on the real final file, against 26c and the logs.
+_cn97 = consts(NEW)[1]
+_d97 = sorted(k for k in _cn97 if _cn97[k][1].split() != _cn95[k][1].split() and k != 'tuneComment')
+_v97, _v95 = arr(_cn97, 'veTable1'), arr(_cn95, 'veTable1')
+_x97 = {(_fm87[i // 16], _fr87[i % 16]): (_v95[i], _v97[i]) for i in range(256) if _v97[i] != _v95[i]}
+check(set(_cn97) == set(_cn95) and _d97 == ['veTable1'] and _x97 == {(70.0, 1400.0): (73.5, 68.5), (70.0, 2000.0): (89.8, 74.0), (80.0, 1400.0): (81.6, 72.0), (80.0, 2000.0): (96.3, 76.5), (80.0, 2600.0): (88.5, 80.0)}, "step 97: against tune 26c only five veTable1 cells differ: %s" % _x97)
+check(all(_v97[(r + 1) * 16 + c] * _fm87[r + 1] > _v97[r * 16 + c] * _fm87[r] for c in range(16) for r in range(15) if {(_fm87[r], _fr87[c]), (_fm87[r + 1], _fr87[c])} & set(_x97)), "step 97: fuel (VE x MAP) still rises with MAP at every changed cell")
+def _bl97(v, q, m):
+    c = max(0, min(14, sum(1 for x in _fr87 if x <= q) - 1)); k = max(0, min(14, sum(1 for x in _fm87 if x <= m) - 1))
+    x = min(1, max(0, (q - _fr87[c]) / (_fr87[c + 1] - _fr87[c]))); y = min(1, max(0, (m - _fm87[k]) / (_fm87[k + 1] - _fm87[k])))
+    return (1 - y) * ((1 - x) * v[k * 16 + c] + x * v[k * 16 + c + 1]) + y * ((1 - x) * v[(k + 1) * 16 + c] + x * v[(k + 1) * 16 + c + 1])
+for _nm in ('2026-12-14_14.54.05', '2026-12-17_15.14.13', '2026-12-25_16.35.30', '2026-12-31_08.38.38'):
+    _L = mlglib.load(os.path.join(_dl58, _nm + '.mlg'))
+    _t, _r, _m, _a, _tg, _ae, _po, _v, _c, _e, _ve = [mlglib.col(_L, n) for n in ('Time', 'RPM', 'MAP', 'AFR', 'AFR 1 Target', 'Fuel: Accel enrich', 'porteh', 'VSS1', 'CLT', 'EGO cor1', 'VE1')]
+    _o97, _n97 = [], []
+    for i in range(14, len(_t)):
+        if _m[i] > 74 and 1800 <= _r[i] < 2300 and _v[i] > 5 and _c[i] > 150 and int(_po[i]) & 4 and 8.5 < _a[i] < 17.5 and _tg[i] > 10:
+            J = [j for j in range(i - 14, i + 1) if _t[i] - _t[j] < .6]
+            if all(_ae[j] <= 100.5 for j in J) and max(_m[j] for j in J) - min(_m[j] for j in J) <= 5:
+                d = min(range(i - 6, i + 1), key=lambda j: abs(_t[i] - _t[j] - .12)); need = _ve[d] * _a[i] / _tg[d] * _e[d] / 100
+                _o97.append(need / _bl97(_v95, _r[d], _m[d])); _n97.append(need / _bl97(_v97, _r[d], _m[d]))
+    check(len(_o97) >= 6 and S.median(_o97) < 0.88 and 0.94 <= S.median(_n97) <= 1.04, "step 97 replay %s, open throttle 1800-2300 rpm (n=%d): needed/table %.3f -> %.3f" % (_nm, len(_o97), S.median(_o97), S.median(_n97)))
+_tc98 = re.search(r'tuneComment="([^"]*)"', open(NEW, 'rb').read().decode('latin-1')).group(1)
+check(_tc98.startswith('26d 36-TOOTH WHEEL ONLY, road tune: open-throttle fuel near 2000 rpm corrected') and 'flat shift OFF' in _tc98, "step 98: the tune comment: %s" % _tc98)
 # --- T6 A/C idle-up
 ad = float(cn['ac_idleup_adder_duty'][1]); dl = float(cn['ac_idleup_delay'][1])
 check(ad == float(co['ac_idleup_adder_duty'][1]) == 7.84, "A/C valve adder unchanged at %.2f%% (20 steps of 0.392%%), as in the car" % ad)

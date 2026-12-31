@@ -1323,6 +1323,19 @@ if os.environ.get('NB2_WHEEL36', '2') not in ('0', '1'):
     t, _kc = re.subn(r'tuneComment="26b (.*?)flat shift ON \(5200 rpm, above 20 mph\)', r'tuneComment="26c \1flat shift OFF', t)
     assert _kc == 1
 
+    # 97. OPEN-THROTTLE FUEL NEAR 2000 RPM (tune 26d, B17). The owner 12-31: "investigate 2k rpm it is jumpy when throttle on". 12-31 08:38 drive: 46 throttle openings from closed at 1400-2700 rpm in gear, most of them deep;
+    #     with accel enrichment over for 0.5 s the mixture still reads 0.84 of target (AFR about 9-11 against 13). The 70 and 80 kPa x 2000 cells are step 27's raise (12-02, bad-coil log); every later pass trimmed the cells around them.
+    #     Needed VE (logged VE1 x AFR/target x EGO, enrichment off 0.6 s, MAP steady; 8 drives 12-14..12-31, n=6046): 70x2000 71.7 (n 77), 80x2000 76.3 (n 185), 80x2600 78.0 (n 306), 80x1400 67.1 (n 11, 2 drives), 70x1400 from its neighbours.
+    #     Set slightly above the need. Replay, 74-90 kPa x 1800-2300 rpm: 0.800/0.832/0.854/0.806 -> 0.960/1.022/1.000/0.987. Same drives as the fit. Revert: the old values below.
+    _ve97 = get_array('veTable1')
+    for (_m, _r), (_o, _n) in {(70, 1400): (73.5, 68.5), (70, 2000): (89.8, 74.0), (80, 1400): (81.6, 72.0), (80, 2000): (96.3, 76.5), (80, 2600): (88.5, 80.0)}.items():
+        _i = _m87.index(float(_m)) * 16 + _r87.index(float(_r)); assert _ve97[_i] == _o, (_m, _r, _ve97[_i])
+        _ve97[_i] = _n
+    set_array('veTable1', _ve97)
+    # 98. Tune comment for tune 26d (documentation only; the ECU never reads it).
+    t, _kc = re.subn(r'tuneComment="26c 36-TOOTH WHEEL ONLY, road tune: ', 'tuneComment="26d 36-TOOTH WHEEL ONLY, road tune: open-throttle fuel near 2000 rpm corrected, ', t)
+    assert _kc == 1
+
 # 6. File hygiene so TunerStudio loads without warnings:
 #    the source file stored the degree sign as UTF-8 (C2 B0) inside an ISO-8859-1 file -> TunerStudio saw "Â°F"
 t = t.replace('\u00c2\u00b0', '\u00b0')

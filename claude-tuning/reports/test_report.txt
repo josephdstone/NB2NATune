@@ -1,6 +1,6 @@
 PASS same set of 2529 constants
 PASS XML parses: source_CurrentTune_2026-11-28_1625.msq
-PASS XML parses: NB2_tune_2026-12-26c_WHEEL36_steps14-41+44-96.msq
+PASS XML parses: NB2_tune_2026-12-26d_WHEEL36_steps14-41+44-98.msq
 PASS line endings preserved (9054 CRLF)
 PASS constant attributes unchanged apart from the degree-sign encoding
 PASS AFR-load axis tables relabelled kPa -> %Baro, nothing else about them changed
@@ -151,7 +151,7 @@ PASS step 14 (dashpot 7.84%): puts the lift valve position (38.0%) at or just ab
    step 16: 171 moments with TPSdot 3-15 %/s were 11.5 % lean (AE trigger was 15); trigger 3 would fire on 0.05 % of 103863 idle samples
 PASS step 16: trigger lowered 15 -> 3 %/s; the gentle roll-ons it now covers run >4 % lean and it fires on <0.1 % of closed-throttle idle samples
 PASS step 52: tpsThresh 3 -> 10 %%/s; every other accel-enrichment setting as before (TPS-only AE, MAP AE off)
-   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.2 %/s, 14 of 281431 samples >= 10
+   step 52: closed-throttle AE blips: trigger 15 %/s (to 11-29) 0 in 8936 s (0.00/min); trigger 3 %/s (12-14/12-15) 243 in 3777 s (3.86/min); steady-idle |TPSdot| 99.99 % 4.3 %/s, 15 of 287075 samples >= 10
 PASS step 52: evidence: no idle blips at the old 15 %%/s trigger, 2+/min at 3 %%/s; 10 %%/s is at least 2x the 99.99 %% steady-idle TPSdot
    step 52: 12-14 14:54 drive, roll-ons 3-10 %/s that lose AE: mixture/target with AE 0.934 (n=171), without 0.942 (n=54)
 PASS step 52: cost: roll-ons at 3-10 %%/s already run rich of target with and without AE, so dropping AE there does not make them lean
@@ -499,6 +499,13 @@ PASS step 95: 2026-12-18_16.04.50 (driven with "Launch"): flat shift never acted
 PASS step 95: 2026-12-19_09.01.57 (driven with "Launch"): flat shift never acted and launch never acted above 10 mph
 PASS step 95: 2026-12-19_09.33.39 (driven with "Launch"): flat shift never acted and launch never acted above 10 mph
 PASS step 96: the tune comment: 26c 36-TOOTH WHEEL ONLY, road tune: light-cruise fuel trim, 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift OFF, AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
+PASS step 97: against tune 26c only five veTable1 cells differ: {(70.0, 1400.0): (73.5, 68.5), (70.0, 2000.0): (89.8, 74.0), (80.0, 1400.0): (81.6, 72.0), (80.0, 2000.0): (96.3, 76.5), (80.0, 2600.0): (88.5, 80.0)}
+PASS step 97: fuel (VE x MAP) still rises with MAP at every changed cell
+PASS step 97 replay 2026-12-14_14.54.05, open throttle 1800-2300 rpm (n=61): needed/table 0.800 -> 0.960
+PASS step 97 replay 2026-12-17_15.14.13, open throttle 1800-2300 rpm (n=20): needed/table 0.827 -> 1.022
+PASS step 97 replay 2026-12-25_16.35.30, open throttle 1800-2300 rpm (n=8): needed/table 0.844 -> 0.999
+PASS step 97 replay 2026-12-31_08.38.38, open throttle 1800-2300 rpm (n=51): needed/table 0.801 -> 0.981
+PASS step 98: the tune comment: 26d 36-TOOTH WHEEL ONLY, road tune: open-throttle fuel near 2000 rpm corrected, light-cruise fuel trim, 6500 rpm limit at every coolant temperature, launch ON (5000 rpm), flat shift OFF, AFR safety wait 1.5 s, knock retard ON (max 10 deg), CAN realtime broadcast ON (14 groups, AFR 50 Hz)
 PASS A/C valve adder unchanged at 7.84% (20 steps of 0.392%), as in the car
 PASS A/C compressor delay 250 -> 500 ms
 

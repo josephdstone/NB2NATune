@@ -177,6 +177,8 @@ They are applied in order by `tools/build_tune.py`. Each step's comment there gi
 | 94 | header `tuneComment` (documentation only) | "26a ..." -> "26b 36-TOOTH WHEEL ONLY, road tune ..." | Names the file. The ECU never reads it | tune 26b |
 | 95 | `launch_opt_on` | "Launch/Flatshift" -> "Launch" (flat shift off; launch 5000 rpm unchanged, off above 4.92 mph) | The owner 12-26: "turn off flat foot shift". It worked on 26b (14 activations on 12-25 22:09); a preference | tune 26c |
 | 96 | header `tuneComment` (documentation only) | "26b ..." -> "26c ... flat shift OFF ..." | Names the file. The ECU never reads it | tune 26c |
+| 97 | `veTable1`, 5 open-throttle cells | 70x1400 73.5->68.5; 70x2000 89.8->74.0; 80x1400 81.6->72.0; 80x2000 96.3->76.5; 80x2600 88.5->80.0 (kPa x rpm) | B17, the owner 12-31: "investigate 2k rpm it is jumpy when throttle on". Open throttle near 2000 rpm read 0.84 of target (AFR 9-11 vs 13) with accel enrichment over. Left from step 27 (bad-coil log). Needed VE from 8 drives 12-14..12-31 (80x2000: 76.3, n 185). Replay 1800-2300 rpm: 0.80-0.85 -> 0.96-1.02 (same drives as the fit). Spark untouched. Not seen on the car | tune 26d |
+| 98 | header `tuneComment` (documentation only) | "26c ..." -> "26d ... open-throttle fuel near 2000 rpm corrected ..." | Names the file. The ECU never reads it | tune 26d |
 
 
 ## Measured state after the changes (11-28 evening)
